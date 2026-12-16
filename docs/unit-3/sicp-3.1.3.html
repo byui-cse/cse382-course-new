@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="en" data-lang="scheme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.1.3 The Costs of Introducing Assignment</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1d2329; --muted: #57606a; --line: #cfd5db;
+  --code-bg: #f5f7f9; --accent: #006eb6; --note-bg: #eef5fb;
+  --kw: #8a2462; --str: #1a6334; --num: #8a4600; --fn: #1f4fa3;
+  --byui-blue: #006eb6;
+}
+/* Dark colors: when the reader's system asks for them, or the button in the heading chooses them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+    --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+    --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+  --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+  --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 1.0625rem/1.65 Charter, Georgia, serif;
+}
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; margin: 2.2em 0 .6em; }
+h1 { font-size: 1.9rem; margin-top: 1em; } h2 { font-size: 1.4rem; } h3 { font-size: 1.15rem; }
+footer, .pager, .contents, .onpage, .tabs, .label, .only, .source, .copy, .note, figcaption {
+  font-family: system-ui, sans-serif;
+}
+
+/* Three columns: the readings, the text, and the headings on this page. */
+.top {
+  position: sticky; top: 0; z-index: 2; height: 3.25rem; padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--byui-blue); color: #fff;
+  font-family: system-ui, sans-serif;
+}
+/* The heading follows the BYU-Idaho course sites: a blue bar, the course in white, the logo at the right. */
+.brand {
+  color: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
+  font-family: "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem;
+}
+.tools { display: flex; align-items: center; gap: .6rem; }
+.logo { display: block; height: 2.1rem; width: auto; margin-left: .4rem; }
+.menu, .theme {
+  font: inherit; font-size: .85rem; padding: .3rem .7rem; cursor: pointer;
+  color: inherit; background: none; border: 1px solid rgba(255, 255, 255, .55); border-radius: 6px;
+}
+.menu:hover, .theme:hover { background: rgba(255, 255, 255, .15); }
+.top :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 46rem) 15rem; gap: 0 2.5rem;
+  justify-content: center; max-width: 90rem; margin: 0 auto; padding: 0 1.5rem;
+}
+.middle { grid-column: 2; min-width: 0; padding: 1rem 0 4rem; }
+.contents, .onpage {
+  position: sticky; top: 3.25rem; align-self: start; max-height: calc(100vh - 3.25rem);
+  overflow-y: auto; padding: 1.5rem 0 2rem; font-size: .875rem; line-height: 1.4;
+}
+.contents { grid-column: 1; padding-right: 1rem; border-right: 1px solid var(--line); }
+.onpage { grid-column: 3; }
+.contents ol, .onpage ol { list-style: none; margin: 0; padding: 0; }
+.contents a, .onpage a { display: block; padding: .3rem .6rem; color: var(--muted); text-decoration: none; }
+.contents a:hover, .onpage a:hover { color: var(--text); }
+.onpage .title, .contents .unit > summary, .kicker {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text);
+}
+.onpage .title { margin: 0 0 .5rem; padding: 0 .6rem; }
+/* Each unit opens and closes; the arrow points down when open. */
+.contents summary { list-style: none; display: flex; align-items: center; cursor: pointer; border-radius: 6px; }
+.contents summary::-webkit-details-marker { display: none; }
+.contents summary::after {
+  content: ""; flex: none; width: .4rem; height: .4rem; margin: 0 .7rem .1rem .5rem;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.contents details[open] > summary::after { transform: rotate(45deg); }
+.contents summary:hover::after { border-color: var(--text); }
+.contents .unit > summary { padding: .5rem .6rem; }
+.contents .unit > summary::after { margin-left: auto; }
+.contents .unit > ol { margin-bottom: .75rem; }
+.contents .unit > ol > li > a { color: var(--text); font-weight: 600; }
+.contents .unit ol ol { margin: .1rem 0 .5rem .6rem; padding-left: .3rem; border-left: 1px solid var(--line); }
+.contents a[aria-current], .contents .unit > ol > li > a[aria-current] { color: var(--accent); background: var(--note-bg); border-radius: 6px; font-weight: 600; }
+.onpage .whole { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.onpage .whole:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.newtab { margin-left: .35em; vertical-align: -1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onpage ol { border-left: 1px solid var(--line); }
+.onpage a { margin-left: -1px; border-left: 1px solid transparent; padding-left: .9rem; }
+.onpage li.sub a { padding-left: 1.8rem; }
+.onpage a.here { color: var(--accent); border-left-color: var(--accent); }
+h1[id], h2[id], h3[id], blockquote[id] { scroll-margin-top: 4.25rem; }
+.layout.plain { display: block; max-width: 68rem; }
+
+/* The first page: a heading, a button to start, and a card for each unit. */
+.hero {
+  max-width: 46rem; min-height: calc(100vh - 3.25rem); margin: 0 auto; padding: 3rem 0 5rem;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+}
+.from { margin: 3rem auto 0; max-width: 34rem; font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); }
+.hero h1 { margin: .8rem 0 1.2rem; font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.1; }
+.kicker { margin: 0; font-family: system-ui, sans-serif; color: var(--accent); }
+.lede { margin: 0 auto; max-width: 38rem; font-size: 1.35rem; font-style: italic; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 2rem 0 0; font-family: system-ui, sans-serif; }
+.button {
+  padding: .65rem 1.3rem; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none;
+}
+.button.quiet { background: none; color: var(--text); border-color: var(--line); }
+.button:hover { filter: brightness(1.1); }
+.cards { padding-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.2rem; scroll-margin-top: 4.25rem; }
+.card { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 10px; font-family: system-ui, sans-serif; }
+.card h2 { margin: .3rem 0 .2rem; font-size: 1.3rem; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card .question { margin: 0 0 1rem; color: var(--muted); font-size: .95rem; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: .92rem; line-height: 1.4; }
+.card li { padding: .55rem 0; border-top: 1px solid var(--line); }
+.card li span { display: block; font-size: .8rem; color: var(--muted); }
+.card li span a { color: inherit; }
+.plain footer { max-width: 46rem; }
+
+/* Narrower: drop the right column, then put the readings behind the Contents button. */
+@media screen and (max-width: 80rem) {
+  .layout { grid-template-columns: 16rem minmax(0, 46rem); }
+  .onpage { display: none; }
+}
+@media screen and (max-width: 56rem) {
+  .layout { display: block; padding: 0 1rem; }
+  .top { padding: 0 1rem; }
+  .course { display: none; }
+  .menu:not([hidden]) { display: inline-block; }
+  .contents {
+    position: static; max-height: none; padding: 1rem 0; border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .js .contents { display: none; }
+  .js .contents.open { display: block; }
+}
+@media screen and (min-width: 56.01rem) { .menu { display: none; } }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; border: 0; }
+.pager a {
+  flex: 0 1 48%; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 6px;
+  text-decoration: none; font-weight: 600;
+}
+.pager a:hover { border-color: var(--accent); }
+.pager a[rel="next"] { text-align: right; margin-left: auto; }
+.pager a span { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
+.footnotes-sep { margin-top: 3rem; border: 0; border-top: 1px solid var(--line); }
+.footnotes { font-size: .9rem; }
+blockquote { margin: 1.2em 0; padding-left: 1rem; border-left: 3px solid var(--line); }
+code, pre, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+code { font-size: .88em; overflow-wrap: break-word; }
+math[display="block"] { margin: 1.2em 0; overflow-x: auto; }
+figure { margin: 1.5em 0; text-align: center; }
+figure img { max-width: 100%; background: #fff; padding: .5rem; }
+figcaption { font-size: .88rem; color: var(--muted); }
+
+/* Examples */
+.example { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.example pre { margin: 0; padding: .8rem 1rem; overflow-x: auto; background: var(--code-bg); line-height: 1.5; }
+.example pre code { font-size: .875rem; overflow-wrap: normal; }
+.tabs { display: none; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.js .tabs { display: flex; }
+.tabs button {
+  flex: none; padding: .4rem .8rem; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.label, .only, .source, .copy { margin: 0; padding: .3rem 1rem; font-size: .78rem; color: var(--muted); }
+.label, .only { font-weight: 600; border-bottom: 1px solid var(--line); }
+.copy button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+html:not(.js) .copy { display: none; }
+.note { padding: .6rem 1rem; background: var(--note-bg); border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.5; }
+.note p { margin: .2rem 0; }
+
+/* On screen, show one language. Without JavaScript, every version appears in order. */
+@media screen {
+  .js .label { display: none; }
+  .js .panel { display: none; }
+  .js[data-lang="scheme"] .panel[data-lang="scheme"],
+  .js[data-lang="elixir"] .panel[data-lang="elixir"],
+  .js[data-lang="python"] .panel[data-lang="python"],
+  .js[data-lang="csharp"] .panel[data-lang="csharp"],
+  .js[data-lang="c"] .panel[data-lang="c"] { display: block; }
+}
+
+/* Fit all five tabs on a phone. */
+@media screen and (max-width: 30rem) {
+  .tabs button { flex: 1 0 auto; padding: .4rem .45rem; }
+}
+
+/* On paper, show Scheme, Elixir and the selected language. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --text: #000; --muted: #444; --line: #aaa; --code-bg: #fff; --accent: #000;
+    --note-bg: #fff; --kw: #000; --str: #000; --num: #000; --fn: #000;
+  }
+  body { font-size: 10.5pt; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .middle { padding: 0; }
+  .top, nav, .js .tabs, .copy { display: none; }
+  .panel { display: none; break-inside: avoid; }
+  .panel[data-lang="scheme"], .panel[data-lang="elixir"],
+  [data-lang="python"] .panel[data-lang="python"],
+  [data-lang="csharp"] .panel[data-lang="csharp"],
+  [data-lang="c"] .panel[data-lang="c"] { display: block; }
+  .panel + .panel { border-top: 1px solid var(--line); }
+  .example pre { white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  figure { break-inside: avoid; }
+}
+
+/* Syntax colors (Pygments class names) */
+.k, .kd, .kn, .kr, .kt, .kc, .ow { color: var(--kw); }
+.s, .s1, .s2, .se, .sc { color: var(--str); }
+.mi, .mf, .m { color: var(--num); }
+.nf, .nc { color: var(--fn); }
+.c, .c1, .cm, .ch { color: var(--muted); }
+
+footer { margin-top: 4rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+footer h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
+
+</style>
+<script>
+(function () {
+  var root = document.documentElement, theme = null;
+  root.classList.add('js');
+  try { theme = localStorage.getItem('cse382-theme'); } catch (e) {}
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  root.dataset.theme = theme;
+})();
+</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="../index.html">CSE 382<span class="course">: The Principles of Programming Languages</span></a>
+<div class="tools">
+<button type="button" class="menu" aria-expanded="false" aria-controls="contents" hidden>Contents</button>
+<button type="button" class="theme" hidden></button>
+<img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgdmlld0JveD0iMCAwIDIyNTQuMzA2NiAxNDU0LjYiCiAgIGhlaWdodD0iMTQ1NC42IgogICB3aWR0aD0iMjI1NC4zMDY2IgogICB4bWw6c3BhY2U9InByZXNlcnZlIgogICBpZD0ic3ZnMiIKICAgdmVyc2lvbj0iMS4xIj48bWV0YWRhdGEKICAgICBpZD0ibWV0YWRhdGE4Ij48cmRmOlJERj48Y2M6V29yawogICAgICAgICByZGY6YWJvdXQ9IiI+PGRjOmZvcm1hdD5pbWFnZS9zdmcreG1sPC9kYzpmb3JtYXQ+PGRjOnR5cGUKICAgICAgICAgICByZGY6cmVzb3VyY2U9Imh0dHA6Ly9wdXJsLm9yZy9kYy9kY21pdHlwZS9TdGlsbEltYWdlIiAvPjwvY2M6V29yaz48L3JkZjpSREY+PC9tZXRhZGF0YT48ZGVmcwogICAgIGlkPSJkZWZzNiI+PGNsaXBQYXRoCiAgICAgICBpZD0iY2xpcFBhdGgxOCIKICAgICAgIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aAogICAgICAgICBpZD0icGF0aDE2IgogICAgICAgICBkPSJNIDAsMTA5MC45NDcgSCAxNjkwLjcyOCBWIDAgSCAwIFoiIC8+PC9jbGlwUGF0aD48L2RlZnM+PGcKICAgICB0cmFuc2Zvcm09Im1hdHJpeCgxLjMzMzMzMzMsMCwwLC0xLjMzMzMzMzMsMCwxNDU0LjYpIgogICAgIGlkPSJnMTAiPjxnCiAgICAgICBpZD0iZzEyIj48ZwogICAgICAgICBjbGlwLXBhdGg9InVybCgjY2xpcFBhdGgxOCkiCiAgICAgICAgIGlkPSJnMTQiPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTM0LjExOTEsOTk5LjU0MDUpIgogICAgICAgICAgIGlkPSJnMjAiPjxwYXRoCiAgICAgICAgICAgICBpZD0icGF0aDIyIgogICAgICAgICAgICAgc3R5bGU9ImZpbGw6I2ZmZmZmZjtmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZSIKICAgICAgICAgICAgIGQ9Im0gMCwwIC0wLjA2NSwtMzU3LjczMyBjIDAsLTExLjU5MiAwLjY5MiwtMTUuNzE2IC03LjUyOSwtMjAuODMxIC04LjA1MSwtNC45ODcgLTE2LjI4NiwtNS44MSAtMjkuNTMsLTguMDcxIDAsMCAtMC4xNCwtMC4wMSAtMC4yNCwtMC4wMzEgLTEuMzIyLC0wLjMzNSAtMS4wODIsLTUuMzMzIDAuMjQsLTUuMzMzIGggMjg5LjM4MSBjIDEyMi4wNTksMCAxNzMuMzkyLDQ4LjQ0MiAxNzMuMzkyLDEyMy45ODcgMCw1NS44NjkgLTI2LjAxMSw5MC4wMTIgLTc3LjUxNSwxMDIuODQ4IC0wLjg2NywwLjIxOSAtMC45MTgsMS4zNzQgMCwxLjY1MSAzMi44MTcsMTAuMjMzIDYyLjk5LDMzLjk5IDYyLjk5LDkyLjEzOSAwLDc4Ljg2MyAtNTMuMjg1LDEwNS41NjkgLTE2OS41MDcsMTA1LjU2OSBsIC0yNzguNjQ0LDAuMDAzIGMgLTEuMzE5LDAgLTEuNTksLTQuOTg3IC0wLjI2MSwtNS4zMiAwLjEwMywtMC4wMiAwLjIzOSwtMC4wNDggMC4yMzksLTAuMDQ4IDEzLjI1NSwtMi4yNTQgMjEuNDkzLC0zLjA3NiAyOS41MzMsLTguMDY3IEMgMC42OTUsMTUuNjY1IDAsMTEuNTk5IDAsMCBtIDEzNS43ODIsLTMwMC4zMjIgdiA4NS45MzkgYyAwLDUuNzYyIC0wLjY5OSwxMC4wMyAtMC42OTksMTAuMDMgMCwwIDUuMDM2LC0wLjY5OSAxMC4wNTQsLTAuNjk5IGggNDcuMzY3IGMgMzcuNzcxLDAgODMuOTk2LDAgODMuOTk2LC01Mi4zMTYgMCwtMzguNjkzIC0zMy4wOTUsLTUyLjI3NiAtNzcuNjQyLC01Mi4yNzYgaCAtNTMuNzMxIGMgLTUuMDcsMCAtOS45MTMsLTAuNzUgLTkuOTEzLC0wLjc1IDAsMCAwLjU2OCw1LjE1NiAwLjU2OCwxMC4wNzIgbSAwLDE3MC40ODcgdiA3NC4yNzggYyAwLDUuNzQ1IC0wLjgyOSwxMC4xOTggLTAuODI5LDEwLjE5OCAwLDAgNS4xODYsLTAuODI5IDEwLjIyMiwtMC44MjkgaCA1NS45OTUgYyA0Mi42MjksMCA2Ny42MzcsLTYuNjE1IDY3LjYzNywtNDUuMzQ5IDAsLTI1LjE3OCAtMTUuNTI5LC00Ny42NDcgLTY1Ljg5OSwtNDcuNjQ3IGggLTU3LjczMyBjIC01LjAzOSwwIC0xMC4wNDQsLTAuNjQ0IC0xMC4wNDQsLTAuNjQ0IDAsMCAwLjY1MSw0Ljg1OCAwLjY1MSw5Ljk5MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTkyLjE3MzEsOTk5LjUzKSIKICAgICAgICAgICBpZD0iZzI0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgyNiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIDAsMTEuNjAzIC0wLjY1MSwxNS42NzYgNy41NSwyMC43NzMgOC4wNjMsNC45OTEgMTYuMjk5LDUuODE0IDI5LjU0OSw4LjA2OCAwLDAgMC4xMjMsMC4wMjcgMC4yNDcsMC4wNDggMS4zMywwLjMzMiAxLjA3NSw1LjMxNiAtMC4yNDcsNS4zMTYgbCAtMjEzLjQ2NSwwLjAxMSBjIC0xLjMyMiwwIC0xLjU4MiwtNC45ODkgLTAuMjQsLTUuMzE3IDAuMDk2LC0wLjAyNyAwLjIzMywtMC4wNTIgMC4yMzMsLTAuMDUyIDEzLjQ3LC0xLjY5MiAxOS43NjYsLTMuMDY5IDI3Ljc4OSwtOC4wNjQgOC4yMTQsLTUuMDkgNy41MTYsLTkuMjAxIDcuNTE2LC0yMC43OTMgdiAtMjE0Ljk4NiBjIDAsLTQ5LjAwOCAtMjguMDU2LC04Ni43IC04My44MTIsLTg2LjcgLTU1Ljc1NSwwIC04My44MzIsMzcuNjkyIC04My44MzIsODYuNyBsIDAuMDA3LDIxNC45NDUgYyAwLDExLjU5MiAtMC42NzgsMTUuNzI3IDcuNTI5LDIwLjgyMSA4LjA1MSw0Ljk4NCAxNC43NDQsNi4yMjggMjcuNzc1LDguMDcxIDAsMCAwLjE1OCwwLjAyNyAwLjI0NywwLjA0OCAxLjM0MywwLjMyOSAxLjA4Myw1LjMxNiAtMC4yNTMsNS4zMTYgbCAtMjAxLjQyOCwtMC4wMSBjIC0xLjUxNCwwIC0xLjE5OSwtNS4wMTUgMC4wMzUsLTUuMjg2IDAuMTQ0LC0wLjAzMSAwLjI2NywtMC4wNjIgMC4yNjcsLTAuMDYyIDcuMzc4LC0wLjQ1NSAxMi40MjEsLTAuODc3IDE2LjkzNiwtNC43MzQgNi43MjIsLTUuNzA0IDcuODE3LC0xMi41MTQgNy44MTcsLTI0LjExMyBsIC0wLjAxMywtMjExLjMyMSBjIDAsLTEwMS44OTUgNTUuNzQyLC0xODguMzg1IDIyNC45MTMsLTE4OC4zODUgMTY5LjE1OCwwIDIyNC44OCw4Ni40OSAyMjQuODgsMTg4LjM4NSB6IiAvPjwvZz48ZwogICAgICAgICAgIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0NS4zNjQ1LDYwNy41NDE2KSIKICAgICAgICAgICBpZD0iZzI4Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgzMCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJNIDAsMCBDIDEuMzQzLDAgMS42MTcsNC45OTggMC4zMTUsNS4zMjMgMC4xNzEsNS4zNTQgMC4wMjcsNS4zNTQgMC4wMjcsNS4zNTQgYyAtMTMuMjA5LDIuMjYxIC0yMS40NDQsMy4wODMgLTI5LjUxNSw4LjA3MSAtOC4yLDUuMTI0IC03LjUyMyw5LjIzOSAtNy41MjMsMjAuODMxIHYgMTM1Ljc1OCBsIDE0Ny42MDQsMjE5LjE3MiBjIDguMDg1LDEyLjAyMSAxMy4yMzcsMTguMjk3IDE5Ljg5NiwyMy44ODQgMS4xMjQsMC45NTkgMy44MzcsMi43NTEgNS40ODksMy44MDIgNi4wOSwzLjA1MyA4LjQzMywzLjc1OCAxNS45NywzLjk4NSAwLDAgMC4xMSwwLjA0IDAuMjI2LDAuMDQ0IDEuMzU2LDAuMTc0IDEuNzQ3LDUuMjg1IDAuMjEyLDUuMjg1IGwgLTE5OS4wNzEsMC4wMTggYyAtMS42MTYsMCAtMS4zMDEsLTUuMjA0IDAuMDk2LC01LjM0NCAwLjA4MywtMC4wMDMgMC4yMzMsLTAuMDUyIDAuMjMzLC0wLjA1MiA5LjY1NCwwIDIxLjU1NSwtMC4wODkgMTkuNjM2LC0xMy45NTIgLTEuMTIzLC0xMy40MzkgLTU4LjQ2OSwtOTYuNDIyIC03OC45MiwtMTI3LjkzNCAtMi45MjUsLTQuNTA1IC01LjIsLTkuMTcgLTYuMiwtMTQuODM2IC0wLjcyNiw1LjU3MyAtNC4yMiwxMS4yNjMgLTYuNjAxLDE0Ljc4MSAtMjguNDg3LDQyLjQwOSAtNzcuMjExLDExMS4xNzkgLTc4LjYxOSwxMjguMDE2IC0xLjE3MSwxNC4zODUgOS45NjksMTMuOTc0IDE5LjYyNiwxMy45NzQgMCwwIDAuMTMzLDAuMDQ0IDAuMjYsMC4wNTQgMS4zNzQsMC4xMyAxLjg4NSw1LjI5MyAwLjI1Myw1LjI5MyBsIC0yMDkuMDQ1LC0wLjAxMSBjIC0xLjI1NCwwIC0xLjEwNywtNC44MTIgMC4xMiwtNS4yODIgMC4wOTksLTAuMDQxIDAuMjU3LC0wLjA1MSAwLjI1NywtMC4wNTEgOC45MjYsLTAuOTExIDEzLjc5NSwtMC4yODEgMjQuMjQ2LC01LjM4NSAxLjIzLC0wLjU5MyA0LjE1MiwtMi41MzIgNS4yNzYsLTMuNDg4IDYuNjQ2LC01LjU5NyAxMC43MTEsLTEwLjc2IDE4LjgxNywtMjIuNzg0IGwgMTQ3LjM4OCwtMjE4LjI1MyAwLjAxLC0xMzYuNjg0IGMgMCwtMTEuNTkyIDAuNjg1LC0xNS43MTcgLTcuNTMzLC0yMC44MzEgLTguMDM3LC00Ljk5OCAtMTYuMjc1LC01LjgyIC0yOS41MDgsLTguMDgxIDAsMCAtMC4xNTgsMCAtMC4yNTcsLTAuMDMxIEMgLTIyOC40ODYsNC45OTggLTIyOC4yMzMsMCAtMjI2Ljg5LDAgWiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MTIuNzMzMSw0MDAuODc2NSkiCiAgICAgICAgICAgaWQ9ImczMiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzQiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMjQuODE1LDAgLTM1LjE1NCwtMy4zMzcgLTM4LjA0OCwtNy4wNjQgLTIuNDc4LC0zLjI3NSAtNi4xOTEsLTIxLjUwNiAtNi4xOTEsLTgxLjg1OSB2IC02MS42MTQgYyAwLC01Mi45NjcgMy43MTMsLTczLjU5NiA5LjA4NSwtNzkuNDA1IDcuNDY0LC03Ljg0NSAxNi45NTQsLTEwLjczNyAzOC40NzcsLTEwLjczNyA4MS4wMzcsMCAxMTguMjYzLDM4LjQ1IDExOC4yNjMsMTE2LjE5OCBDIDEyMS41ODYsLTYxLjIxNiA3OC45NzEsMCAwLDAgTSAxMTYuNjIyLC0yMTMuNDA0IEMgODguMTA0LC0yNDEuOTI1IDU2LjY3LC0yNTQuMzEzIDMuNzQ0LC0yNTQuMzEzIGMgLTE4LjIyMSwwIC00Ny41NzIsMC44MjkgLTYyLjg3NywwLjgyOSAtMTUuMzIzLDAgLTM0LjMyMiwtMC44MjkgLTUyLjUxNiwtMC44MjkgLTEuMjUsMCAtMS42NjEsNC45MTkgMC40MTEsNS4zNzIgMTYuMTA4LDEuNjQ0IDIzLjE2OCw0LjExIDI4LjEwOCw3LjAxNiA1LjQxNiwyLjg5MSA4LjY3NCw5LjkzNCA4LjY3NCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjI1OCw4OC45MDkgLTguNjc0LDkxLjQxNyAtNC45NCwyLjg5MSAtMTIsNS4zMyAtMjguMTA4LDcuMDI5IC0yLjA3MiwwLjM5OCAtMS42NjEsNS4zNjUgLTAuNDExLDUuMzY1IDE4LjE5NCwwIDM3LjE5MywtMC44MyA1Mi41MTYsLTAuODMgMTUuMzA1LDAgNTMuMzQ3LDAuODMgNzEuOTU1LDAuODMgODMuMTIsMCAxNDMuMDY4LC01NS44MTcgMTQzLjA2OCwtMTMwLjY3NSAwLC0zNS45ODMgLTE0LjQ1NiwtNzEuMTI5IC0zOS4yNjgsLTk2LjM2MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NTAuMTcyMiwzNjMuNjI1OSkiCiAgICAgICAgICAgaWQ9ImczNiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzgiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgLTM2LjM5NywtOTkuNjUyIGggNzMuMTk1IHogbSA1MS4yNjQsLTIxNy4wNjIgYyAtMS4yMTksMCAtMS42MzcsNC45MTkgMCw1LjM3MiAxMi43OTIsMS4yMzIgMjAuNjg0LDMuNzA2IDIwLjY4NCw5LjkwNiAwLDcuMDQ0IC01LjM3NSwyNS42MzEgLTI4Ljk2NCw4NS4yMTYgaCAtODUuNTU1IGMgLTE5LjQ2LC01My4zNzggLTI0LjAwMywtNzMuNjM3IC0yNC4wMDMsLTgyLjMyNCAwLC03LjQzNCA1Ljc4MiwtMTEuMTU1IDIzLjU4OSwtMTIuNzk4IDEuNjM0LC0wLjQ1MyAxLjIxNiwtNS4zNzIgMCwtNS4zNzIgaCAtODQuNzk1IGMgLTEuMjUsMCAtMi4wNjYsNC45MTkgMCw1LjM3MiAxMi40MjEsMS4yMzIgMTkuODQxLDMuNzA2IDI2LjAyOCw3LjgyMyA0LjE2MiwzLjMzIDExLjU4Miw5LjEyNyA0MS4zNTUsOTAuNTgxIGwgMjEuOTMsNjAuMzYgYyAxMi44MjMsMzQuNzM2IDI2LjQ4Myw3MC43MzMgMzYuODE5LDEwMi45ODEgMC44MTksMi44NzEgMTMuMjIzLDIuODcxIDE0LjA0MiwwIDEyLjQxNCwtMzUuOTg5IDIzLjE3NCwtNjUuMzM0IDM3LjY1MSwtMTAyLjk4MSBsIDIzLjU1MSwtNjAuMzYgYyAzMi4yNDIsLTgxLjQ1NCAzNy42NDEsLTg3LjY2MiA0My40MSwtOTEuMzg5IDcuMDQzLC00LjU3IDEzLjI2NCwtNS43ODMgMjQuODQyLC03LjAxNSAxLjYwMywtMC40NTMgMS4yNDEsLTUuMzcyIDAsLTUuMzcyIHoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEzOS4zMTA4LDE0Ni41NjM2KSIKICAgICAgICAgICBpZD0iZzQwIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0MiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjY4NiwwIC0xLjY4Niw0LjkxOSAwLjQxMSw1LjM3MiAxNi4xLDEuNjQ0IDIzLjE1Nyw0LjExIDI4LjEwNCw3LjAxNiA0Ljk2LDIuODkxIDguNjUzLDkuOTM0IDguNjUzLDkxLjM4OCB2IDI1LjY0NSBoIC0xNTYuMzA1IHYgLTI1LjY0NSBjIDAsLTgxLjQ1NCAzLjc2MSwtODguNDk3IDguNzA4LC05MS4zODggNC45NiwtMi45MDYgMTEuOTYyLC01LjM3MiAyOC4xMTcsLTcuMDE2IEMgLTgwLjIyOSw0LjkxOSAtODAuMjI5LDAgLTgxLjQ3NSwwIGggLTEwNS4wNTEgYyAtMS4yNTQsMCAtMS42NTEsNC45MTkgMC40MzIsNS4zNzIgMTYuMSwxLjY0NCAyMy4xNyw0LjExIDI4LjEwMyw3LjAxNiA1LjM1OCwyLjg5MSA4LjY4OCw5LjkzNCA4LjY4OCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjMzLDg4LjkwOSAtOC42ODgsOTEuNDE3IC00LjkzMywyLjg5MSAtMTIuMDAzLDUuMzMgLTI4LjEwMyw3LjAyOSAtMi4wODMsMC4zOTcgLTEuNjg2LDUuMzY1IC0wLjQzMiw1LjM2NSBoIDEwNS4wNTEgYyAxLjI0NiwwIDEuMjQ2LC00Ljk2OCAtMC44MzcsLTUuMzY1IC0xNi4xNTUsLTEuNjk5IC0yMy4xNTcsLTQuMTM4IC0yOC4xMTcsLTcuMDI5IC00Ljk0NywtMi41MDggLTguNzA4LC05Ljk0OSAtOC43MDgsLTkxLjQxNyB2IC0xOS40MSBIIDM3LjE2OCB2IDE5LjQxIGMgMCw4MS40NjggLTMuNjkzLDg4LjkwOSAtOC42NTMsOTEuNDE3IC00Ljk0NywyLjg5MSAtMTIuMDA0LDUuMzMgLTI4LjEwNCw3LjAyOSAtMi4wOTcsMC4zOTcgLTIuMDk3LDUuMzY1IC0wLjQxMSw1LjM2NSBoIDEwNC42MTkgYyAxLjY0NCwwIDEuNjQ0LC00Ljk2OCAtMC40MDUsLTUuMzY1IC0xNi4xNzUsLTEuNjk5IC0yMy4xOTgsLTQuMTM4IC0yOC4xNzksLTcuMDI5IC00LjkzMywtMi41MDggLTguNjg3LC05Ljk0OSAtOC42ODcsLTkxLjQxNyB2IC02MC4zNiBjIDAsLTgxLjQ1NCAzLjc1NCwtODguNDk3IDguNjg3LC05MS4zODggQyA4MS4wMTYsOS40ODIgODguMDM5LDcuMDE2IDEwNC4yMTQsNS4zNzIgMTA2LjI2Myw0LjkxOSAxMDYuMjYzLDAgMTA0LjYxOSwwIFoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQ2My40NzEzLDQwMS42OTgxKSIKICAgICAgICAgICBpZD0iZzQ0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0NiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC03My45OTMsMCAtOTguMzk4LC01OS4xNDcgLTk4LjM5OCwtMTEyLjQ5MSAwLC02Ny40MTYgNDIuNTc0LC0xMjkuODMxIDEwOC43MTYsLTEyOS44MzEgNzMuNjUyLDAgOTguMDI4LDU5LjE0IDk4LjAyOCwxMTIuNDk4IEMgMTA4LjM0NiwtNjIuNDcgNjYuMTc2LDAgMCwwIG0gMi4wODMsLTI1Ny42NDkgYyAtNzguNTU3LDAgLTEzNC44MTksNTguMzE4IC0xMzQuODE5LDEzMy4xNzYgMCw3MS4xMjIgNTYuMjYyLDEzOS43NjUgMTQwLjY0MywxMzkuNzY1IDc4LjkzMywwIDEzNC43NzgsLTU4LjI5NyAxMzQuNzc4LC0xMzMuMTU0IDAsLTcxLjEzIC01NS44NDUsLTEzOS43ODcgLTE0MC42MDIsLTEzOS43ODciIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYuMjY1OSw1MTQuNjU1MSkiCiAgICAgICAgICAgaWQ9Imc0OCI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoNTAiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMS45MDgsMCAtMy40NjYsLTEuNTUyIC0zLjQ2NiwtMy40NDYgMCwtMS45MjkgMS41NTgsLTMuNDkgMy40NjYsLTMuNDkgaCAxNDg2LjkxMSBjIDEuOTI1LDAgMy40OCwxLjU2MSAzLjQ4LDMuNDkgMCwxLjg5NCAtMS41NTUsMy40NDYgLTMuNDgsMy40NDYgeiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NS45NTA5LDE0Ni42MTgzKSIKICAgICAgICAgICBpZD0iZzUyIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg1NCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjIzNywwIC0xLjIzNyw0Ljk0IDAuNDM1LDUuMzc4IDE2LjEwNCwxLjY1OSAyNi44NzcsNC4xMDQgMzEuODQxLDcuMDMgNC45NjQsMi44ODQgOC42NzcsOS45MDcgOC42NzcsOTEuMzU1IHYgNjAuMzYgYyAwLDgxLjQyNyAtMy43MTMsODguODc0IC04LjY3Nyw5MS4zNzUgLTQuOTY0LDIuODkxIC0xNS43MzcsNS4zNDQgLTMxLjg0MSw3LjAzIC0xLjY3MiwwLjQxMSAtMS42NzIsNS4zNzEgLTAuNDM1LDUuMzcxIGggMTExLjYzMSBjIDEuMjQsMCAxLjY1MiwtNC45NiAtMC40MTEsLTUuMzcxIC0xNi4xMDcsLTEuNjg2IC0yNi40NiwtNC4xMzkgLTMxLjQwMywtNy4wMyAtNS4zNzgsLTIuNTAxIC05LjExOSwtOS45NDggLTkuMTE5LC05MS4zNzUgdiAtNjAuMzYgYyAwLC04MS40NDggMy43NDEsLTg4LjQ3MSA5LjExOSwtOTEuMzU1IEMgODQuNzYsOS40ODIgOTUuMTEzLDcuMDM3IDExMS4yMiw1LjM3OCAxMTMuMjgzLDQuOTQgMTEyLjg3MSwwIDExMS42MzEsMCBaIiAvPjwvZz48L2c+PC9nPjwvZz48L3N2Zz4=" alt="BYU-Idaho">
+</div>
+</header>
+<div class="layout">
+<nav class="contents" id="contents" aria-label="Readings"><ol><li><details class="unit"><summary>Unit 1: Elements of Programs</summary><ol><li><a href="../unit-1/sicp-1.html">1 Building Abstractions with Procedures</a></li><li><a href="../unit-1/sicp-1.1.html">1.1 The Elements of Programming</a><ol><li><a href="../unit-1/sicp-1.1.2.html">1.1.2 Naming and the Environment</a></li><li><a href="../unit-1/sicp-1.1.3.html">1.1.3 Evaluating Combinations</a></li><li><a href="../unit-1/sicp-1.1.4.html">1.1.4 Compound Procedures</a></li><li><a href="../unit-1/sicp-1.1.5.html">1.1.5 The Substitution Model for Procedure Application</a></li><li><a href="../unit-1/sicp-1.1.6.html">1.1.6 Conditional Expressions and Predicates</a></li><li><a href="../unit-1/sicp-1.1.7.html">1.1.7 Example: Square Roots by Newton’s Method</a></li><li><a href="../unit-1/sicp-1.1.8.html">1.1.8 Procedures as Black-Box Abstractions</a></li><li><a href="../unit-1/sicp-1.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-1/sicp-1.2.html">1.2 Procedures and the Processes They Generate</a><ol><li><a href="../unit-1/sicp-1.2.2.html">1.2.2 Tree Recursion</a></li><li><a href="../unit-1/sicp-1.2.3.html">1.2.3 Orders of Growth</a></li><li><a href="../unit-1/sicp-1.2.4.html">1.2.4 Exponentiation</a></li><li><a href="../unit-1/sicp-1.2.5.html">1.2.5 Greatest Common Divisors</a></li><li><a href="../unit-1/sicp-1.2.6.html">1.2.6 Example: Testing for Primality</a></li><li><a href="../unit-1/sicp-1.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 2: Parts and Wholes</summary><ol><li><a href="../unit-2/sicp-1.3.html">1.3 Formulating Abstractions with Higher-Order Procedures</a><ol><li><a href="../unit-2/sicp-1.3.2.html">1.3.2 Constructing Procedures Using Lambda</a></li><li><a href="../unit-2/sicp-1.3.3.html">1.3.3 Procedures as General Methods</a></li><li><a href="../unit-2/sicp-1.3.4.html">1.3.4 Procedures as Returned Values</a></li><li><a href="../unit-2/sicp-1.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.html">2 Building Abstractions with Data</a></li><li><a href="../unit-2/sicp-2.1.html">2.1 Introduction to Data Abstraction</a><ol><li><a href="../unit-2/sicp-2.1.2.html">2.1.2 Abstraction Barriers</a></li><li><a href="../unit-2/sicp-2.1.3.html">2.1.3 What Is Meant by Data?</a></li><li><a href="../unit-2/sicp-2.1.4.html">2.1.4 Extended Exercise: Interval Arithmetic</a></li><li><a href="../unit-2/sicp-2.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.2.html">2.2 Hierarchical Data and the Closure Property</a><ol><li><a href="../unit-2/sicp-2.2.2.html">2.2.2 Hierarchical Structures</a></li><li><a href="../unit-2/sicp-2.2.3.html">2.2.3 Sequences as Conventional Interfaces</a></li><li><a href="../unit-2/sicp-2.2.3-nested-mappings.html">2.2.3, continued: Nested Mappings</a></li><li><a href="../unit-2/sicp-2.2.4.html">2.2.4 Example: A Picture Language</a></li><li><a href="../unit-2/sicp-2.2.4-painters.html">2.2.4, continued: Painters</a></li><li><a href="../unit-2/sicp-2.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit" open><summary>Unit 3: State and Change</summary><ol><li><a href="../unit-3/sicp-3.html">3 Modularity, Objects, and State</a></li><li><a href="../unit-3/sicp-3.1.html">3.1 Assignment and Local State</a><ol><li><a href="../unit-3/sicp-3.1.2.html">3.1.2 The Benefits of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1.3.html" aria-current="page">3.1.3 The Costs of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.2.html">3.2 The Environment Model of Evaluation</a><ol><li><a href="../unit-3/sicp-3.2.2.html">3.2.2 Applying Simple Procedures</a></li><li><a href="../unit-3/sicp-3.2.3.html">3.2.3 Frames as the Repository of Local State</a></li><li><a href="../unit-3/sicp-3.2.4.html">3.2.4 Internal Definitions</a></li><li><a href="../unit-3/sicp-3.2-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.3.html">3.3 Modeling with Mutable Data</a><ol><li><a href="../unit-3/sicp-3.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.4.html">3.4 Concurrency: Time Is of the Essence</a><ol><li><a href="../unit-3/sicp-3.4.2.html">3.4.2 Mechanisms for Controlling Concurrency</a></li><li><a href="../unit-3/sicp-3.4.2-implementing-serializers.html">3.4.2, continued: Implementing serializers</a></li><li><a href="../unit-3/sicp-3.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 4: Dispatch and Design</summary><ol><li><a href="../unit-4/cse382-properties.html">Specifying a Program with Properties</a><ol></ol></li><li><a href="../unit-4/sicp-2.4.html">2.4 Multiple Representations for Abstract Data</a><ol><li><a href="../unit-4/sicp-2.4.1.html">2.4.1 Representations for Complex Numbers</a></li><li><a href="../unit-4/sicp-2.4.2.html">2.4.2 Tagged data</a></li><li><a href="../unit-4/sicp-2.4.3.html">2.4.3 Data-Directed Programming and Additivity</a></li><li><a href="../unit-4/sicp-2.4.3-message-passing.html">2.4.3, continued: Message passing</a></li><li><a href="../unit-4/sicp-2.4-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-4/sicp-2.5.html">2.5 Systems with Generic Operations</a><ol><li><a href="../unit-4/sicp-2.5.2.html">2.5.2 Combining Data of Different Types</a></li><li><a href="../unit-4/sicp-2.5.2-hierarchies-of-types.html">2.5.2, continued: Hierarchies of types</a></li><li><a href="../unit-4/sicp-2.5-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 5: Languages as Programs</summary><ol><li><a href="../unit-5/sicp-4.html">4 Metalinguistic Abstraction</a></li><li><a href="../unit-5/sicp-4.1.html">4.1 The Metacircular Evaluator</a><ol><li><a href="../unit-5/sicp-4.1.2.html">4.1.2 Representing Expressions</a></li><li><a href="../unit-5/sicp-4.1.3.html">4.1.3 Evaluator Data Structures</a></li><li><a href="../unit-5/sicp-4.1.4.html">4.1.4 Running the Evaluator as a Program</a></li><li><a href="../unit-5/sicp-4.1.5.html">4.1.5 Data as Programs</a></li><li><a href="../unit-5/sicp-4.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-5/cse382-computability.html">What Can Be Computed, and What Cannot</a><ol></ol></li><li><a href="../unit-5/sicp-4.2.html">4.2 Variations on a Scheme — Lazy Evaluation</a><ol><li><a href="../unit-5/sicp-4.2.2.html">4.2.2 An Interpreter with Lazy Evaluation</a></li><li><a href="../unit-5/sicp-4.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 6: Beyond the Paradigm</summary><ol><li><a href="../unit-6/cse382-extending-a-language.html">Extending a Language</a><ol></ol></li><li><a href="../unit-6/sicp-2.3.html">2.3 Symbolic Data</a><ol><li><a href="../unit-6/sicp-2.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.3.html">4.3 Variations on a Scheme — Nondeterministic Computing</a><ol><li><a href="../unit-6/sicp-4.3.1.html">4.3.1 Amb and Search</a></li><li><a href="../unit-6/sicp-4.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.4.html">4.4 Logic Programming</a><ol><li><a href="../unit-6/sicp-4.4.1.html">4.4.1 Deductive Information Retrieval</a></li><li><a href="../unit-6/sicp-4.4.1-rules.html">4.4.1, continued: Rules</a></li><li><a href="../unit-6/sicp-4.4.2.html">4.4.2 How the Query System Works</a></li><li><a href="../unit-6/sicp-4.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li></ol></nav>
+<div class="middle">
+<main>
+<h2 id="s3.1.3">3.1.3 The Costs of Introducing Assignment</h2>
+<p>As we have seen, the <code>set!</code> operation enables us to model objects that have local state. However, this advantage comes at a price. Our programming language can no longer be interpreted in terms of the substitution model of procedure application that we introduced in 1.1.5. Moreover, no simple model with “nice” mathematical properties can be an adequate framework for dealing with objects and assignment in programming languages.</p>
+<p>So long as we do not use assignments, two evaluations of the same procedure with the same arguments will produce the same result, so that procedures can be viewed as computing mathematical functions. Programming without any use of assignments, as we did throughout the first two chapters of this book, is accordingly known as <em>functional programming</em>.</p>
+<p>To understand how assignment complicates matters, consider a simplified version of the <code>make-withdraw</code> procedure of 3.1.1 that does not bother to check for an insufficient amount:</p>
+<div class="example tabbed" id="example-simplified-withdraw"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="simplified-withdraw-scheme-tab" data-lang="scheme" aria-controls="simplified-withdraw-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="simplified-withdraw-elixir-tab" data-lang="elixir" aria-controls="simplified-withdraw-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="simplified-withdraw-python-tab" data-lang="python" aria-controls="simplified-withdraw-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="simplified-withdraw-csharp-tab" data-lang="csharp" aria-controls="simplified-withdraw-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="simplified-withdraw-scheme" data-lang="scheme" aria-labelledby="simplified-withdraw-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">make-simplified-withdraw</span><span class="w"> </span><span class="nv">balance</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">amount</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="k">set!</span><span class="w"> </span><span class="nv">balance</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">balance</span><span class="w"> </span><span class="nv">amount</span><span class="p">))</span>
+<span class="w">    </span><span class="nv">balance</span><span class="p">))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">W</span><span class="w"> </span><span class="p">(</span><span class="nf">make-simplified-withdraw</span><span class="w"> </span><span class="mi">25</span><span class="p">))</span>
+
+<span class="p">(</span><span class="nf">W</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">;=&gt; 5</span>
+
+<span class="p">(</span><span class="nf">W</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">;=&gt; -5</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="simplified-withdraw-elixir" data-lang="elixir" aria-labelledby="simplified-withdraw-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">make_simplified_withdraw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">  </span><span class="p">{</span><span class="ss">:ok</span><span class="p">,</span><span class="w"> </span><span class="n">state</span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Agent</span><span class="o">.</span><span class="n">start_link</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="k">end</span><span class="p">)</span>
+
+<span class="w">  </span><span class="k">fn</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">    </span><span class="nc">Agent</span><span class="o">.</span><span class="n">get_and_update</span><span class="p">(</span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">current</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="n">current</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">current</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">amount</span><span class="p">}</span>
+<span class="w">    </span><span class="k">end</span><span class="p">)</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_simplified_withdraw</span><span class="o">.</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+
+<span class="n">w</span><span class="o">.</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">w</span><span class="o">.</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; -5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_simplified_withdraw = fn balance -&gt;
+  {:ok, state} = Agent.start_link(fn -&gt; balance end)
+
+  fn amount -&gt;
+    Agent.get_and_update(state, fn current -&gt;
+      {current - amount, current - amount}
+    end)
+  end
+end
+
+w = make_simplified_withdraw.(25)
+
+IO.inspect(w.(20))  # 5
+IO.inspect(w.(10))  # -5
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The balance is held by a process (an <code>Agent</code>). The function that <code>make_simplified_withdraw</code> returns keeps the name of that process, which never changes; what the process holds does.</p>
+</div></div><div class="panel" role="tabpanel" id="simplified-withdraw-python" data-lang="python" aria-labelledby="simplified-withdraw-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">make_simplified_withdraw</span><span class="p">(</span><span class="n">balance</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">withdraw</span><span class="p">(</span><span class="n">amount</span><span class="p">):</span>
+        <span class="k">nonlocal</span> <span class="n">balance</span>
+        <span class="n">balance</span> <span class="o">=</span> <span class="n">balance</span> <span class="o">-</span> <span class="n">amount</span>
+        <span class="k">return</span> <span class="n">balance</span>
+    <span class="k">return</span> <span class="n">withdraw</span>
+
+<span class="n">w</span> <span class="o">=</span> <span class="n">make_simplified_withdraw</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+
+<span class="n">w</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">w</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; -5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_simplified_withdraw(balance):
+    def withdraw(amount):
+        nonlocal balance
+        balance = balance - amount
+        return balance
+    return withdraw
+
+w = make_simplified_withdraw(25)
+
+print(w(20))  # 5
+print(w(10))  # -5
+</textarea></div></div><div class="panel" role="tabpanel" id="simplified-withdraw-csharp" data-lang="csharp" aria-labelledby="simplified-withdraw-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">MakeSimplifiedWithdraw</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">balance</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">amount</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">balance</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeSimplifiedWithdraw</span><span class="p">(</span><span class="mi">25</span><span class="p">);</span>
+
+<span class="n">w</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">//=&gt; 5</span>
+<span class="n">w</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">//=&gt; -5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeSimplifiedWithdraw(int balance) =&gt;
+    amount =&gt;
+    {
+        balance = balance - amount;
+        return balance;
+    };
+
+var w = MakeSimplifiedWithdraw(25);
+
+Console.WriteLine(w(20));  // 5
+Console.WriteLine(w(10));  // -5
+</textarea></div></div></div>
+<p>Compare this procedure with the following <code>make-decrementer</code> procedure, which does not use <code>set!</code>:</p>
+<div class="example tabbed" id="example-make-decrementer"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="make-decrementer-scheme-tab" data-lang="scheme" aria-controls="make-decrementer-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="make-decrementer-elixir-tab" data-lang="elixir" aria-controls="make-decrementer-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="make-decrementer-python-tab" data-lang="python" aria-controls="make-decrementer-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="make-decrementer-csharp-tab" data-lang="csharp" aria-controls="make-decrementer-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="make-decrementer-scheme" data-lang="scheme" aria-labelledby="make-decrementer-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">make-decrementer</span><span class="w"> </span><span class="nv">balance</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">amount</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">balance</span><span class="w"> </span><span class="nv">amount</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="make-decrementer-elixir" data-lang="elixir" aria-labelledby="make-decrementer-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">make_decrementer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">  </span><span class="k">fn</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_decrementer</span><span class="o">.</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+
+<span class="n">d</span><span class="o">.</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">d</span><span class="o">.</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 15</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_decrementer = fn balance -&gt;
+  fn amount -&gt; balance - amount end
+end
+
+d = make_decrementer.(25)
+
+IO.inspect(d.(20))  # 5
+IO.inspect(d.(10))  # 15
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>This is how every Elixir closure behaves: it keeps the value <code>balance</code> had when it was made. No process is needed, because nothing changes.</p>
+</div></div><div class="panel" role="tabpanel" id="make-decrementer-python" data-lang="python" aria-labelledby="make-decrementer-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">make_decrementer</span><span class="p">(</span><span class="n">balance</span><span class="p">):</span>
+    <span class="k">return</span> <span class="k">lambda</span> <span class="n">amount</span><span class="p">:</span> <span class="n">balance</span> <span class="o">-</span> <span class="n">amount</span>
+
+<span class="n">d</span> <span class="o">=</span> <span class="n">make_decrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+
+<span class="n">d</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">d</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 15</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_decrementer(balance):
+    return lambda amount: balance - amount
+
+d = make_decrementer(25)
+
+print(d(20))  # 5
+print(d(10))  # 15
+</textarea></div></div><div class="panel" role="tabpanel" id="make-decrementer-csharp" data-lang="csharp" aria-labelledby="make-decrementer-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">MakeDecrementer</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">balance</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">amount</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeDecrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">);</span>
+
+<span class="n">d</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">//=&gt; 5</span>
+<span class="n">d</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">//=&gt; 15</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeDecrementer(int balance) =&gt;
+    amount =&gt; balance - amount;
+
+var d = MakeDecrementer(25);
+
+Console.WriteLine(d(20));  // 5
+Console.WriteLine(d(10));  // 15
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>Nothing is assigned here, so <code>d(20)</code> is 5 every time it is called, and the substitution model still explains it.</p>
+</div></div>
+<p><code>Make-decrementer</code> returns a procedure that subtracts its input from a designated amount <code>balance</code>, but there is no accumulated effect over successive calls, as with <code>make-simplified-withdraw</code>:</p>
+<div class="example tabbed" id="example-make-decrementer-use"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="make-decrementer-use-scheme-tab" data-lang="scheme" aria-controls="make-decrementer-use-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="make-decrementer-use-elixir-tab" data-lang="elixir" aria-controls="make-decrementer-use-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="make-decrementer-use-python-tab" data-lang="python" aria-controls="make-decrementer-use-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="make-decrementer-use-csharp-tab" data-lang="csharp" aria-controls="make-decrementer-use-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="make-decrementer-use-scheme" data-lang="scheme" aria-labelledby="make-decrementer-use-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">D</span><span class="w"> </span><span class="p">(</span><span class="nf">make-decrementer</span><span class="w"> </span><span class="mi">25</span><span class="p">))</span>
+
+<span class="p">(</span><span class="nf">D</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">;=&gt; 5</span>
+
+<span class="p">(</span><span class="nf">D</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">;=&gt; 15</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="make-decrementer-use-elixir" data-lang="elixir" aria-labelledby="make-decrementer-use-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_decrementer</span><span class="o">.</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+
+<span class="n">d</span><span class="o">.</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">d</span><span class="o">.</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 15</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_decrementer = fn balance -&gt;
+  fn amount -&gt; balance - amount end
+end
+
+d = make_decrementer.(25)
+
+IO.inspect(d.(20))  # 5
+IO.inspect(d.(10))  # 15
+</textarea></div></div><div class="panel" role="tabpanel" id="make-decrementer-use-python" data-lang="python" aria-labelledby="make-decrementer-use-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">d</span> <span class="o">=</span> <span class="n">make_decrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+
+<span class="n">d</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">d</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 15</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_decrementer(balance):
+    return lambda amount: balance - amount
+
+d = make_decrementer(25)
+
+print(d(20))  # 5
+print(d(10))  # 15
+</textarea></div></div><div class="panel" role="tabpanel" id="make-decrementer-use-csharp" data-lang="csharp" aria-labelledby="make-decrementer-use-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">var</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeDecrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">);</span>
+
+<span class="n">d</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">//=&gt; 5</span>
+<span class="n">d</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">//=&gt; 15</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeDecrementer(int balance) =&gt;
+    amount =&gt; balance - amount;
+
+var d = MakeDecrementer(25);
+
+Console.WriteLine(d(20));  // 5
+Console.WriteLine(d(10));  // 15
+</textarea></div></div></div>
+<p>We can use the substitution model to explain how <code>make-decrementer</code> works. For instance, let us analyze the evaluation of the expression</p>
+<div class="example tabbed" id="example-decrementer-step-1"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="decrementer-step-1-scheme-tab" data-lang="scheme" aria-controls="decrementer-step-1-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="decrementer-step-1-elixir-tab" data-lang="elixir" aria-controls="decrementer-step-1-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="decrementer-step-1-python-tab" data-lang="python" aria-controls="decrementer-step-1-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="decrementer-step-1-csharp-tab" data-lang="csharp" aria-controls="decrementer-step-1-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="decrementer-step-1-scheme" data-lang="scheme" aria-labelledby="decrementer-step-1-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">((</span><span class="nf">make-decrementer</span><span class="w"> </span><span class="mi">25</span><span class="p">)</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="decrementer-step-1-elixir" data-lang="elixir" aria-labelledby="decrementer-step-1-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">make_decrementer</span><span class="o">.</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_decrementer = fn balance -&gt;
+  fn amount -&gt; balance - amount end
+end
+
+IO.inspect(make_decrementer.(25).(20))  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="decrementer-step-1-python" data-lang="python" aria-labelledby="decrementer-step-1-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">make_decrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">)(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_decrementer(balance):
+    return lambda amount: balance - amount
+
+print(make_decrementer(25)(20))  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="decrementer-step-1-csharp" data-lang="csharp" aria-labelledby="decrementer-step-1-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">MakeDecrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">)(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">//=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeDecrementer(int balance) =&gt;
+    amount =&gt; balance - amount;
+
+Console.WriteLine(MakeDecrementer(25)(20));  // 5
+</textarea></div></div></div>
+<p>We first simplify the operator of the combination by substituting 25 for <code>balance</code> in the body of <code>make-decrementer</code>. This reduces the expression to</p>
+<div class="example tabbed" id="example-decrementer-step-2"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="decrementer-step-2-scheme-tab" data-lang="scheme" aria-controls="decrementer-step-2-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="decrementer-step-2-elixir-tab" data-lang="elixir" aria-controls="decrementer-step-2-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="decrementer-step-2-python-tab" data-lang="python" aria-controls="decrementer-step-2-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="decrementer-step-2-csharp-tab" data-lang="csharp" aria-controls="decrementer-step-2-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="decrementer-step-2-scheme" data-lang="scheme" aria-labelledby="decrementer-step-2-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">((</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">amount</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="mi">25</span><span class="w"> </span><span class="nv">amount</span><span class="p">))</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="decrementer-step-2-elixir" data-lang="elixir" aria-labelledby="decrementer-step-2-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">25</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">end</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>IO.inspect((fn amount -&gt; 25 - amount end).(20))  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="decrementer-step-2-python" data-lang="python" aria-labelledby="decrementer-step-2-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="p">(</span><span class="k">lambda</span> <span class="n">amount</span><span class="p">:</span> <span class="mi">25</span> <span class="o">-</span> <span class="n">amount</span><span class="p">)(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>print((lambda amount: 25 - amount)(20))  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="decrementer-step-2-csharp" data-lang="csharp" aria-labelledby="decrementer-step-2-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="p">((</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="o">&gt;</span><span class="p">)(</span><span class="n">amount</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">25</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">amount</span><span class="p">))(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">//=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>Console.WriteLine(((Func&lt;int, int&gt;)(amount =&gt; 25 - amount))(20));  // 5
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A function written in place has no type until it is given one, so it cannot be called as it stands. <code>(Func&lt;int, int&gt;)</code> says that it takes a whole number and gives one.</p>
+</div></div></div>
+<p>Now we apply the operator by substituting 20 for <code>amount</code> in the body of the <code>lambda</code> expression:</p>
+<div class="example tabbed" id="example-decrementer-step-3"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="decrementer-step-3-scheme-tab" data-lang="scheme" aria-controls="decrementer-step-3-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="decrementer-step-3-elixir-tab" data-lang="elixir" aria-controls="decrementer-step-3-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="decrementer-step-3-python-tab" data-lang="python" aria-controls="decrementer-step-3-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="decrementer-step-3-csharp-tab" data-lang="csharp" aria-controls="decrementer-step-3-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="decrementer-step-3-scheme" data-lang="scheme" aria-labelledby="decrementer-step-3-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="mi">25</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="decrementer-step-3-elixir" data-lang="elixir" aria-labelledby="decrementer-step-3-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="mi">25</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">20</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>IO.inspect(25 - 20)  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="decrementer-step-3-python" data-lang="python" aria-labelledby="decrementer-step-3-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="mi">25</span> <span class="o">-</span> <span class="mi">20</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>print(25 - 20)  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="decrementer-step-3-csharp" data-lang="csharp" aria-labelledby="decrementer-step-3-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="mi">25</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">20</span>
+<span class="c1">//=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>Console.WriteLine(25 - 20);  // 5
+</textarea></div></div></div>
+<p>The final answer is 5.</p>
+<p>Observe, however, what happens if we attempt a similar substitution analysis with <code>make-simplified-withdraw</code>:</p>
+<div class="example tabbed" id="example-simplified-withdraw-step"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="simplified-withdraw-step-scheme-tab" data-lang="scheme" aria-controls="simplified-withdraw-step-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="simplified-withdraw-step-elixir-tab" data-lang="elixir" aria-controls="simplified-withdraw-step-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="simplified-withdraw-step-python-tab" data-lang="python" aria-controls="simplified-withdraw-step-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="simplified-withdraw-step-csharp-tab" data-lang="csharp" aria-controls="simplified-withdraw-step-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="simplified-withdraw-step-scheme" data-lang="scheme" aria-labelledby="simplified-withdraw-step-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">((</span><span class="nf">make-simplified-withdraw</span><span class="w"> </span><span class="mi">25</span><span class="p">)</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="simplified-withdraw-step-elixir" data-lang="elixir" aria-labelledby="simplified-withdraw-step-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">make_simplified_withdraw</span><span class="o">.</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_simplified_withdraw = fn balance -&gt;
+  {:ok, state} = Agent.start_link(fn -&gt; balance end)
+
+  fn amount -&gt;
+    Agent.get_and_update(state, fn current -&gt;
+      {current - amount, current - amount}
+    end)
+  end
+end
+
+IO.inspect(make_simplified_withdraw.(25).(20))  # 5
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The model fails here too, though no name is ever given a new value: the function that <code>make_simplified_withdraw</code> gives back asks a process for the balance, and the answer depends on what the process was sent before.</p>
+</div></div><div class="panel" role="tabpanel" id="simplified-withdraw-step-python" data-lang="python" aria-labelledby="simplified-withdraw-step-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">make_simplified_withdraw</span><span class="p">(</span><span class="mi">25</span><span class="p">)(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_simplified_withdraw(balance):
+    def withdraw(amount):
+        nonlocal balance
+        balance = balance - amount
+        return balance
+    return withdraw
+
+print(make_simplified_withdraw(25)(20))  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="simplified-withdraw-step-csharp" data-lang="csharp" aria-labelledby="simplified-withdraw-step-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">MakeSimplifiedWithdraw</span><span class="p">(</span><span class="mi">25</span><span class="p">)(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">//=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeSimplifiedWithdraw(int balance) =&gt;
+    amount =&gt;
+    {
+        balance = balance - amount;
+        return balance;
+    };
+
+Console.WriteLine(MakeSimplifiedWithdraw(25)(20));  // 5
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>Run, the expression gives 5 in every language. The steps that follow in the text are what the substitution model would do with it, and they give the wrong answer, 25. The model fails in the same way for the Python and C# versions.</p>
+</div></div>
+<p>We first simplify the operator by substituting 25 for <code>balance</code> in the body of <code>make-simplified-withdraw</code>. This reduces the expression to<sup class="footnote-ref"><a href="#fn9" id="fnref9">[9]</a></sup></p>
+<div class="example plain"><pre tabindex="0"><code>((lambda (amount)
+   (set! balance (- 25 amount)) 25)
+ 20)</code></pre></div>
+<p>Now we apply the operator by substituting 20 for <code>amount</code> in the body of the <code>lambda</code> expression:</p>
+<div class="example plain"><pre tabindex="0"><code>(set! balance (- 25 20)) 25</code></pre></div>
+<p>If we adhered to the substitution model, we would have to say that the meaning of the procedure application is to first set <code>balance</code> to 5 and then return 25 as the value of the expression. This gets the wrong answer. In order to get the correct answer, we would have to somehow distinguish the first occurrence of <code>balance</code> (before the effect of the <code>set!</code>) from the second occurrence of <code>balance</code> (after the effect of the <code>set!</code>), and the substitution model cannot do this.</p>
+<p>The trouble here is that substitution is based ultimately on the notion that the symbols in our language are essentially names for values. But as soon as we introduce <code>set!</code> and the idea that the value of a variable can change, a variable can no longer be simply a name. Now a variable somehow refers to a place where a value can be stored, and the value stored at this place can change. In 3.2 we will see how environments play this role of “place” in our computational model.</p>
+<h3 id="sameness-and-change">Sameness and change</h3>
+<p>The issue surfacing here is more profound than the mere breakdown of a particular model of computation. As soon as we introduce change into our computational models, many notions that were previously straightforward become problematical. Consider the concept of two things being “the same.”</p>
+<p>Suppose we call <code>make-decrementer</code> twice with the same argument to create two procedures:</p>
+<div class="example tabbed" id="example-two-decrementers"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="two-decrementers-scheme-tab" data-lang="scheme" aria-controls="two-decrementers-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="two-decrementers-elixir-tab" data-lang="elixir" aria-controls="two-decrementers-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="two-decrementers-python-tab" data-lang="python" aria-controls="two-decrementers-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="two-decrementers-csharp-tab" data-lang="csharp" aria-controls="two-decrementers-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="two-decrementers-scheme" data-lang="scheme" aria-labelledby="two-decrementers-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">D1</span><span class="w"> </span><span class="p">(</span><span class="nf">make-decrementer</span><span class="w"> </span><span class="mi">25</span><span class="p">))</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">D2</span><span class="w"> </span><span class="p">(</span><span class="nf">make-decrementer</span><span class="w"> </span><span class="mi">25</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="two-decrementers-elixir" data-lang="elixir" aria-labelledby="two-decrementers-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">d1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_decrementer</span><span class="o">.</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+<span class="n">d2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_decrementer</span><span class="o">.</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_decrementer = fn balance -&gt;
+  fn amount -&gt; balance - amount end
+end
+
+d1 = make_decrementer.(25)
+d2 = make_decrementer.(25)
+
+IO.inspect(d1.(20))  # 5
+IO.inspect(d2.(20))  # 5
+IO.inspect(d1 == d2)  # true
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>d1 == d2</code> is <code>true</code>. The two functions have the same code and keep the same value, 25, and nothing can ever change either, so Elixir counts them as equal. A decrementer made with 30 is not equal to them.</p>
+</div></div><div class="panel" role="tabpanel" id="two-decrementers-python" data-lang="python" aria-labelledby="two-decrementers-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">d1</span> <span class="o">=</span> <span class="n">make_decrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+<span class="n">d2</span> <span class="o">=</span> <span class="n">make_decrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_decrementer(balance):
+    return lambda amount: balance - amount
+
+d1 = make_decrementer(25)
+d2 = make_decrementer(25)
+
+print(d1(20))  # 5
+print(d2(20))  # 5
+print(d1 == d2)  # False
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>d1 == d2</code> is <code>False</code>. Python compares functions by asking whether they are one object, and each call to <code>make_decrementer</code> makes a new object.</p>
+</div></div><div class="panel" role="tabpanel" id="two-decrementers-csharp" data-lang="csharp" aria-labelledby="two-decrementers-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">var</span><span class="w"> </span><span class="n">d1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeDecrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">);</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">d2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeDecrementer</span><span class="p">(</span><span class="mi">25</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeDecrementer(int balance) =&gt;
+    amount =&gt; balance - amount;
+
+var d1 = MakeDecrementer(25);
+var d2 = MakeDecrementer(25);
+
+Console.WriteLine(d1(20));  // 5
+Console.WriteLine(d2(20));  // 5
+Console.WriteLine(d1 == d2);  // False
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>d1 == d2</code> is <code>False</code>. Each call to <code>MakeDecrementer</code> makes a new object to hold <code>balance</code>, and the two functions are compared by that object.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>The text argues that <code>d1</code> and <code>d2</code> are the same, since either can take the other's place in any computation. The languages do not agree when a program asks them.</p>
+</div></div>
+<p>Are <code>D1</code> and <code>D2</code> the same? An acceptable answer is yes, because <code>D1</code> and <code>D2</code> have the same computational behavior—each is a procedure that subtracts its input from 25. In fact, <code>D1</code> could be substituted for <code>D2</code> in any computation without changing the result.</p>
+<p>Contrast this with making two calls to <code>make-simplified-withdraw</code>:</p>
+<div class="example tabbed" id="example-two-withdrawers"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="two-withdrawers-scheme-tab" data-lang="scheme" aria-controls="two-withdrawers-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="two-withdrawers-elixir-tab" data-lang="elixir" aria-controls="two-withdrawers-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="two-withdrawers-python-tab" data-lang="python" aria-controls="two-withdrawers-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="two-withdrawers-csharp-tab" data-lang="csharp" aria-controls="two-withdrawers-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="two-withdrawers-scheme" data-lang="scheme" aria-labelledby="two-withdrawers-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">W1</span><span class="w"> </span><span class="p">(</span><span class="nf">make-simplified-withdraw</span><span class="w"> </span><span class="mi">25</span><span class="p">))</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">W2</span><span class="w"> </span><span class="p">(</span><span class="nf">make-simplified-withdraw</span><span class="w"> </span><span class="mi">25</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="two-withdrawers-elixir" data-lang="elixir" aria-labelledby="two-withdrawers-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">w1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_simplified_withdraw</span><span class="o">.</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+<span class="n">w2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_simplified_withdraw</span><span class="o">.</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_simplified_withdraw = fn balance -&gt;
+  {:ok, state} = Agent.start_link(fn -&gt; balance end)
+
+  fn amount -&gt;
+    Agent.get_and_update(state, fn current -&gt;
+      {current - amount, current - amount}
+    end)
+  end
+end
+
+w1 = make_simplified_withdraw.(25)
+w2 = make_simplified_withdraw.(25)
+
+IO.inspect(w1 == w2)  # false
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>w1 == w2</code> is <code>false</code>, where the two decrementers were equal. Each of these functions keeps the name of its own process, and the two processes are different things even while they hold the same number.</p>
+</div></div><div class="panel" role="tabpanel" id="two-withdrawers-python" data-lang="python" aria-labelledby="two-withdrawers-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">w1</span> <span class="o">=</span> <span class="n">make_simplified_withdraw</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span>
+<span class="n">w2</span> <span class="o">=</span> <span class="n">make_simplified_withdraw</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_simplified_withdraw(balance):
+    def withdraw(amount):
+        nonlocal balance
+        balance = balance - amount
+        return balance
+    return withdraw
+
+w1 = make_simplified_withdraw(25)
+w2 = make_simplified_withdraw(25)
+
+print(w1 == w2)  # False
+</textarea></div></div><div class="panel" role="tabpanel" id="two-withdrawers-csharp" data-lang="csharp" aria-labelledby="two-withdrawers-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">var</span><span class="w"> </span><span class="n">w1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeSimplifiedWithdraw</span><span class="p">(</span><span class="mi">25</span><span class="p">);</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">w2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeSimplifiedWithdraw</span><span class="p">(</span><span class="mi">25</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeSimplifiedWithdraw(int balance) =&gt;
+    amount =&gt;
+    {
+        balance = balance - amount;
+        return balance;
+    };
+
+var w1 = MakeSimplifiedWithdraw(25);
+var w2 = MakeSimplifiedWithdraw(25);
+
+Console.WriteLine(w1 == w2);  // False
+</textarea></div></div></div>
+<p>Are <code>W1</code> and <code>W2</code> the same? Surely not, because calls to <code>W1</code> and <code>W2</code> have distinct effects, as shown by the following sequence of interactions:</p>
+<div class="example tabbed" id="example-two-withdrawers-use"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="two-withdrawers-use-scheme-tab" data-lang="scheme" aria-controls="two-withdrawers-use-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="two-withdrawers-use-elixir-tab" data-lang="elixir" aria-controls="two-withdrawers-use-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="two-withdrawers-use-python-tab" data-lang="python" aria-controls="two-withdrawers-use-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="two-withdrawers-use-csharp-tab" data-lang="csharp" aria-controls="two-withdrawers-use-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="two-withdrawers-use-scheme" data-lang="scheme" aria-labelledby="two-withdrawers-use-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nf">W1</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">;=&gt; 5</span>
+
+<span class="p">(</span><span class="nf">W1</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">;=&gt; -15</span>
+
+<span class="p">(</span><span class="nf">W2</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">;=&gt; 5</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="two-withdrawers-use-elixir" data-lang="elixir" aria-labelledby="two-withdrawers-use-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">w1</span><span class="o">.</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">w1</span><span class="o">.</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; -15</span>
+<span class="n">w2</span><span class="o">.</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_simplified_withdraw = fn balance -&gt;
+  {:ok, state} = Agent.start_link(fn -&gt; balance end)
+
+  fn amount -&gt;
+    Agent.get_and_update(state, fn current -&gt;
+      {current - amount, current - amount}
+    end)
+  end
+end
+
+w1 = make_simplified_withdraw.(25)
+w2 = make_simplified_withdraw.(25)
+
+IO.inspect(w1.(20))  # 5
+IO.inspect(w1.(20))  # -15
+IO.inspect(w2.(20))  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="two-withdrawers-use-python" data-lang="python" aria-labelledby="two-withdrawers-use-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">w1</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">w1</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; -15</span>
+<span class="n">w2</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">#=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_simplified_withdraw(balance):
+    def withdraw(amount):
+        nonlocal balance
+        balance = balance - amount
+        return balance
+    return withdraw
+
+w1 = make_simplified_withdraw(25)
+w2 = make_simplified_withdraw(25)
+
+print(w1(20))  # 5
+print(w1(20))  # -15
+print(w2(20))  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="two-withdrawers-use-csharp" data-lang="csharp" aria-labelledby="two-withdrawers-use-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">w1</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">//=&gt; 5</span>
+<span class="n">w1</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">//=&gt; -15</span>
+<span class="n">w2</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="c1">//=&gt; 5</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeSimplifiedWithdraw(int balance) =&gt;
+    amount =&gt;
+    {
+        balance = balance - amount;
+        return balance;
+    };
+
+var w1 = MakeSimplifiedWithdraw(25);
+var w2 = MakeSimplifiedWithdraw(25);
+
+Console.WriteLine(w1(20));  // 5
+Console.WriteLine(w1(20));  // -15
+Console.WriteLine(w2(20));  // 5
+</textarea></div></div></div>
+<p>Even though <code>W1</code> and <code>W2</code> are “equal” in the sense that they are both created by evaluating the same expression, <code>(make-simplified-withdraw 25)</code>, it is not true that <code>W1</code> could be substituted for <code>W2</code> in any expression without changing the result of evaluating the expression.</p>
+<p>A language that supports the concept that “equals can be substituted for equals” in an expression without changing the value of the expression is said to be <em>referentially transparent</em>. Referential transparency is violated when we include <code>set!</code> in our computer language. This makes it tricky to determine when we can simplify expressions by substituting equivalent expressions. Consequently, reasoning about programs that use assignment becomes drastically more difficult.</p>
+<p>Once we forgo referential transparency, the notion of what it means for computational objects to be “the same” becomes difficult to capture in a formal way. Indeed, the meaning of “same” in the real world that our programs model is hardly clear in itself. In general, we can determine that two apparently identical objects are indeed “the same one” only by modifying one object and then observing whether the other object has changed in the same way. But how can we tell if an object has “changed” other than by observing the “same” object twice and seeing whether some property of the object differs from one observation to the next? Thus, we cannot determine “change” without some <em>a priori</em> notion of “sameness,” and we cannot determine sameness without observing the effects of change.</p>
+<p>As an example of how this issue arises in programming, consider the situation where Peter and Paul have a bank account with $100 in it. There is a substantial difference between modeling this as</p>
+<div class="example tabbed" id="example-separate-accounts"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="separate-accounts-scheme-tab" data-lang="scheme" aria-controls="separate-accounts-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="separate-accounts-elixir-tab" data-lang="elixir" aria-controls="separate-accounts-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="separate-accounts-python-tab" data-lang="python" aria-controls="separate-accounts-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="separate-accounts-csharp-tab" data-lang="csharp" aria-controls="separate-accounts-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="separate-accounts-scheme" data-lang="scheme" aria-labelledby="separate-accounts-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">peter-acc</span><span class="w"> </span><span class="p">(</span><span class="nf">make-account</span><span class="w"> </span><span class="mi">100</span><span class="p">))</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">paul-acc</span><span class="w"> </span><span class="p">(</span><span class="nf">make-account</span><span class="w"> </span><span class="mi">100</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="separate-accounts-elixir" data-lang="elixir" aria-labelledby="separate-accounts-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">peter_acc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_account</span><span class="o">.</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">paul_acc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_account</span><span class="o">.</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_account = fn balance -&gt;
+  {:ok, state} = Agent.start_link(fn -&gt; balance end)
+
+  fn amount -&gt;
+    Agent.get_and_update(state, fn current -&gt;
+      {current - amount, current - amount}
+    end)
+  end
+end
+
+peter_acc = make_account.(100)
+paul_acc = make_account.(100)
+
+IO.inspect(peter_acc.(10))  # 90
+IO.inspect(paul_acc.(10))  # 90
+</textarea></div></div><div class="panel" role="tabpanel" id="separate-accounts-python" data-lang="python" aria-labelledby="separate-accounts-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">peter_acc</span> <span class="o">=</span> <span class="n">make_account</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">paul_acc</span> <span class="o">=</span> <span class="n">make_account</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_account(balance):
+    def withdraw(amount):
+        nonlocal balance
+        balance = balance - amount
+        return balance
+    return withdraw
+
+peter_acc = make_account(100)
+paul_acc = make_account(100)
+
+print(peter_acc(10))  # 90
+print(paul_acc(10))  # 90
+</textarea></div></div><div class="panel" role="tabpanel" id="separate-accounts-csharp" data-lang="csharp" aria-labelledby="separate-accounts-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">var</span><span class="w"> </span><span class="n">peterAcc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeAccount</span><span class="p">(</span><span class="mi">100</span><span class="p">);</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">paulAcc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeAccount</span><span class="p">(</span><span class="mi">100</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeAccount(int balance) =&gt;
+    amount =&gt;
+    {
+        balance = balance - amount;
+        return balance;
+    };
+
+var peterAcc = MakeAccount(100);
+var paulAcc = MakeAccount(100);
+
+Console.WriteLine(peterAcc(10));  // 90
+Console.WriteLine(paulAcc(10));  // 90
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>To keep the programs short, an account here is one function that withdraws the amount it is given. Two calls to <code>make_account</code> make two balances: after Peter withdraws 10, Paul's first withdrawal of 10 still gives 90.</p>
+</div></div>
+<p>and modeling it as</p>
+<div class="example tabbed" id="example-shared-account"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="shared-account-scheme-tab" data-lang="scheme" aria-controls="shared-account-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="shared-account-elixir-tab" data-lang="elixir" aria-controls="shared-account-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="shared-account-python-tab" data-lang="python" aria-controls="shared-account-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="shared-account-csharp-tab" data-lang="csharp" aria-controls="shared-account-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="shared-account-scheme" data-lang="scheme" aria-labelledby="shared-account-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">peter-acc</span><span class="w"> </span><span class="p">(</span><span class="nf">make-account</span><span class="w"> </span><span class="mi">100</span><span class="p">))</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">paul-acc</span><span class="w"> </span><span class="nv">peter-acc</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="shared-account-elixir" data-lang="elixir" aria-labelledby="shared-account-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">peter_acc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_account</span><span class="o">.</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">paul_acc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">peter_acc</span>
+
+<span class="n">peter_acc</span><span class="o">.</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 90</span>
+<span class="n">paul_acc</span><span class="o">.</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 80</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>make_account = fn balance -&gt;
+  {:ok, state} = Agent.start_link(fn -&gt; balance end)
+
+  fn amount -&gt;
+    Agent.get_and_update(state, fn current -&gt;
+      {current - amount, current - amount}
+    end)
+  end
+end
+
+peter_acc = make_account.(100)
+paul_acc = peter_acc
+
+IO.inspect(peter_acc.(10))  # 90
+IO.inspect(paul_acc.(10))  # 80
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>paul_acc = peter_acc</code> gives a second name to the same function, and that function sends its requests to one process. What is shared is the process. An Elixir value that is not a process cannot be shared in a way a program can notice, because it cannot change.</p>
+</div></div><div class="panel" role="tabpanel" id="shared-account-python" data-lang="python" aria-labelledby="shared-account-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">peter_acc</span> <span class="o">=</span> <span class="n">make_account</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">paul_acc</span> <span class="o">=</span> <span class="n">peter_acc</span>
+
+<span class="n">peter_acc</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 90</span>
+<span class="n">paul_acc</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 80</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def make_account(balance):
+    def withdraw(amount):
+        nonlocal balance
+        balance = balance - amount
+        return balance
+    return withdraw
+
+peter_acc = make_account(100)
+paul_acc = peter_acc
+
+print(peter_acc(10))  # 90
+print(paul_acc(10))  # 80
+</textarea></div></div><div class="panel" role="tabpanel" id="shared-account-csharp" data-lang="csharp" aria-labelledby="shared-account-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">var</span><span class="w"> </span><span class="n">peterAcc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeAccount</span><span class="p">(</span><span class="mi">100</span><span class="p">);</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">paulAcc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">peterAcc</span><span class="p">;</span>
+
+<span class="n">peterAcc</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">//=&gt; 90</span>
+<span class="n">paulAcc</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">//=&gt; 80</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static Func&lt;int, int&gt; MakeAccount(int balance) =&gt;
+    amount =&gt;
+    {
+        balance = balance - amount;
+        return balance;
+    };
+
+var peterAcc = MakeAccount(100);
+var paulAcc = peterAcc;
+
+Console.WriteLine(peterAcc(10));  // 90
+Console.WriteLine(paulAcc(10));  // 80
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>To keep the programs short, an account here is one function that withdraws the amount it is given. The second line does not make a second account. It gives a second name to the first one, so Paul's withdrawal starts from the 90 that Peter left.</p>
+</div></div>
+<p>In the first situation, the two bank accounts are distinct. Transactions made by Peter will not affect Paul’s account, and vice versa. In the second situation, however, we have defined <code>paul-acc</code> to be <em>the same thing</em> as <code>peter-acc</code>. In effect, Peter and Paul now have a joint bank account, and if Peter makes a withdrawal from <code>peter-acc</code> Paul will observe less money in <code>paul-acc</code>. These two similar but distinct situations can cause confusion in building computational models. With the shared account, in particular, it can be especially confusing that there is one object (the bank account) that has two different names (<code>peter-acc</code> and <code>paul-acc</code>); if we are searching for all the places in our program where <code>paul-acc</code> can be changed, we must remember to look also at things that change <code>peter-acc</code>.<sup class="footnote-ref"><a href="#fn10" id="fnref10">[10]</a></sup></p>
+<p>With reference to the above remarks on “sameness” and “change,” observe that if Peter and Paul could only examine their bank balances, and could not perform operations that changed the balance, then the issue of whether the two accounts are distinct would be moot. In general, so long as we never modify data objects, we can regard a compound data object to be precisely the totality of its pieces. For example, a rational number is determined by giving its numerator and its denominator. But this view is no longer valid in the presence of change, where a compound data object has an “identity” that is something different from the pieces of which it is composed. A bank account is still “the same” bank account even if we change the balance by making a withdrawal; conversely, we could have two different bank accounts with the same state information. This complication is a consequence, not of our programming language, but of our perception of a bank account as an object. We do not, for example, ordinarily regard a rational number as a changeable object with identity, such that we could change the numerator and still have “the same” rational number.</p>
+<h3 id="pitfalls-of-imperative-programming">Pitfalls of imperative programming</h3>
+<p>In contrast to functional programming, programming that makes extensive use of assignment is known as <em>imperative programming</em>. In addition to raising complications about computational models, programs written in imperative style are susceptible to bugs that cannot occur in functional programs. For example, recall the iterative factorial program from 1.2.1:</p>
+<div class="example tabbed" id="example-factorial-iterative"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="factorial-iterative-scheme-tab" data-lang="scheme" aria-controls="factorial-iterative-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="factorial-iterative-elixir-tab" data-lang="elixir" aria-controls="factorial-iterative-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="factorial-iterative-python-tab" data-lang="python" aria-controls="factorial-iterative-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="factorial-iterative-csharp-tab" data-lang="csharp" aria-controls="factorial-iterative-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="factorial-iterative-scheme" data-lang="scheme" aria-labelledby="factorial-iterative-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">factorial</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="nv">product</span><span class="w"> </span><span class="nv">counter</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">&gt;</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">        </span><span class="nv">product</span>
+<span class="w">        </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="nv">product</span><span class="p">)</span>
+<span class="w">              </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="mi">1</span><span class="p">))))</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="factorial-iterative-elixir" data-lang="elixir" aria-labelledby="factorial-iterative-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Functional</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">factorial</span><span class="p">(</span><span class="n">n</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">iter</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+
+<span class="w">  </span><span class="kd">defp</span><span class="w"> </span><span class="n">iter</span><span class="p">(</span><span class="n">product</span><span class="p">,</span><span class="w"> </span><span class="n">counter</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="n">product</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">      </span><span class="n">iter</span><span class="p">(</span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">product</span><span class="p">,</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Functional do
+  def factorial(n), do: iter(1, 1, n)
+
+  defp iter(product, counter, n) do
+    if counter &gt; n do
+      product
+    else
+      iter(counter * product, counter + 1, n)
+    end
+  end
+end
+
+IO.inspect(Functional.factorial(6))  # 720
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Elixir has no named function inside a function, so <code>iter</code> is a private function of the module (<code>defp</code>) and is given <code>n</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="factorial-iterative-python" data-lang="python" aria-labelledby="factorial-iterative-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">factorial</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">iter</span><span class="p">(</span><span class="n">product</span><span class="p">,</span> <span class="n">counter</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">counter</span> <span class="o">&gt;</span> <span class="n">n</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">product</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="n">counter</span> <span class="o">*</span> <span class="n">product</span><span class="p">,</span> <span class="n">counter</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def factorial(n):
+    def iter(product, counter):
+        if counter &gt; n:
+            return product
+        else:
+            return iter(counter * product, counter + 1)
+    return iter(1, 1)
+
+print(factorial(6))  # 720
+</textarea></div></div><div class="panel" role="tabpanel" id="factorial-iterative-csharp" data-lang="csharp" aria-labelledby="factorial-iterative-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">Factorial</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">Iter</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">product</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">counter</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">counter</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">product</span><span class="p">;</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nf">Iter</span><span class="p">(</span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">product</span><span class="p">,</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">Iter</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static int Factorial(int n)
+{
+    int Iter(int product, int counter)
+    {
+        if (counter &gt; n) return product;
+        else return Iter(counter * product, counter + 1);
+    }
+    return Iter(1, 1);
+}
+
+Console.WriteLine(Factorial(6));  // 720
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>Both new values, <code>counter * product</code> and <code>counter + 1</code>, are worked out from the old ones before either is used. Passing them as arguments makes sure of that.</p>
+</div></div>
+<p>Instead of passing arguments in the internal iterative loop, we could adopt a more imperative style by using explicit assignment to update the values of the variables <code>product</code> and <code>counter</code>:</p>
+<div class="example tabbed" id="example-factorial-imperative"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="factorial-imperative-scheme-tab" data-lang="scheme" aria-controls="factorial-imperative-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="factorial-imperative-elixir-tab" data-lang="elixir" aria-controls="factorial-imperative-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="factorial-imperative-python-tab" data-lang="python" aria-controls="factorial-imperative-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="factorial-imperative-csharp-tab" data-lang="csharp" aria-controls="factorial-imperative-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="factorial-imperative-scheme" data-lang="scheme" aria-labelledby="factorial-imperative-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">factorial</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">product</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">        </span><span class="p">(</span><span class="nf">counter</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+<span class="w">    </span><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">iter</span><span class="p">)</span>
+<span class="w">      </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">&gt;</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">          </span><span class="nv">product</span>
+<span class="w">          </span><span class="p">(</span><span class="k">begin</span><span class="w"> </span><span class="p">(</span><span class="k">set!</span><span class="w"> </span><span class="nv">product</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">counter</span>
+<span class="w">                                  </span><span class="nv">product</span><span class="p">))</span>
+<span class="w">                 </span><span class="p">(</span><span class="k">set!</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+<span class="w">                 </span><span class="p">(</span><span class="nf">iter</span><span class="p">))))</span>
+<span class="w">    </span><span class="p">(</span><span class="nf">iter</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="factorial-imperative-elixir" data-lang="elixir" aria-labelledby="factorial-imperative-elixir-tab"><p class="label">Elixir</p><div class="note"><strong>CSE 382 note</strong><p>Elixir has no equivalent. A loop in Elixir is a function that calls itself with new arguments, as in the version just above this one. Both new values are worked out from the old ones before either is used, so there is no order of assignments to get wrong.</p>
+</div></div><div class="panel" role="tabpanel" id="factorial-imperative-python" data-lang="python" aria-labelledby="factorial-imperative-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">factorial</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="n">product</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">counter</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">while</span> <span class="n">counter</span> <span class="o">&lt;=</span> <span class="n">n</span><span class="p">:</span>
+        <span class="n">product</span> <span class="o">=</span> <span class="n">counter</span> <span class="o">*</span> <span class="n">product</span>
+        <span class="n">counter</span> <span class="o">=</span> <span class="n">counter</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">product</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def factorial(n):
+    product = 1
+    counter = 1
+    while counter &lt;= n:
+        product = counter * product
+        counter = counter + 1
+    return product
+
+print(factorial(6))  # 720
+</textarea></div></div><div class="panel" role="tabpanel" id="factorial-imperative-csharp" data-lang="csharp" aria-labelledby="factorial-imperative-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">Factorial</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">counter</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">product</span><span class="p">;</span>
+<span class="w">        </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">product</span><span class="p">;</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static int Factorial(int n)
+{
+    int product = 1;
+    int counter = 1;
+    while (counter &lt;= n)
+    {
+        product = counter * product;
+        counter = counter + 1;
+    }
+    return product;
+}
+
+Console.WriteLine(Factorial(6));  // 720
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>This is the usual way to write a loop in Python and C#. The two assignments must be in this order. With the two lines exchanged, <code>factorial(6)</code> would be 5040, the factorial of 7.</p>
+</div></div>
+<p>This does not change the results produced by the program, but it does introduce a subtle trap. How do we decide the order of the assignments? As it happens, the program is correct as written. But writing the assignments in the opposite order</p>
+<div class="example tabbed" id="example-assignments-exchanged"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="assignments-exchanged-scheme-tab" data-lang="scheme" aria-controls="assignments-exchanged-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="assignments-exchanged-elixir-tab" data-lang="elixir" aria-controls="assignments-exchanged-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="assignments-exchanged-python-tab" data-lang="python" aria-controls="assignments-exchanged-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="assignments-exchanged-csharp-tab" data-lang="csharp" aria-controls="assignments-exchanged-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="assignments-exchanged-scheme" data-lang="scheme" aria-labelledby="assignments-exchanged-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">set!</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+<span class="p">(</span><span class="k">set!</span><span class="w"> </span><span class="nv">product</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">counter</span><span class="w"> </span><span class="nv">product</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="assignments-exchanged-elixir" data-lang="elixir" aria-labelledby="assignments-exchanged-elixir-tab"><p class="label">Elixir</p><div class="note"><strong>CSE 382 note</strong><p>Elixir has no equivalent, since it has no assignment. The mistake cannot be made in a loop written as a function that calls itself.</p>
+</div></div><div class="panel" role="tabpanel" id="assignments-exchanged-python" data-lang="python" aria-labelledby="assignments-exchanged-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">counter</span> <span class="o">=</span> <span class="n">counter</span> <span class="o">+</span> <span class="mi">1</span>
+<span class="n">product</span> <span class="o">=</span> <span class="n">counter</span> <span class="o">*</span> <span class="n">product</span></code></pre><div class="note"><strong>CSE 382 note</strong><p>Python can make both changes in one statement, <code>product, counter = counter * product, counter + 1</code>. Both right-hand sides are worked out before either name is changed, so the order no longer matters.</p>
+</div></div><div class="panel" role="tabpanel" id="assignments-exchanged-csharp" data-lang="csharp" aria-labelledby="assignments-exchanged-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="n">product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">product</span><span class="p">;</span></code></pre><div class="note"><strong>CSE 382 note</strong><p>C# can make both changes in one statement, <code>(product, counter) = (counter * product, counter + 1);</code>. Both right-hand sides are worked out before either name is changed, so the order no longer matters.</p>
+</div></div></div>
+<p>would have produced a different, incorrect result. In general, programming with assignment forces us to carefully consider the relative orders of the assignments to make sure that each statement is using the correct version of the variables that have been changed. This issue simply does not arise in functional programs.<sup class="footnote-ref"><a href="#fn11" id="fnref11">[11]</a></sup></p>
+<p>The complexity of imperative programs becomes even worse if we consider applications in which several processes execute concurrently. We will return to this in 3.4. First, however, we will address the issue of providing a computational model for expressions that involve assignment, and explore the uses of objects with local state in designing simulations.</p>
+<blockquote id="exercise-3.7">
+<p><strong>Exercise 3.7:</strong> Consider the bank account objects created by <code>make-account</code>, with the password modification described in Exercise 3.3. Suppose that our banking system requires the ability to make joint accounts. Define a procedure <code>make-joint</code> that accomplishes this. <code>Make-joint</code> should take three arguments. The first is a password-protected account. The second argument must match the password with which the account was defined in order for the <code>make-joint</code> operation to proceed. The third argument is a new password. <code>Make-joint</code> is to create an additional access to the original account using the new password. For example, if <code>peter-acc</code> is a bank account with password <code>open-sesame</code>, then</p>
+<div class="example tabbed" id="example-exercise-3-7"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-3-7-scheme-tab" data-lang="scheme" aria-controls="exercise-3-7-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-3-7-elixir-tab" data-lang="elixir" aria-controls="exercise-3-7-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-3-7-python-tab" data-lang="python" aria-controls="exercise-3-7-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-3-7-csharp-tab" data-lang="csharp" aria-controls="exercise-3-7-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-3-7-scheme" data-lang="scheme" aria-labelledby="exercise-3-7-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">paul-acc</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">make-joint</span><span class="w"> </span><span class="nv">peter-acc</span>
+<span class="w">              </span><span class="ss">'open-sesame</span>
+<span class="w">              </span><span class="ss">'rosebud</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-3-7-elixir" data-lang="elixir" aria-labelledby="exercise-3-7-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">paul_acc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_joint</span><span class="o">.</span><span class="p">(</span><span class="n">peter_acc</span><span class="p">,</span><span class="w"> </span><span class="ss">:open_sesame</span><span class="p">,</span><span class="w"> </span><span class="ss">:rosebud</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-3-7-python" data-lang="python" aria-labelledby="exercise-3-7-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">paul_acc</span> <span class="o">=</span> <span class="n">make_joint</span><span class="p">(</span><span class="n">peter_acc</span><span class="p">,</span> <span class="s2">"open-sesame"</span><span class="p">,</span> <span class="s2">"rosebud"</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-3-7-csharp" data-lang="csharp" aria-labelledby="exercise-3-7-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">var</span><span class="w"> </span><span class="n">paulAcc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeJoint</span><span class="p">(</span><span class="n">peterAcc</span><span class="p">,</span><span class="w"> </span><span class="s">"open-sesame"</span><span class="p">,</span><span class="w"> </span><span class="s">"rosebud"</span><span class="p">);</span></code></pre></div></div>
+<p>will allow one to make transactions on <code>peter-acc</code> using the name <code>paul-acc</code> and the password <code>rosebud</code>. You may wish to modify your solution to Exercise 3.3 to accommodate this new feature.</p>
+</blockquote>
+<blockquote id="exercise-3.8">
+<p><strong>Exercise 3.8:</strong> When we defined the evaluation model in 1.1.3, we said that the first step in evaluating an expression is to evaluate its subexpressions. But we never specified the order in which the subexpressions should be evaluated (e.g., left to right or right to left). When we introduce assignment, the order in which the arguments to a procedure are evaluated can make a difference to the result. Define a simple procedure <code>f</code> such that evaluating</p>
+<div class="example tabbed" id="example-exercise-3-8"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-3-8-scheme-tab" data-lang="scheme" aria-controls="exercise-3-8-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-3-8-elixir-tab" data-lang="elixir" aria-controls="exercise-3-8-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-3-8-python-tab" data-lang="python" aria-controls="exercise-3-8-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-3-8-csharp-tab" data-lang="csharp" aria-controls="exercise-3-8-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-3-8-scheme" data-lang="scheme" aria-labelledby="exercise-3-8-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-3-8-elixir" data-lang="elixir" aria-labelledby="exercise-3-8-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">f</span><span class="o">.</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">f</span><span class="o">.</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-3-8-python" data-lang="python" aria-labelledby="exercise-3-8-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">f</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">f</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-3-8-csharp" data-lang="csharp" aria-labelledby="exercise-3-8-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">F</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">F</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span></code></pre></div><div class="note"><strong>CSE 382 note</strong><p>Scheme leaves open the order in which the two calls are made. Elixir, Python and C# each fix it: the call on the left is made first. With an <code>f</code> that printed its argument, all three printed 0 and then 1.</p>
+</div></div>
+<p>will return 0 if the arguments to <code>+</code> are evaluated from left to right but will return 1 if the arguments are evaluated from right to left.</p>
+</blockquote>
+<hr class="footnotes-sep" />
+<section class="footnotes">
+<ol class="footnotes-list">
+<li value="9" id="fn9" class="footnote-item"><p>We don’t substitute for the occurrence of <code>balance</code> in the <code>set!</code> expression because the ⟨<em>name</em>⟩ in a <code>set!</code> is not evaluated. If we did substitute for it, we would get <code>(set! 25 (- 25 amount))</code>, which makes no sense. <a href="#fnref9" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="10" id="fn10" class="footnote-item"><p>The phenomenon of a single computational object being accessed by more than one name is known as <em>aliasing</em>. The joint bank account situation illustrates a very simple example of an alias. In 3.3 we will see much more complex examples, such as “distinct” compound data structures that share parts. Bugs can occur in our programs if we forget that a change to an object may also, as a “side effect,” change a “different” object because the two “different” objects are actually a single object appearing under different aliases. These so-called <em>side-effect bugs</em> are so difficult to locate and to analyze that some people have proposed that programming languages be designed in such a way as to not allow side effects or aliasing (Lampson et al. 1981; Morris et al. 1980). <a href="#fnref10" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="11" id="fn11" class="footnote-item"><p>In view of this, it is ironic that introductory programming is most often taught in a highly imperative style. This may be a vestige of a belief, common throughout the 1960s and 1970s, that programs that call procedures must inherently be less efficient than programs that perform assignments. (Steele 1977 debunks this argument.) Alternatively it may reflect a view that step-by-step assignment is easier for beginners to visualize than procedure call. Whatever the reason, it often saddles beginning programmers with “should I set this variable before or after that one” concerns that can complicate programming and obscure the important ideas. <a href="#fnref11" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+</section>
+
+</main>
+<nav class="pager" aria-label="Pages"><a rel="prev" href="sicp-3.1.2.html"><span>Previous</span> 3.1.2 The Benefits of Introducing Assignment</a><a rel="next" href="sicp-3.1-further-reading.html"><span>Next</span> Further reading</a></nav>
+<footer>
+<h2>Source, changes and license</h2>
+<p>Source: Harold Abelson and Gerald Jay Sussman with Julie Sussman,
+&quot;Structure and Interpretation of Computer Programs&quot;, 2nd ed. (MIT Press, 1996).
+Text from the HTML5 edition by Andres Raba (github.com/sarabander/sicp, commit bda03f7),
+licensed CC BY-SA 4.0. Converted to Markdown by tools/sicp2md.py.
+Changes from the source: navigation removed; interpreter responses, set in
+italics in the book, are marked &quot;;=&gt;&quot;; math rewritten as TeX ($...$).
+Edits made for CSE 382: a &quot;Further reading&quot; section was added at the end; it is
+not from the book. List further edits here. This file is CC BY-SA 4.0.</p>
+<p>This page is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</footer>
+</div>
+<nav class="onpage" aria-label="On this page"><p class="title">On this page</p><ol><li><a href="#s3.1.3">3.1.3 The Costs of Introducing Assignment</a></li><li class="sub"><a href="#sameness-and-change">Sameness and change</a></li><li class="sub"><a href="#pitfalls-of-imperative-programming">Pitfalls of imperative programming</a></li><li class="sub"><a href="#exercise-3.7">Exercise 3.7</a></li><li class="sub"><a href="#exercise-3.8">Exercise 3.8</a></li></ol><p class="whole"><a href="sicp-3.1-whole.html" target="_blank" rel="noopener">Section 3.1 on one page<svg class="newtab" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg><span class="sr"> (opens in a new tab)</span></a></p></nav>
+</div>
+<script>
+(function () {
+  var KEY = 'cse382-language';
+  var root = document.documentElement;
+  var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+  function select(lang) {
+    root.dataset.lang = lang;
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.lang === lang;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  // Examples above this one can change height, so keep this tab where it was.
+  function choose(tab) {
+    var before = tab.getBoundingClientRect().top;
+    select(tab.dataset.lang);
+    tab.focus({ preventScroll: true });
+    window.scrollBy({ top: tab.getBoundingClientRect().top - before, behavior: 'instant' });
+    // Some browsers block storage, for example in frames or local files.
+    try { localStorage.setItem(KEY, tab.dataset.lang); } catch (e) {}
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { choose(tab); });
+    tab.addEventListener('keydown', function (event) {
+      var group = Array.from(tab.parentElement.children);
+      var i = group.indexOf(tab);
+      var next = {
+        ArrowRight: (i + 1) % group.length,
+        ArrowLeft: (i + group.length - 1) % group.length,
+        Home: 0,
+        End: group.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      choose(group[next]);
+    });
+  });
+
+  document.querySelectorAll('.copy button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var source = button.nextElementSibling;
+      function done() {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy full program'; }, 1500);
+      }
+      function fallback() {
+        source.hidden = false;
+        source.select();
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        // If copying is blocked, leave the program selected so it can be copied by hand.
+        if (copied) { source.hidden = true; done(); }
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(source.value).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (tabs.some(function (tab) { return tab.dataset.lang === saved; })) select(saved);
+
+  // The button in the heading changes between light and dark, and the choice is kept.
+  var theme = document.querySelector('.theme');
+  if (theme) {
+    function label() {
+      var dark = root.dataset.theme === 'dark';
+      theme.textContent = dark ? 'Light' : 'Dark';
+      theme.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
+    }
+    theme.hidden = false;
+    label();
+    theme.addEventListener('click', function () {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      label();
+      try { localStorage.setItem('cse382-theme', root.dataset.theme); } catch (e) {}
+    });
+  }
+
+  // The Contents button shows the list of readings on a small screen.
+  var menu = document.querySelector('.menu');
+  var contents = document.getElementById('contents');
+  if (menu && contents) {
+    menu.hidden = false;
+    menu.addEventListener('click', function () {
+      var open = contents.classList.toggle('open');
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    // Bring this page's entry into view without moving the page.
+    var current = contents.querySelector('[aria-current]');
+    if (current) contents.scrollTop = current.offsetTop - contents.clientHeight / 2;
+  }
+
+  // Mark the heading being read in the list of headings on this page.
+  var links = Array.from(document.querySelectorAll('.onpage ol a'));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    });
+    var waiting = false;
+    function mark() {
+      waiting = false;
+      var here = 0;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 120) here = i; });
+      var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (end) here = links.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('here', i === here); });
+    }
+    window.addEventListener('scroll', function () {
+      if (!waiting) { waiting = true; requestAnimationFrame(mark); }
+    }, { passive: true });
+    mark();
+  }
+})();
+
+</script>
+</body>
+</html>

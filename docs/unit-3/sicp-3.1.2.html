@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en" data-lang="scheme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.1.2 The Benefits of Introducing Assignment</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1d2329; --muted: #57606a; --line: #cfd5db;
+  --code-bg: #f5f7f9; --accent: #006eb6; --note-bg: #eef5fb;
+  --kw: #8a2462; --str: #1a6334; --num: #8a4600; --fn: #1f4fa3;
+  --byui-blue: #006eb6;
+}
+/* Dark colors: when the reader's system asks for them, or the button in the heading chooses them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+    --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+    --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+  --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+  --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 1.0625rem/1.65 Charter, Georgia, serif;
+}
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; margin: 2.2em 0 .6em; }
+h1 { font-size: 1.9rem; margin-top: 1em; } h2 { font-size: 1.4rem; } h3 { font-size: 1.15rem; }
+footer, .pager, .contents, .onpage, .tabs, .label, .only, .source, .copy, .note, figcaption {
+  font-family: system-ui, sans-serif;
+}
+
+/* Three columns: the readings, the text, and the headings on this page. */
+.top {
+  position: sticky; top: 0; z-index: 2; height: 3.25rem; padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--byui-blue); color: #fff;
+  font-family: system-ui, sans-serif;
+}
+/* The heading follows the BYU-Idaho course sites: a blue bar, the course in white, the logo at the right. */
+.brand {
+  color: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
+  font-family: "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem;
+}
+.tools { display: flex; align-items: center; gap: .6rem; }
+.logo { display: block; height: 2.1rem; width: auto; margin-left: .4rem; }
+.menu, .theme {
+  font: inherit; font-size: .85rem; padding: .3rem .7rem; cursor: pointer;
+  color: inherit; background: none; border: 1px solid rgba(255, 255, 255, .55); border-radius: 6px;
+}
+.menu:hover, .theme:hover { background: rgba(255, 255, 255, .15); }
+.top :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 46rem) 15rem; gap: 0 2.5rem;
+  justify-content: center; max-width: 90rem; margin: 0 auto; padding: 0 1.5rem;
+}
+.middle { grid-column: 2; min-width: 0; padding: 1rem 0 4rem; }
+.contents, .onpage {
+  position: sticky; top: 3.25rem; align-self: start; max-height: calc(100vh - 3.25rem);
+  overflow-y: auto; padding: 1.5rem 0 2rem; font-size: .875rem; line-height: 1.4;
+}
+.contents { grid-column: 1; padding-right: 1rem; border-right: 1px solid var(--line); }
+.onpage { grid-column: 3; }
+.contents ol, .onpage ol { list-style: none; margin: 0; padding: 0; }
+.contents a, .onpage a { display: block; padding: .3rem .6rem; color: var(--muted); text-decoration: none; }
+.contents a:hover, .onpage a:hover { color: var(--text); }
+.onpage .title, .contents .unit > summary, .kicker {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text);
+}
+.onpage .title { margin: 0 0 .5rem; padding: 0 .6rem; }
+/* Each unit opens and closes; the arrow points down when open. */
+.contents summary { list-style: none; display: flex; align-items: center; cursor: pointer; border-radius: 6px; }
+.contents summary::-webkit-details-marker { display: none; }
+.contents summary::after {
+  content: ""; flex: none; width: .4rem; height: .4rem; margin: 0 .7rem .1rem .5rem;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.contents details[open] > summary::after { transform: rotate(45deg); }
+.contents summary:hover::after { border-color: var(--text); }
+.contents .unit > summary { padding: .5rem .6rem; }
+.contents .unit > summary::after { margin-left: auto; }
+.contents .unit > ol { margin-bottom: .75rem; }
+.contents .unit > ol > li > a { color: var(--text); font-weight: 600; }
+.contents .unit ol ol { margin: .1rem 0 .5rem .6rem; padding-left: .3rem; border-left: 1px solid var(--line); }
+.contents a[aria-current], .contents .unit > ol > li > a[aria-current] { color: var(--accent); background: var(--note-bg); border-radius: 6px; font-weight: 600; }
+.onpage .whole { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.onpage .whole:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.newtab { margin-left: .35em; vertical-align: -1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onpage ol { border-left: 1px solid var(--line); }
+.onpage a { margin-left: -1px; border-left: 1px solid transparent; padding-left: .9rem; }
+.onpage li.sub a { padding-left: 1.8rem; }
+.onpage a.here { color: var(--accent); border-left-color: var(--accent); }
+h1[id], h2[id], h3[id], blockquote[id] { scroll-margin-top: 4.25rem; }
+.layout.plain { display: block; max-width: 68rem; }
+
+/* The first page: a heading, a button to start, and a card for each unit. */
+.hero {
+  max-width: 46rem; min-height: calc(100vh - 3.25rem); margin: 0 auto; padding: 3rem 0 5rem;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+}
+.from { margin: 3rem auto 0; max-width: 34rem; font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); }
+.hero h1 { margin: .8rem 0 1.2rem; font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.1; }
+.kicker { margin: 0; font-family: system-ui, sans-serif; color: var(--accent); }
+.lede { margin: 0 auto; max-width: 38rem; font-size: 1.35rem; font-style: italic; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 2rem 0 0; font-family: system-ui, sans-serif; }
+.button {
+  padding: .65rem 1.3rem; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none;
+}
+.button.quiet { background: none; color: var(--text); border-color: var(--line); }
+.button:hover { filter: brightness(1.1); }
+.cards { padding-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.2rem; scroll-margin-top: 4.25rem; }
+.card { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 10px; font-family: system-ui, sans-serif; }
+.card h2 { margin: .3rem 0 .2rem; font-size: 1.3rem; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card .question { margin: 0 0 1rem; color: var(--muted); font-size: .95rem; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: .92rem; line-height: 1.4; }
+.card li { padding: .55rem 0; border-top: 1px solid var(--line); }
+.card li span { display: block; font-size: .8rem; color: var(--muted); }
+.card li span a { color: inherit; }
+.plain footer { max-width: 46rem; }
+
+/* Narrower: drop the right column, then put the readings behind the Contents button. */
+@media screen and (max-width: 80rem) {
+  .layout { grid-template-columns: 16rem minmax(0, 46rem); }
+  .onpage { display: none; }
+}
+@media screen and (max-width: 56rem) {
+  .layout { display: block; padding: 0 1rem; }
+  .top { padding: 0 1rem; }
+  .course { display: none; }
+  .menu:not([hidden]) { display: inline-block; }
+  .contents {
+    position: static; max-height: none; padding: 1rem 0; border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .js .contents { display: none; }
+  .js .contents.open { display: block; }
+}
+@media screen and (min-width: 56.01rem) { .menu { display: none; } }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; border: 0; }
+.pager a {
+  flex: 0 1 48%; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 6px;
+  text-decoration: none; font-weight: 600;
+}
+.pager a:hover { border-color: var(--accent); }
+.pager a[rel="next"] { text-align: right; margin-left: auto; }
+.pager a span { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
+.footnotes-sep { margin-top: 3rem; border: 0; border-top: 1px solid var(--line); }
+.footnotes { font-size: .9rem; }
+blockquote { margin: 1.2em 0; padding-left: 1rem; border-left: 3px solid var(--line); }
+code, pre, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+code { font-size: .88em; overflow-wrap: break-word; }
+math[display="block"] { margin: 1.2em 0; overflow-x: auto; }
+figure { margin: 1.5em 0; text-align: center; }
+figure img { max-width: 100%; background: #fff; padding: .5rem; }
+figcaption { font-size: .88rem; color: var(--muted); }
+
+/* Examples */
+.example { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.example pre { margin: 0; padding: .8rem 1rem; overflow-x: auto; background: var(--code-bg); line-height: 1.5; }
+.example pre code { font-size: .875rem; overflow-wrap: normal; }
+.tabs { display: none; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.js .tabs { display: flex; }
+.tabs button {
+  flex: none; padding: .4rem .8rem; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.label, .only, .source, .copy { margin: 0; padding: .3rem 1rem; font-size: .78rem; color: var(--muted); }
+.label, .only { font-weight: 600; border-bottom: 1px solid var(--line); }
+.copy button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+html:not(.js) .copy { display: none; }
+.note { padding: .6rem 1rem; background: var(--note-bg); border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.5; }
+.note p { margin: .2rem 0; }
+
+/* On screen, show one language. Without JavaScript, every version appears in order. */
+@media screen {
+  .js .label { display: none; }
+  .js .panel { display: none; }
+  .js[data-lang="scheme"] .panel[data-lang="scheme"],
+  .js[data-lang="elixir"] .panel[data-lang="elixir"],
+  .js[data-lang="python"] .panel[data-lang="python"],
+  .js[data-lang="csharp"] .panel[data-lang="csharp"],
+  .js[data-lang="c"] .panel[data-lang="c"] { display: block; }
+}
+
+/* Fit all five tabs on a phone. */
+@media screen and (max-width: 30rem) {
+  .tabs button { flex: 1 0 auto; padding: .4rem .45rem; }
+}
+
+/* On paper, show Scheme, Elixir and the selected language. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --text: #000; --muted: #444; --line: #aaa; --code-bg: #fff; --accent: #000;
+    --note-bg: #fff; --kw: #000; --str: #000; --num: #000; --fn: #000;
+  }
+  body { font-size: 10.5pt; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .middle { padding: 0; }
+  .top, nav, .js .tabs, .copy { display: none; }
+  .panel { display: none; break-inside: avoid; }
+  .panel[data-lang="scheme"], .panel[data-lang="elixir"],
+  [data-lang="python"] .panel[data-lang="python"],
+  [data-lang="csharp"] .panel[data-lang="csharp"],
+  [data-lang="c"] .panel[data-lang="c"] { display: block; }
+  .panel + .panel { border-top: 1px solid var(--line); }
+  .example pre { white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  figure { break-inside: avoid; }
+}
+
+/* Syntax colors (Pygments class names) */
+.k, .kd, .kn, .kr, .kt, .kc, .ow { color: var(--kw); }
+.s, .s1, .s2, .se, .sc { color: var(--str); }
+.mi, .mf, .m { color: var(--num); }
+.nf, .nc { color: var(--fn); }
+.c, .c1, .cm, .ch { color: var(--muted); }
+
+footer { margin-top: 4rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+footer h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
+
+</style>
+<script>
+(function () {
+  var root = document.documentElement, theme = null;
+  root.classList.add('js');
+  try { theme = localStorage.getItem('cse382-theme'); } catch (e) {}
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  root.dataset.theme = theme;
+})();
+</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="../index.html">CSE 382<span class="course">: The Principles of Programming Languages</span></a>
+<div class="tools">
+<button type="button" class="menu" aria-expanded="false" aria-controls="contents" hidden>Contents</button>
+<button type="button" class="theme" hidden></button>
+<img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgdmlld0JveD0iMCAwIDIyNTQuMzA2NiAxNDU0LjYiCiAgIGhlaWdodD0iMTQ1NC42IgogICB3aWR0aD0iMjI1NC4zMDY2IgogICB4bWw6c3BhY2U9InByZXNlcnZlIgogICBpZD0ic3ZnMiIKICAgdmVyc2lvbj0iMS4xIj48bWV0YWRhdGEKICAgICBpZD0ibWV0YWRhdGE4Ij48cmRmOlJERj48Y2M6V29yawogICAgICAgICByZGY6YWJvdXQ9IiI+PGRjOmZvcm1hdD5pbWFnZS9zdmcreG1sPC9kYzpmb3JtYXQ+PGRjOnR5cGUKICAgICAgICAgICByZGY6cmVzb3VyY2U9Imh0dHA6Ly9wdXJsLm9yZy9kYy9kY21pdHlwZS9TdGlsbEltYWdlIiAvPjwvY2M6V29yaz48L3JkZjpSREY+PC9tZXRhZGF0YT48ZGVmcwogICAgIGlkPSJkZWZzNiI+PGNsaXBQYXRoCiAgICAgICBpZD0iY2xpcFBhdGgxOCIKICAgICAgIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aAogICAgICAgICBpZD0icGF0aDE2IgogICAgICAgICBkPSJNIDAsMTA5MC45NDcgSCAxNjkwLjcyOCBWIDAgSCAwIFoiIC8+PC9jbGlwUGF0aD48L2RlZnM+PGcKICAgICB0cmFuc2Zvcm09Im1hdHJpeCgxLjMzMzMzMzMsMCwwLC0xLjMzMzMzMzMsMCwxNDU0LjYpIgogICAgIGlkPSJnMTAiPjxnCiAgICAgICBpZD0iZzEyIj48ZwogICAgICAgICBjbGlwLXBhdGg9InVybCgjY2xpcFBhdGgxOCkiCiAgICAgICAgIGlkPSJnMTQiPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTM0LjExOTEsOTk5LjU0MDUpIgogICAgICAgICAgIGlkPSJnMjAiPjxwYXRoCiAgICAgICAgICAgICBpZD0icGF0aDIyIgogICAgICAgICAgICAgc3R5bGU9ImZpbGw6I2ZmZmZmZjtmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZSIKICAgICAgICAgICAgIGQ9Im0gMCwwIC0wLjA2NSwtMzU3LjczMyBjIDAsLTExLjU5MiAwLjY5MiwtMTUuNzE2IC03LjUyOSwtMjAuODMxIC04LjA1MSwtNC45ODcgLTE2LjI4NiwtNS44MSAtMjkuNTMsLTguMDcxIDAsMCAtMC4xNCwtMC4wMSAtMC4yNCwtMC4wMzEgLTEuMzIyLC0wLjMzNSAtMS4wODIsLTUuMzMzIDAuMjQsLTUuMzMzIGggMjg5LjM4MSBjIDEyMi4wNTksMCAxNzMuMzkyLDQ4LjQ0MiAxNzMuMzkyLDEyMy45ODcgMCw1NS44NjkgLTI2LjAxMSw5MC4wMTIgLTc3LjUxNSwxMDIuODQ4IC0wLjg2NywwLjIxOSAtMC45MTgsMS4zNzQgMCwxLjY1MSAzMi44MTcsMTAuMjMzIDYyLjk5LDMzLjk5IDYyLjk5LDkyLjEzOSAwLDc4Ljg2MyAtNTMuMjg1LDEwNS41NjkgLTE2OS41MDcsMTA1LjU2OSBsIC0yNzguNjQ0LDAuMDAzIGMgLTEuMzE5LDAgLTEuNTksLTQuOTg3IC0wLjI2MSwtNS4zMiAwLjEwMywtMC4wMiAwLjIzOSwtMC4wNDggMC4yMzksLTAuMDQ4IDEzLjI1NSwtMi4yNTQgMjEuNDkzLC0zLjA3NiAyOS41MzMsLTguMDY3IEMgMC42OTUsMTUuNjY1IDAsMTEuNTk5IDAsMCBtIDEzNS43ODIsLTMwMC4zMjIgdiA4NS45MzkgYyAwLDUuNzYyIC0wLjY5OSwxMC4wMyAtMC42OTksMTAuMDMgMCwwIDUuMDM2LC0wLjY5OSAxMC4wNTQsLTAuNjk5IGggNDcuMzY3IGMgMzcuNzcxLDAgODMuOTk2LDAgODMuOTk2LC01Mi4zMTYgMCwtMzguNjkzIC0zMy4wOTUsLTUyLjI3NiAtNzcuNjQyLC01Mi4yNzYgaCAtNTMuNzMxIGMgLTUuMDcsMCAtOS45MTMsLTAuNzUgLTkuOTEzLC0wLjc1IDAsMCAwLjU2OCw1LjE1NiAwLjU2OCwxMC4wNzIgbSAwLDE3MC40ODcgdiA3NC4yNzggYyAwLDUuNzQ1IC0wLjgyOSwxMC4xOTggLTAuODI5LDEwLjE5OCAwLDAgNS4xODYsLTAuODI5IDEwLjIyMiwtMC44MjkgaCA1NS45OTUgYyA0Mi42MjksMCA2Ny42MzcsLTYuNjE1IDY3LjYzNywtNDUuMzQ5IDAsLTI1LjE3OCAtMTUuNTI5LC00Ny42NDcgLTY1Ljg5OSwtNDcuNjQ3IGggLTU3LjczMyBjIC01LjAzOSwwIC0xMC4wNDQsLTAuNjQ0IC0xMC4wNDQsLTAuNjQ0IDAsMCAwLjY1MSw0Ljg1OCAwLjY1MSw5Ljk5MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTkyLjE3MzEsOTk5LjUzKSIKICAgICAgICAgICBpZD0iZzI0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgyNiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIDAsMTEuNjAzIC0wLjY1MSwxNS42NzYgNy41NSwyMC43NzMgOC4wNjMsNC45OTEgMTYuMjk5LDUuODE0IDI5LjU0OSw4LjA2OCAwLDAgMC4xMjMsMC4wMjcgMC4yNDcsMC4wNDggMS4zMywwLjMzMiAxLjA3NSw1LjMxNiAtMC4yNDcsNS4zMTYgbCAtMjEzLjQ2NSwwLjAxMSBjIC0xLjMyMiwwIC0xLjU4MiwtNC45ODkgLTAuMjQsLTUuMzE3IDAuMDk2LC0wLjAyNyAwLjIzMywtMC4wNTIgMC4yMzMsLTAuMDUyIDEzLjQ3LC0xLjY5MiAxOS43NjYsLTMuMDY5IDI3Ljc4OSwtOC4wNjQgOC4yMTQsLTUuMDkgNy41MTYsLTkuMjAxIDcuNTE2LC0yMC43OTMgdiAtMjE0Ljk4NiBjIDAsLTQ5LjAwOCAtMjguMDU2LC04Ni43IC04My44MTIsLTg2LjcgLTU1Ljc1NSwwIC04My44MzIsMzcuNjkyIC04My44MzIsODYuNyBsIDAuMDA3LDIxNC45NDUgYyAwLDExLjU5MiAtMC42NzgsMTUuNzI3IDcuNTI5LDIwLjgyMSA4LjA1MSw0Ljk4NCAxNC43NDQsNi4yMjggMjcuNzc1LDguMDcxIDAsMCAwLjE1OCwwLjAyNyAwLjI0NywwLjA0OCAxLjM0MywwLjMyOSAxLjA4Myw1LjMxNiAtMC4yNTMsNS4zMTYgbCAtMjAxLjQyOCwtMC4wMSBjIC0xLjUxNCwwIC0xLjE5OSwtNS4wMTUgMC4wMzUsLTUuMjg2IDAuMTQ0LC0wLjAzMSAwLjI2NywtMC4wNjIgMC4yNjcsLTAuMDYyIDcuMzc4LC0wLjQ1NSAxMi40MjEsLTAuODc3IDE2LjkzNiwtNC43MzQgNi43MjIsLTUuNzA0IDcuODE3LC0xMi41MTQgNy44MTcsLTI0LjExMyBsIC0wLjAxMywtMjExLjMyMSBjIDAsLTEwMS44OTUgNTUuNzQyLC0xODguMzg1IDIyNC45MTMsLTE4OC4zODUgMTY5LjE1OCwwIDIyNC44OCw4Ni40OSAyMjQuODgsMTg4LjM4NSB6IiAvPjwvZz48ZwogICAgICAgICAgIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0NS4zNjQ1LDYwNy41NDE2KSIKICAgICAgICAgICBpZD0iZzI4Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgzMCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJNIDAsMCBDIDEuMzQzLDAgMS42MTcsNC45OTggMC4zMTUsNS4zMjMgMC4xNzEsNS4zNTQgMC4wMjcsNS4zNTQgMC4wMjcsNS4zNTQgYyAtMTMuMjA5LDIuMjYxIC0yMS40NDQsMy4wODMgLTI5LjUxNSw4LjA3MSAtOC4yLDUuMTI0IC03LjUyMyw5LjIzOSAtNy41MjMsMjAuODMxIHYgMTM1Ljc1OCBsIDE0Ny42MDQsMjE5LjE3MiBjIDguMDg1LDEyLjAyMSAxMy4yMzcsMTguMjk3IDE5Ljg5NiwyMy44ODQgMS4xMjQsMC45NTkgMy44MzcsMi43NTEgNS40ODksMy44MDIgNi4wOSwzLjA1MyA4LjQzMywzLjc1OCAxNS45NywzLjk4NSAwLDAgMC4xMSwwLjA0IDAuMjI2LDAuMDQ0IDEuMzU2LDAuMTc0IDEuNzQ3LDUuMjg1IDAuMjEyLDUuMjg1IGwgLTE5OS4wNzEsMC4wMTggYyAtMS42MTYsMCAtMS4zMDEsLTUuMjA0IDAuMDk2LC01LjM0NCAwLjA4MywtMC4wMDMgMC4yMzMsLTAuMDUyIDAuMjMzLC0wLjA1MiA5LjY1NCwwIDIxLjU1NSwtMC4wODkgMTkuNjM2LC0xMy45NTIgLTEuMTIzLC0xMy40MzkgLTU4LjQ2OSwtOTYuNDIyIC03OC45MiwtMTI3LjkzNCAtMi45MjUsLTQuNTA1IC01LjIsLTkuMTcgLTYuMiwtMTQuODM2IC0wLjcyNiw1LjU3MyAtNC4yMiwxMS4yNjMgLTYuNjAxLDE0Ljc4MSAtMjguNDg3LDQyLjQwOSAtNzcuMjExLDExMS4xNzkgLTc4LjYxOSwxMjguMDE2IC0xLjE3MSwxNC4zODUgOS45NjksMTMuOTc0IDE5LjYyNiwxMy45NzQgMCwwIDAuMTMzLDAuMDQ0IDAuMjYsMC4wNTQgMS4zNzQsMC4xMyAxLjg4NSw1LjI5MyAwLjI1Myw1LjI5MyBsIC0yMDkuMDQ1LC0wLjAxMSBjIC0xLjI1NCwwIC0xLjEwNywtNC44MTIgMC4xMiwtNS4yODIgMC4wOTksLTAuMDQxIDAuMjU3LC0wLjA1MSAwLjI1NywtMC4wNTEgOC45MjYsLTAuOTExIDEzLjc5NSwtMC4yODEgMjQuMjQ2LC01LjM4NSAxLjIzLC0wLjU5MyA0LjE1MiwtMi41MzIgNS4yNzYsLTMuNDg4IDYuNjQ2LC01LjU5NyAxMC43MTEsLTEwLjc2IDE4LjgxNywtMjIuNzg0IGwgMTQ3LjM4OCwtMjE4LjI1MyAwLjAxLC0xMzYuNjg0IGMgMCwtMTEuNTkyIDAuNjg1LC0xNS43MTcgLTcuNTMzLC0yMC44MzEgLTguMDM3LC00Ljk5OCAtMTYuMjc1LC01LjgyIC0yOS41MDgsLTguMDgxIDAsMCAtMC4xNTgsMCAtMC4yNTcsLTAuMDMxIEMgLTIyOC40ODYsNC45OTggLTIyOC4yMzMsMCAtMjI2Ljg5LDAgWiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MTIuNzMzMSw0MDAuODc2NSkiCiAgICAgICAgICAgaWQ9ImczMiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzQiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMjQuODE1LDAgLTM1LjE1NCwtMy4zMzcgLTM4LjA0OCwtNy4wNjQgLTIuNDc4LC0zLjI3NSAtNi4xOTEsLTIxLjUwNiAtNi4xOTEsLTgxLjg1OSB2IC02MS42MTQgYyAwLC01Mi45NjcgMy43MTMsLTczLjU5NiA5LjA4NSwtNzkuNDA1IDcuNDY0LC03Ljg0NSAxNi45NTQsLTEwLjczNyAzOC40NzcsLTEwLjczNyA4MS4wMzcsMCAxMTguMjYzLDM4LjQ1IDExOC4yNjMsMTE2LjE5OCBDIDEyMS41ODYsLTYxLjIxNiA3OC45NzEsMCAwLDAgTSAxMTYuNjIyLC0yMTMuNDA0IEMgODguMTA0LC0yNDEuOTI1IDU2LjY3LC0yNTQuMzEzIDMuNzQ0LC0yNTQuMzEzIGMgLTE4LjIyMSwwIC00Ny41NzIsMC44MjkgLTYyLjg3NywwLjgyOSAtMTUuMzIzLDAgLTM0LjMyMiwtMC44MjkgLTUyLjUxNiwtMC44MjkgLTEuMjUsMCAtMS42NjEsNC45MTkgMC40MTEsNS4zNzIgMTYuMTA4LDEuNjQ0IDIzLjE2OCw0LjExIDI4LjEwOCw3LjAxNiA1LjQxNiwyLjg5MSA4LjY3NCw5LjkzNCA4LjY3NCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjI1OCw4OC45MDkgLTguNjc0LDkxLjQxNyAtNC45NCwyLjg5MSAtMTIsNS4zMyAtMjguMTA4LDcuMDI5IC0yLjA3MiwwLjM5OCAtMS42NjEsNS4zNjUgLTAuNDExLDUuMzY1IDE4LjE5NCwwIDM3LjE5MywtMC44MyA1Mi41MTYsLTAuODMgMTUuMzA1LDAgNTMuMzQ3LDAuODMgNzEuOTU1LDAuODMgODMuMTIsMCAxNDMuMDY4LC01NS44MTcgMTQzLjA2OCwtMTMwLjY3NSAwLC0zNS45ODMgLTE0LjQ1NiwtNzEuMTI5IC0zOS4yNjgsLTk2LjM2MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NTAuMTcyMiwzNjMuNjI1OSkiCiAgICAgICAgICAgaWQ9ImczNiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzgiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgLTM2LjM5NywtOTkuNjUyIGggNzMuMTk1IHogbSA1MS4yNjQsLTIxNy4wNjIgYyAtMS4yMTksMCAtMS42MzcsNC45MTkgMCw1LjM3MiAxMi43OTIsMS4yMzIgMjAuNjg0LDMuNzA2IDIwLjY4NCw5LjkwNiAwLDcuMDQ0IC01LjM3NSwyNS42MzEgLTI4Ljk2NCw4NS4yMTYgaCAtODUuNTU1IGMgLTE5LjQ2LC01My4zNzggLTI0LjAwMywtNzMuNjM3IC0yNC4wMDMsLTgyLjMyNCAwLC03LjQzNCA1Ljc4MiwtMTEuMTU1IDIzLjU4OSwtMTIuNzk4IDEuNjM0LC0wLjQ1MyAxLjIxNiwtNS4zNzIgMCwtNS4zNzIgaCAtODQuNzk1IGMgLTEuMjUsMCAtMi4wNjYsNC45MTkgMCw1LjM3MiAxMi40MjEsMS4yMzIgMTkuODQxLDMuNzA2IDI2LjAyOCw3LjgyMyA0LjE2MiwzLjMzIDExLjU4Miw5LjEyNyA0MS4zNTUsOTAuNTgxIGwgMjEuOTMsNjAuMzYgYyAxMi44MjMsMzQuNzM2IDI2LjQ4Myw3MC43MzMgMzYuODE5LDEwMi45ODEgMC44MTksMi44NzEgMTMuMjIzLDIuODcxIDE0LjA0MiwwIDEyLjQxNCwtMzUuOTg5IDIzLjE3NCwtNjUuMzM0IDM3LjY1MSwtMTAyLjk4MSBsIDIzLjU1MSwtNjAuMzYgYyAzMi4yNDIsLTgxLjQ1NCAzNy42NDEsLTg3LjY2MiA0My40MSwtOTEuMzg5IDcuMDQzLC00LjU3IDEzLjI2NCwtNS43ODMgMjQuODQyLC03LjAxNSAxLjYwMywtMC40NTMgMS4yNDEsLTUuMzcyIDAsLTUuMzcyIHoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEzOS4zMTA4LDE0Ni41NjM2KSIKICAgICAgICAgICBpZD0iZzQwIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0MiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjY4NiwwIC0xLjY4Niw0LjkxOSAwLjQxMSw1LjM3MiAxNi4xLDEuNjQ0IDIzLjE1Nyw0LjExIDI4LjEwNCw3LjAxNiA0Ljk2LDIuODkxIDguNjUzLDkuOTM0IDguNjUzLDkxLjM4OCB2IDI1LjY0NSBoIC0xNTYuMzA1IHYgLTI1LjY0NSBjIDAsLTgxLjQ1NCAzLjc2MSwtODguNDk3IDguNzA4LC05MS4zODggNC45NiwtMi45MDYgMTEuOTYyLC01LjM3MiAyOC4xMTcsLTcuMDE2IEMgLTgwLjIyOSw0LjkxOSAtODAuMjI5LDAgLTgxLjQ3NSwwIGggLTEwNS4wNTEgYyAtMS4yNTQsMCAtMS42NTEsNC45MTkgMC40MzIsNS4zNzIgMTYuMSwxLjY0NCAyMy4xNyw0LjExIDI4LjEwMyw3LjAxNiA1LjM1OCwyLjg5MSA4LjY4OCw5LjkzNCA4LjY4OCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjMzLDg4LjkwOSAtOC42ODgsOTEuNDE3IC00LjkzMywyLjg5MSAtMTIuMDAzLDUuMzMgLTI4LjEwMyw3LjAyOSAtMi4wODMsMC4zOTcgLTEuNjg2LDUuMzY1IC0wLjQzMiw1LjM2NSBoIDEwNS4wNTEgYyAxLjI0NiwwIDEuMjQ2LC00Ljk2OCAtMC44MzcsLTUuMzY1IC0xNi4xNTUsLTEuNjk5IC0yMy4xNTcsLTQuMTM4IC0yOC4xMTcsLTcuMDI5IC00Ljk0NywtMi41MDggLTguNzA4LC05Ljk0OSAtOC43MDgsLTkxLjQxNyB2IC0xOS40MSBIIDM3LjE2OCB2IDE5LjQxIGMgMCw4MS40NjggLTMuNjkzLDg4LjkwOSAtOC42NTMsOTEuNDE3IC00Ljk0NywyLjg5MSAtMTIuMDA0LDUuMzMgLTI4LjEwNCw3LjAyOSAtMi4wOTcsMC4zOTcgLTIuMDk3LDUuMzY1IC0wLjQxMSw1LjM2NSBoIDEwNC42MTkgYyAxLjY0NCwwIDEuNjQ0LC00Ljk2OCAtMC40MDUsLTUuMzY1IC0xNi4xNzUsLTEuNjk5IC0yMy4xOTgsLTQuMTM4IC0yOC4xNzksLTcuMDI5IC00LjkzMywtMi41MDggLTguNjg3LC05Ljk0OSAtOC42ODcsLTkxLjQxNyB2IC02MC4zNiBjIDAsLTgxLjQ1NCAzLjc1NCwtODguNDk3IDguNjg3LC05MS4zODggQyA4MS4wMTYsOS40ODIgODguMDM5LDcuMDE2IDEwNC4yMTQsNS4zNzIgMTA2LjI2Myw0LjkxOSAxMDYuMjYzLDAgMTA0LjYxOSwwIFoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQ2My40NzEzLDQwMS42OTgxKSIKICAgICAgICAgICBpZD0iZzQ0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0NiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC03My45OTMsMCAtOTguMzk4LC01OS4xNDcgLTk4LjM5OCwtMTEyLjQ5MSAwLC02Ny40MTYgNDIuNTc0LC0xMjkuODMxIDEwOC43MTYsLTEyOS44MzEgNzMuNjUyLDAgOTguMDI4LDU5LjE0IDk4LjAyOCwxMTIuNDk4IEMgMTA4LjM0NiwtNjIuNDcgNjYuMTc2LDAgMCwwIG0gMi4wODMsLTI1Ny42NDkgYyAtNzguNTU3LDAgLTEzNC44MTksNTguMzE4IC0xMzQuODE5LDEzMy4xNzYgMCw3MS4xMjIgNTYuMjYyLDEzOS43NjUgMTQwLjY0MywxMzkuNzY1IDc4LjkzMywwIDEzNC43NzgsLTU4LjI5NyAxMzQuNzc4LC0xMzMuMTU0IDAsLTcxLjEzIC01NS44NDUsLTEzOS43ODcgLTE0MC42MDIsLTEzOS43ODciIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYuMjY1OSw1MTQuNjU1MSkiCiAgICAgICAgICAgaWQ9Imc0OCI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoNTAiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMS45MDgsMCAtMy40NjYsLTEuNTUyIC0zLjQ2NiwtMy40NDYgMCwtMS45MjkgMS41NTgsLTMuNDkgMy40NjYsLTMuNDkgaCAxNDg2LjkxMSBjIDEuOTI1LDAgMy40OCwxLjU2MSAzLjQ4LDMuNDkgMCwxLjg5NCAtMS41NTUsMy40NDYgLTMuNDgsMy40NDYgeiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NS45NTA5LDE0Ni42MTgzKSIKICAgICAgICAgICBpZD0iZzUyIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg1NCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjIzNywwIC0xLjIzNyw0Ljk0IDAuNDM1LDUuMzc4IDE2LjEwNCwxLjY1OSAyNi44NzcsNC4xMDQgMzEuODQxLDcuMDMgNC45NjQsMi44ODQgOC42NzcsOS45MDcgOC42NzcsOTEuMzU1IHYgNjAuMzYgYyAwLDgxLjQyNyAtMy43MTMsODguODc0IC04LjY3Nyw5MS4zNzUgLTQuOTY0LDIuODkxIC0xNS43MzcsNS4zNDQgLTMxLjg0MSw3LjAzIC0xLjY3MiwwLjQxMSAtMS42NzIsNS4zNzEgLTAuNDM1LDUuMzcxIGggMTExLjYzMSBjIDEuMjQsMCAxLjY1MiwtNC45NiAtMC40MTEsLTUuMzcxIC0xNi4xMDcsLTEuNjg2IC0yNi40NiwtNC4xMzkgLTMxLjQwMywtNy4wMyAtNS4zNzgsLTIuNTAxIC05LjExOSwtOS45NDggLTkuMTE5LC05MS4zNzUgdiAtNjAuMzYgYyAwLC04MS40NDggMy43NDEsLTg4LjQ3MSA5LjExOSwtOTEuMzU1IEMgODQuNzYsOS40ODIgOTUuMTEzLDcuMDM3IDExMS4yMiw1LjM3OCAxMTMuMjgzLDQuOTQgMTEyLjg3MSwwIDExMS42MzEsMCBaIiAvPjwvZz48L2c+PC9nPjwvZz48L3N2Zz4=" alt="BYU-Idaho">
+</div>
+</header>
+<div class="layout">
+<nav class="contents" id="contents" aria-label="Readings"><ol><li><details class="unit"><summary>Unit 1: Elements of Programs</summary><ol><li><a href="../unit-1/sicp-1.html">1 Building Abstractions with Procedures</a></li><li><a href="../unit-1/sicp-1.1.html">1.1 The Elements of Programming</a><ol><li><a href="../unit-1/sicp-1.1.2.html">1.1.2 Naming and the Environment</a></li><li><a href="../unit-1/sicp-1.1.3.html">1.1.3 Evaluating Combinations</a></li><li><a href="../unit-1/sicp-1.1.4.html">1.1.4 Compound Procedures</a></li><li><a href="../unit-1/sicp-1.1.5.html">1.1.5 The Substitution Model for Procedure Application</a></li><li><a href="../unit-1/sicp-1.1.6.html">1.1.6 Conditional Expressions and Predicates</a></li><li><a href="../unit-1/sicp-1.1.7.html">1.1.7 Example: Square Roots by Newton’s Method</a></li><li><a href="../unit-1/sicp-1.1.8.html">1.1.8 Procedures as Black-Box Abstractions</a></li><li><a href="../unit-1/sicp-1.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-1/sicp-1.2.html">1.2 Procedures and the Processes They Generate</a><ol><li><a href="../unit-1/sicp-1.2.2.html">1.2.2 Tree Recursion</a></li><li><a href="../unit-1/sicp-1.2.3.html">1.2.3 Orders of Growth</a></li><li><a href="../unit-1/sicp-1.2.4.html">1.2.4 Exponentiation</a></li><li><a href="../unit-1/sicp-1.2.5.html">1.2.5 Greatest Common Divisors</a></li><li><a href="../unit-1/sicp-1.2.6.html">1.2.6 Example: Testing for Primality</a></li><li><a href="../unit-1/sicp-1.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 2: Parts and Wholes</summary><ol><li><a href="../unit-2/sicp-1.3.html">1.3 Formulating Abstractions with Higher-Order Procedures</a><ol><li><a href="../unit-2/sicp-1.3.2.html">1.3.2 Constructing Procedures Using Lambda</a></li><li><a href="../unit-2/sicp-1.3.3.html">1.3.3 Procedures as General Methods</a></li><li><a href="../unit-2/sicp-1.3.4.html">1.3.4 Procedures as Returned Values</a></li><li><a href="../unit-2/sicp-1.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.html">2 Building Abstractions with Data</a></li><li><a href="../unit-2/sicp-2.1.html">2.1 Introduction to Data Abstraction</a><ol><li><a href="../unit-2/sicp-2.1.2.html">2.1.2 Abstraction Barriers</a></li><li><a href="../unit-2/sicp-2.1.3.html">2.1.3 What Is Meant by Data?</a></li><li><a href="../unit-2/sicp-2.1.4.html">2.1.4 Extended Exercise: Interval Arithmetic</a></li><li><a href="../unit-2/sicp-2.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.2.html">2.2 Hierarchical Data and the Closure Property</a><ol><li><a href="../unit-2/sicp-2.2.2.html">2.2.2 Hierarchical Structures</a></li><li><a href="../unit-2/sicp-2.2.3.html">2.2.3 Sequences as Conventional Interfaces</a></li><li><a href="../unit-2/sicp-2.2.3-nested-mappings.html">2.2.3, continued: Nested Mappings</a></li><li><a href="../unit-2/sicp-2.2.4.html">2.2.4 Example: A Picture Language</a></li><li><a href="../unit-2/sicp-2.2.4-painters.html">2.2.4, continued: Painters</a></li><li><a href="../unit-2/sicp-2.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit" open><summary>Unit 3: State and Change</summary><ol><li><a href="../unit-3/sicp-3.html">3 Modularity, Objects, and State</a></li><li><a href="../unit-3/sicp-3.1.html">3.1 Assignment and Local State</a><ol><li><a href="../unit-3/sicp-3.1.2.html" aria-current="page">3.1.2 The Benefits of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1.3.html">3.1.3 The Costs of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.2.html">3.2 The Environment Model of Evaluation</a><ol><li><a href="../unit-3/sicp-3.2.2.html">3.2.2 Applying Simple Procedures</a></li><li><a href="../unit-3/sicp-3.2.3.html">3.2.3 Frames as the Repository of Local State</a></li><li><a href="../unit-3/sicp-3.2.4.html">3.2.4 Internal Definitions</a></li><li><a href="../unit-3/sicp-3.2-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.3.html">3.3 Modeling with Mutable Data</a><ol><li><a href="../unit-3/sicp-3.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.4.html">3.4 Concurrency: Time Is of the Essence</a><ol><li><a href="../unit-3/sicp-3.4.2.html">3.4.2 Mechanisms for Controlling Concurrency</a></li><li><a href="../unit-3/sicp-3.4.2-implementing-serializers.html">3.4.2, continued: Implementing serializers</a></li><li><a href="../unit-3/sicp-3.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 4: Dispatch and Design</summary><ol><li><a href="../unit-4/cse382-properties.html">Specifying a Program with Properties</a><ol></ol></li><li><a href="../unit-4/sicp-2.4.html">2.4 Multiple Representations for Abstract Data</a><ol><li><a href="../unit-4/sicp-2.4.1.html">2.4.1 Representations for Complex Numbers</a></li><li><a href="../unit-4/sicp-2.4.2.html">2.4.2 Tagged data</a></li><li><a href="../unit-4/sicp-2.4.3.html">2.4.3 Data-Directed Programming and Additivity</a></li><li><a href="../unit-4/sicp-2.4.3-message-passing.html">2.4.3, continued: Message passing</a></li><li><a href="../unit-4/sicp-2.4-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-4/sicp-2.5.html">2.5 Systems with Generic Operations</a><ol><li><a href="../unit-4/sicp-2.5.2.html">2.5.2 Combining Data of Different Types</a></li><li><a href="../unit-4/sicp-2.5.2-hierarchies-of-types.html">2.5.2, continued: Hierarchies of types</a></li><li><a href="../unit-4/sicp-2.5-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 5: Languages as Programs</summary><ol><li><a href="../unit-5/sicp-4.html">4 Metalinguistic Abstraction</a></li><li><a href="../unit-5/sicp-4.1.html">4.1 The Metacircular Evaluator</a><ol><li><a href="../unit-5/sicp-4.1.2.html">4.1.2 Representing Expressions</a></li><li><a href="../unit-5/sicp-4.1.3.html">4.1.3 Evaluator Data Structures</a></li><li><a href="../unit-5/sicp-4.1.4.html">4.1.4 Running the Evaluator as a Program</a></li><li><a href="../unit-5/sicp-4.1.5.html">4.1.5 Data as Programs</a></li><li><a href="../unit-5/sicp-4.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-5/cse382-computability.html">What Can Be Computed, and What Cannot</a><ol></ol></li><li><a href="../unit-5/sicp-4.2.html">4.2 Variations on a Scheme — Lazy Evaluation</a><ol><li><a href="../unit-5/sicp-4.2.2.html">4.2.2 An Interpreter with Lazy Evaluation</a></li><li><a href="../unit-5/sicp-4.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 6: Beyond the Paradigm</summary><ol><li><a href="../unit-6/cse382-extending-a-language.html">Extending a Language</a><ol></ol></li><li><a href="../unit-6/sicp-2.3.html">2.3 Symbolic Data</a><ol><li><a href="../unit-6/sicp-2.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.3.html">4.3 Variations on a Scheme — Nondeterministic Computing</a><ol><li><a href="../unit-6/sicp-4.3.1.html">4.3.1 Amb and Search</a></li><li><a href="../unit-6/sicp-4.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.4.html">4.4 Logic Programming</a><ol><li><a href="../unit-6/sicp-4.4.1.html">4.4.1 Deductive Information Retrieval</a></li><li><a href="../unit-6/sicp-4.4.1-rules.html">4.4.1, continued: Rules</a></li><li><a href="../unit-6/sicp-4.4.2.html">4.4.2 How the Query System Works</a></li><li><a href="../unit-6/sicp-4.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li></ol></nav>
+<div class="middle">
+<main>
+<h2 id="s3.1.2">3.1.2 The Benefits of Introducing Assignment</h2>
+<p>As we shall see, introducing assignment into our programming language leads us into a thicket of difficult conceptual issues. Nevertheless, viewing systems as collections of objects with local state is a powerful technique for maintaining a modular design. As a simple example, consider the design of a procedure <code>rand</code> that, whenever it is called, returns an integer chosen at random.</p>
+<p>It is not at all clear what is meant by “chosen at random.” What we presumably want is for successive calls to <code>rand</code> to produce a sequence of numbers that has statistical properties of uniform distribution. We will not discuss methods for generating suitable sequences here. Rather, let us assume that we have a procedure <code>rand-update</code> that has the property that if we start with a given number <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi>x</mi></mrow><mrow><mn>1</mn></mrow></msub></mrow></math></span> and form</p>
+<div class="example plain"><pre tabindex="0"><code>x₂ = (rand-update x₁)
+x₃ = (rand-update x₂)</code></pre></div>
+<p>then the sequence of values <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi>x</mi></mrow><mrow><mn>1</mn></mrow></msub></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi>x</mi></mrow><mrow><mn>2</mn></mrow></msub></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi>x</mi></mrow><mrow><mn>3</mn></mrow></msub></mrow></math></span>, … will have the desired statistical properties.<sup class="footnote-ref"><a href="#fn6" id="fnref6">[6]</a></sup></p>
+<p>We can implement <code>rand</code> as a procedure with a local state variable <code>x</code> that is initialized to some fixed value <code>random-init</code>. Each call to <code>rand</code> computes <code>rand-update</code> of the current value of <code>x</code>, returns this as the random number, and also stores this as the new value of <code>x</code>.</p>
+<div class="example tabbed" id="example-rand"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="rand-scheme-tab" data-lang="scheme" aria-controls="rand-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="rand-elixir-tab" data-lang="elixir" aria-controls="rand-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="rand-python-tab" data-lang="python" aria-controls="rand-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="rand-csharp-tab" data-lang="csharp" aria-controls="rand-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="rand-scheme" data-lang="scheme" aria-labelledby="rand-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">rand</span>
+<span class="w">  </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">x</span><span class="w"> </span><span class="nv">random-init</span><span class="p">))</span>
+<span class="w">    </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="k">set!</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nf">rand-update</span><span class="w"> </span><span class="nv">x</span><span class="p">))</span><span class="w"> </span><span class="nv">x</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="rand-elixir" data-lang="elixir" aria-labelledby="rand-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="p">{</span><span class="ss">:ok</span><span class="p">,</span><span class="w"> </span><span class="n">state</span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Agent</span><span class="o">.</span><span class="n">start_link</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">random_init</span><span class="w"> </span><span class="k">end</span><span class="p">)</span>
+
+<span class="n">rand</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">  </span><span class="nc">Agent</span><span class="o">.</span><span class="n">get_and_update</span><span class="p">(</span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">    </span><span class="p">{</span><span class="n">rand_update</span><span class="o">.</span><span class="p">(</span><span class="n">x</span><span class="p">),</span><span class="w"> </span><span class="n">rand_update</span><span class="o">.</span><span class="p">(</span><span class="n">x</span><span class="p">)}</span>
+<span class="w">  </span><span class="k">end</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>rand_update = fn x -&gt; rem(x * 75 + 74, 65537) end
+random_init = 1
+
+{:ok, state} = Agent.start_link(fn -&gt; random_init end)
+
+rand = fn -&gt;
+  Agent.get_and_update(state, fn x -&gt;
+    {rand_update.(x), rand_update.(x)}
+  end)
+end
+
+IO.inspect(rand.())  # 149
+IO.inspect(rand.())  # 11249
+IO.inspect(rand.())  # 57305
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The last number is held by a process (an <code>Agent</code>). Elixir's own <code>:rand</code> module works the same way: it keeps its state in the process that calls it.</p>
+</div></div><div class="panel" role="tabpanel" id="rand-python" data-lang="python" aria-labelledby="rand-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">make_rand</span><span class="p">():</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">random_init</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rand</span><span class="p">():</span>
+        <span class="k">nonlocal</span> <span class="n">x</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">rand_update</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">x</span>
+    <span class="k">return</span> <span class="n">rand</span>
+
+<span class="n">rand</span> <span class="o">=</span> <span class="n">make_rand</span><span class="p">()</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def rand_update(x):
+    return (x * 75 + 74) % 65537
+
+random_init = 1
+
+def make_rand():
+    x = random_init
+    def rand():
+        nonlocal x
+        x = rand_update(x)
+        return x
+    return rand
+
+rand = make_rand()
+
+print(rand())  # 149
+print(rand())  # 11249
+print(rand())  # 57305
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Scheme's <code>let</code> makes a variable that only the <code>lambda</code> can see. Python gets the same effect with an outer function, <code>make_rand</code>, that is called once.</p>
+</div></div><div class="panel" role="tabpanel" id="rand-csharp" data-lang="csharp" aria-labelledby="rand-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">MakeRand</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RandomInit</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RandUpdate</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">rand</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeRand</span><span class="p">();</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static int RandUpdate(int x) =&gt; (x * 75 + 74) % 65537;
+const int RandomInit = 1;
+
+static Func&lt;int&gt; MakeRand()
+{
+    int x = RandomInit;
+    return () =&gt;
+    {
+        x = RandUpdate(x);
+        return x;
+    };
+}
+
+var rand = MakeRand();
+
+Console.WriteLine(rand());  // 149
+Console.WriteLine(rand());  // 11249
+Console.WriteLine(rand());  // 57305
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Scheme's <code>let</code> makes a variable that only the <code>lambda</code> can see. C# gets the same effect with an outer function, <code>MakeRand</code>, that is called once.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>Each call gives the next number in a fixed sequence. The caller does not have to keep the last number and hand it back: <code>rand</code> remembers it. In these programs <code>rand_update(x)</code> is <code>(75x + 74) mod 65537</code> and the sequence starts from 1, so the first three calls give 149, 11249 and 57305.</p>
+</div></div>
+<p>Of course, we could generate the same sequence of random numbers without using assignment by simply calling <code>rand-update</code> directly. However, this would mean that any part of our program that used random numbers would have to explicitly remember the current value of <code>x</code> to be passed as an argument to <code>rand-update</code>. To realize what an annoyance this would be, consider using random numbers to implement a technique called <em>Monte Carlo simulation</em>.</p>
+<p>The Monte Carlo method consists of choosing sample experiments at random from a large set and then making deductions on the basis of the probabilities estimated from tabulating the results of those experiments. For example, we can approximate <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C0;</mi></mrow></math></span> using the fact that <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>6</mn><mo>&#x0002F;</mo><msup><mrow><mi>&#x003C0;</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></math></span> is the probability that two integers chosen at random will have no factors in common; that is, that their greatest common divisor will be 1.<sup class="footnote-ref"><a href="#fn7" id="fnref7">[7]</a></sup> To obtain the approximation to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C0;</mi></mrow></math></span>, we perform a large number of experiments. In each experiment we choose two integers at random and perform a test to see if their GCD is 1. The fraction of times that the test is passed gives us our estimate of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>6</mn><mo>&#x0002F;</mo><msup><mrow><mi>&#x003C0;</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></math></span>, and from this we obtain our approximation to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C0;</mi></mrow></math></span>.</p>
+<p>The heart of our program is a procedure <code>monte-carlo</code>, which takes as arguments the number of times to try an experiment, together with the experiment, represented as a no-argument procedure that will return either true or false each time it is run. <code>Monte-carlo</code> runs the experiment for the designated number of trials and returns a number telling the fraction of the trials in which the experiment was found to be true.</p>
+<div class="example tabbed" id="example-monte-carlo"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="monte-carlo-scheme-tab" data-lang="scheme" aria-controls="monte-carlo-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="monte-carlo-elixir-tab" data-lang="elixir" aria-controls="monte-carlo-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="monte-carlo-python-tab" data-lang="python" aria-controls="monte-carlo-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="monte-carlo-csharp-tab" data-lang="csharp" aria-controls="monte-carlo-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="monte-carlo-scheme" data-lang="scheme" aria-labelledby="monte-carlo-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">estimate-pi</span><span class="w"> </span><span class="nv">trials</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nb">sqrt</span><span class="w"> </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="p">(</span><span class="nf">monte-carlo</span><span class="w"> </span><span class="nv">trials</span>
+<span class="w">                          </span><span class="nv">cesaro-test</span><span class="p">))))</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">cesaro-test</span><span class="p">)</span>
+<span class="w">   </span><span class="p">(</span><span class="nb">=</span><span class="w"> </span><span class="p">(</span><span class="nb">gcd</span><span class="w"> </span><span class="p">(</span><span class="nf">rand</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">rand</span><span class="p">))</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">monte-carlo</span><span class="w"> </span><span class="nv">trials</span><span class="w"> </span><span class="nv">experiment</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="nv">trials-remaining</span><span class="w"> </span><span class="nv">trials-passed</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="k">cond</span><span class="w"> </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">trials-remaining</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">           </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="nv">trials-passed</span><span class="w"> </span><span class="nv">trials</span><span class="p">))</span>
+<span class="w">          </span><span class="p">((</span><span class="nf">experiment</span><span class="p">)</span>
+<span class="w">           </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">trials-remaining</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">                 </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">trials-passed</span><span class="w"> </span><span class="mi">1</span><span class="p">)))</span>
+<span class="w">          </span><span class="p">(</span><span class="k">else</span>
+<span class="w">           </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">trials-remaining</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">                 </span><span class="nv">trials-passed</span><span class="p">))))</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="nv">trials</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="monte-carlo-elixir" data-lang="elixir" aria-labelledby="monte-carlo-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">MonteCarlo</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">monte_carlo</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">experiment</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="n">iter</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">experiment</span><span class="p">)</span>
+<span class="w">  </span><span class="k">end</span>
+
+<span class="w">  </span><span class="kd">defp</span><span class="w"> </span><span class="n">iter</span><span class="p">(</span><span class="n">trials_remaining</span><span class="p">,</span><span class="w"> </span><span class="n">trials_passed</span><span class="p">,</span><span class="w"> </span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">experiment</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">cond</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="n">trials_remaining</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">trials_passed</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">trials</span>
+<span class="w">      </span><span class="n">experiment</span><span class="o">.</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">iter</span><span class="p">(</span><span class="n">trials_remaining</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">trials_passed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">experiment</span><span class="p">)</span>
+<span class="w">      </span><span class="no">true</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">iter</span><span class="p">(</span><span class="n">trials_remaining</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">trials_passed</span><span class="p">,</span><span class="w"> </span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">experiment</span><span class="p">)</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">cesaro_test</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nc">Integer</span><span class="o">.</span><span class="n">gcd</span><span class="p">(</span><span class="n">rand</span><span class="o">.</span><span class="p">(),</span><span class="w"> </span><span class="n">rand</span><span class="o">.</span><span class="p">())</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">end</span>
+
+<span class="n">estimate_pi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">trials</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">  </span><span class="ss">:math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">6</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nc">MonteCarlo</span><span class="o">.</span><span class="n">monte_carlo</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">cesaro_test</span><span class="p">))</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>rand_update = fn x -&gt; rem(x * 75 + 74, 65537) end
+random_init = 1
+
+{:ok, state} = Agent.start_link(fn -&gt; random_init end)
+
+rand = fn -&gt;
+  Agent.get_and_update(state, fn x -&gt;
+    {rand_update.(x), rand_update.(x)}
+  end)
+end
+
+defmodule MonteCarlo do
+  def monte_carlo(trials, experiment) do
+    iter(trials, 0, trials, experiment)
+  end
+
+  defp iter(trials_remaining, trials_passed, trials, experiment) do
+    cond do
+      trials_remaining == 0 -&gt; trials_passed / trials
+      experiment.() -&gt; iter(trials_remaining - 1, trials_passed + 1, trials, experiment)
+      true -&gt; iter(trials_remaining - 1, trials_passed, trials, experiment)
+    end
+  end
+end
+
+cesaro_test = fn -&gt; Integer.gcd(rand.(), rand.()) == 1 end
+
+estimate_pi = fn trials -&gt;
+  :math.sqrt(6 / MonteCarlo.monte_carlo(trials, cesaro_test))
+end
+
+IO.inspect(estimate_pi.(500))  # 3.1570203370643455
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>rand</code> keeps its number in a process, so <code>cesaro_test</code> takes no argument and still gives a different answer from one call to the next. The loop <code>iter</code> is a private function of the module, because Elixir has no named function inside a function; it is handed <code>trials</code> and <code>experiment</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="monte-carlo-python" data-lang="python" aria-labelledby="monte-carlo-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">estimate_pi</span><span class="p">(</span><span class="n">trials</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">6</span> <span class="o">/</span> <span class="n">monte_carlo</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span> <span class="n">cesaro_test</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">cesaro_test</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">gcd</span><span class="p">(</span><span class="n">rand</span><span class="p">(),</span> <span class="n">rand</span><span class="p">())</span> <span class="o">==</span> <span class="mi">1</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">monte_carlo</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span> <span class="n">experiment</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">iter</span><span class="p">(</span><span class="n">trials_remaining</span><span class="p">,</span> <span class="n">trials_passed</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">trials_remaining</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">trials_passed</span> <span class="o">/</span> <span class="n">trials</span>
+        <span class="k">elif</span> <span class="n">experiment</span><span class="p">():</span>
+            <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="n">trials_remaining</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">trials_passed</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="n">trials_remaining</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">trials_passed</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>import math
+
+def rand_update(x):
+    return (x * 75 + 74) % 65537
+
+random_init = 1
+
+def make_rand():
+    x = random_init
+    def rand():
+        nonlocal x
+        x = rand_update(x)
+        return x
+    return rand
+
+rand = make_rand()
+
+def estimate_pi(trials):
+    return math.sqrt(6 / monte_carlo(trials, cesaro_test))
+
+def cesaro_test():
+    return math.gcd(rand(), rand()) == 1
+
+def monte_carlo(trials, experiment):
+    def iter(trials_remaining, trials_passed):
+        if trials_remaining == 0:
+            return trials_passed / trials
+        elif experiment():
+            return iter(trials_remaining - 1, trials_passed + 1)
+        else:
+            return iter(trials_remaining - 1, trials_passed)
+    return iter(trials, 0)
+
+print(estimate_pi(500))  # 3.1570203370643455
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Python stops a chain of calls at about a thousand. This <code>monte_carlo</code> ran 500 trials and stopped with a <code>RecursionError</code> when asked for 1,000. For more trials, the loop is written with <code>while</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="monte-carlo-csharp" data-lang="csharp" aria-labelledby="monte-carlo-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">double</span><span class="w"> </span><span class="nf">EstimatePi</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">trials</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="n">Sqrt</span><span class="p">(</span><span class="mi">6</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">MonteCarlo</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">CesaroTest</span><span class="p">));</span>
+
+<span class="kt">bool</span><span class="w"> </span><span class="nf">CesaroTest</span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Gcd</span><span class="p">(</span><span class="n">rand</span><span class="p">(),</span><span class="w"> </span><span class="n">rand</span><span class="p">())</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">MonteCarlo</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">experiment</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="nf">Iter</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">trialsRemaining</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">trialsPassed</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">trialsRemaining</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">trialsPassed</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">trials</span><span class="p">;</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="nf">if</span><span class="w"> </span><span class="p">(</span><span class="n">experiment</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Iter</span><span class="p">(</span><span class="n">trialsRemaining</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">trialsPassed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nf">Iter</span><span class="p">(</span><span class="n">trialsRemaining</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">trialsPassed</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">Iter</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static int RandUpdate(int x) =&gt; (x * 75 + 74) % 65537;
+const int RandomInit = 1;
+
+static Func&lt;int&gt; MakeRand()
+{
+    int x = RandomInit;
+    return () =&gt;
+    {
+        x = RandUpdate(x);
+        return x;
+    };
+}
+
+static int Gcd(int a, int b) =&gt; b == 0 ? a : Gcd(b, a % b);
+
+var rand = MakeRand();
+
+double EstimatePi(int trials) =&gt; Math.Sqrt(6 / MonteCarlo(trials, CesaroTest));
+
+bool CesaroTest() =&gt; Gcd(rand(), rand()) == 1;
+
+static double MonteCarlo(int trials, Func&lt;bool&gt; experiment)
+{
+    double Iter(int trialsRemaining, int trialsPassed)
+    {
+        if (trialsRemaining == 0) return (double)trialsPassed / trials;
+        else if (experiment()) return Iter(trialsRemaining - 1, trialsPassed + 1);
+        else return Iter(trialsRemaining - 1, trialsPassed);
+    }
+    return Iter(trials, 0);
+}
+
+Console.WriteLine(EstimatePi(500));  // 3.1570203370643455
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>trialsPassed / trials</code> on two whole numbers would give a whole number, 0 or 1. <code>(double)</code> makes the division give a fraction.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p><code>rand</code> is the one made above, which remembers the last number. <code>monte_carlo</code> knows nothing about random numbers: it is given an experiment and counts how often it comes out true. With the <code>rand_update</code> of these programs the numbers follow a fixed sequence from 1, so 500 trials gave 3.1570203370643455 in all three languages, on every run.</p>
+</div></div>
+<p>Now let us try the same computation using <code>rand-update</code> directly rather than <code>rand</code>, the way we would be forced to proceed if we did not use assignment to model local state:</p>
+<div class="example tabbed" id="example-random-gcd-test"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="random-gcd-test-scheme-tab" data-lang="scheme" aria-controls="random-gcd-test-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="random-gcd-test-elixir-tab" data-lang="elixir" aria-controls="random-gcd-test-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="random-gcd-test-python-tab" data-lang="python" aria-controls="random-gcd-test-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="random-gcd-test-csharp-tab" data-lang="csharp" aria-controls="random-gcd-test-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="random-gcd-test-scheme" data-lang="scheme" aria-labelledby="random-gcd-test-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">estimate-pi</span><span class="w"> </span><span class="nv">trials</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nb">sqrt</span><span class="w"> </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="p">(</span><span class="nf">random-gcd-test</span><span class="w"> </span><span class="nv">trials</span>
+<span class="w">                              </span><span class="nv">random-init</span><span class="p">))))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">random-gcd-test</span><span class="w"> </span><span class="nv">trials</span><span class="w"> </span><span class="nv">initial-x</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="nv">trials-remaining</span>
+<span class="w">                </span><span class="nv">trials-passed</span>
+<span class="w">                </span><span class="nv">x</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">x1</span><span class="w"> </span><span class="p">(</span><span class="nf">rand-update</span><span class="w"> </span><span class="nv">x</span><span class="p">)))</span>
+<span class="w">      </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">x2</span><span class="w"> </span><span class="p">(</span><span class="nf">rand-update</span><span class="w"> </span><span class="nv">x1</span><span class="p">)))</span>
+<span class="w">        </span><span class="p">(</span><span class="k">cond</span><span class="w"> </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">trials-remaining</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">               </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="nv">trials-passed</span><span class="w"> </span><span class="nv">trials</span><span class="p">))</span>
+<span class="w">              </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="p">(</span><span class="nb">gcd</span><span class="w"> </span><span class="nv">x1</span><span class="w"> </span><span class="nv">x2</span><span class="p">)</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">               </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">trials-remaining</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">                     </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">trials-passed</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">                     </span><span class="nv">x2</span><span class="p">))</span>
+<span class="w">              </span><span class="p">(</span><span class="k">else</span>
+<span class="w">               </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">trials-remaining</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">                     </span><span class="nv">trials-passed</span>
+<span class="w">                     </span><span class="nv">x2</span><span class="p">))))))</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">iter</span><span class="w"> </span><span class="nv">trials</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="nv">initial-x</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="random-gcd-test-elixir" data-lang="elixir" aria-labelledby="random-gcd-test-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Explicit</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">estimate_pi</span><span class="p">(</span><span class="n">trials</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="ss">:math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">6</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">random_gcd_test</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">random_init</span><span class="p">()))</span>
+<span class="w">  </span><span class="k">end</span>
+
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">random_gcd_test</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">initial_x</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="n">iter</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">initial_x</span><span class="p">,</span><span class="w"> </span><span class="n">trials</span><span class="p">)</span>
+<span class="w">  </span><span class="k">end</span>
+
+<span class="w">  </span><span class="kd">defp</span><span class="w"> </span><span class="n">iter</span><span class="p">(</span><span class="n">trials_remaining</span><span class="p">,</span><span class="w"> </span><span class="n">trials_passed</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">trials</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="n">x1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rand_update</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="n">x2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rand_update</span><span class="p">(</span><span class="n">x1</span><span class="p">)</span>
+
+<span class="w">    </span><span class="k">cond</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="n">trials_remaining</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">trials_passed</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">trials</span>
+<span class="w">      </span><span class="nc">Integer</span><span class="o">.</span><span class="n">gcd</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span><span class="w"> </span><span class="n">x2</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">iter</span><span class="p">(</span><span class="n">trials_remaining</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">trials_passed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">x2</span><span class="p">,</span><span class="w"> </span><span class="n">trials</span><span class="p">)</span>
+<span class="w">      </span><span class="no">true</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">iter</span><span class="p">(</span><span class="n">trials_remaining</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">trials_passed</span><span class="p">,</span><span class="w"> </span><span class="n">x2</span><span class="p">,</span><span class="w"> </span><span class="n">trials</span><span class="p">)</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Explicit do
+  def estimate_pi(trials) do
+    :math.sqrt(6 / random_gcd_test(trials, random_init()))
+  end
+
+  def random_gcd_test(trials, initial_x) do
+    iter(trials, 0, initial_x, trials)
+  end
+
+  defp iter(trials_remaining, trials_passed, x, trials) do
+    x1 = rand_update(x)
+    x2 = rand_update(x1)
+
+    cond do
+      trials_remaining == 0 -&gt; trials_passed / trials
+      Integer.gcd(x1, x2) == 1 -&gt; iter(trials_remaining - 1, trials_passed + 1, x2, trials)
+      true -&gt; iter(trials_remaining - 1, trials_passed, x2, trials)
+    end
+  end
+
+  def rand_update(x), do: rem(x * 75 + 74, 65537)
+  def random_init, do: 1
+end
+
+IO.inspect(Explicit.estimate_pi(500))  # 3.1570203370643455
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>This is the usual way to write Elixir. The earlier version needed a process to stand in for assignment; this one needs nothing but functions.</p>
+</div></div><div class="panel" role="tabpanel" id="random-gcd-test-python" data-lang="python" aria-labelledby="random-gcd-test-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">estimate_pi</span><span class="p">(</span><span class="n">trials</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">6</span> <span class="o">/</span> <span class="n">random_gcd_test</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span> <span class="n">random_init</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">random_gcd_test</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span> <span class="n">initial_x</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">iter</span><span class="p">(</span><span class="n">trials_remaining</span><span class="p">,</span> <span class="n">trials_passed</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">x1</span> <span class="o">=</span> <span class="n">rand_update</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">x2</span> <span class="o">=</span> <span class="n">rand_update</span><span class="p">(</span><span class="n">x1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">trials_remaining</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">trials_passed</span> <span class="o">/</span> <span class="n">trials</span>
+        <span class="k">elif</span> <span class="n">math</span><span class="o">.</span><span class="n">gcd</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">x2</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="n">trials_remaining</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">trials_passed</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">x2</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="n">trials_remaining</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">trials_passed</span><span class="p">,</span> <span class="n">x2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">initial_x</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>import math
+
+def rand_update(x):
+    return (x * 75 + 74) % 65537
+
+random_init = 1
+
+def estimate_pi(trials):
+    return math.sqrt(6 / random_gcd_test(trials, random_init))
+
+def random_gcd_test(trials, initial_x):
+    def iter(trials_remaining, trials_passed, x):
+        x1 = rand_update(x)
+        x2 = rand_update(x1)
+        if trials_remaining == 0:
+            return trials_passed / trials
+        elif math.gcd(x1, x2) == 1:
+            return iter(trials_remaining - 1, trials_passed + 1, x2)
+        else:
+            return iter(trials_remaining - 1, trials_passed, x2)
+    return iter(trials, 0, initial_x)
+
+print(estimate_pi(500))  # 3.1570203370643455
+</textarea></div></div><div class="panel" role="tabpanel" id="random-gcd-test-csharp" data-lang="csharp" aria-labelledby="random-gcd-test-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">EstimatePi</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">trials</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="n">Sqrt</span><span class="p">(</span><span class="mi">6</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">RandomGcdTest</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="n">RandomInit</span><span class="p">));</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">RandomGcdTest</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">initialX</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="nf">Iter</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">trialsRemaining</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">trialsPassed</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">x1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RandUpdate</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">x2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RandUpdate</span><span class="p">(</span><span class="n">x1</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">trialsRemaining</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">trialsPassed</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">trials</span><span class="p">;</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="nf">if</span><span class="w"> </span><span class="p">(</span><span class="n">Gcd</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span><span class="w"> </span><span class="n">x2</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Iter</span><span class="p">(</span><span class="n">trialsRemaining</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">trialsPassed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">x2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nf">Iter</span><span class="p">(</span><span class="n">trialsRemaining</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">trialsPassed</span><span class="p">,</span><span class="w"> </span><span class="n">x2</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">Iter</span><span class="p">(</span><span class="n">trials</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">initialX</span><span class="p">);</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static int RandUpdate(int x) =&gt; (x * 75 + 74) % 65537;
+const int RandomInit = 1;
+static int Gcd(int a, int b) =&gt; b == 0 ? a : Gcd(b, a % b);
+
+static double EstimatePi(int trials) =&gt; Math.Sqrt(6 / RandomGcdTest(trials, RandomInit));
+
+static double RandomGcdTest(int trials, int initialX)
+{
+    double Iter(int trialsRemaining, int trialsPassed, int x)
+    {
+        int x1 = RandUpdate(x);
+        int x2 = RandUpdate(x1);
+        if (trialsRemaining == 0) return (double)trialsPassed / trials;
+        else if (Gcd(x1, x2) == 1) return Iter(trialsRemaining - 1, trialsPassed + 1, x2);
+        else return Iter(trialsRemaining - 1, trialsPassed, x2);
+    }
+    return Iter(trials, 0, initialX);
+}
+
+Console.WriteLine(EstimatePi(500));  // 3.1570203370643455
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>Nothing is assigned here, in any of the three: the last random number is passed along as <code>x</code>. This version gave the same estimate as the one with <code>rand</code>, 3.1570203370643455 for 500 trials, because the two use the same numbers in the same order. What has changed is the design: the loop that counts trials must now also carry the random number, so there is no <code>monte_carlo</code> that works for any experiment.</p>
+</div></div>
+<p>While the program is still simple, it betrays some painful breaches of modularity. In our first version of the program, using <code>rand</code>, we can express the Monte Carlo method directly as a general <code>monte-carlo</code> procedure that takes as an argument an arbitrary <code>experiment</code> procedure. In our second version of the program, with no local state for the random-number generator, <code>random-gcd-test</code> must explicitly manipulate the random numbers <code>x1</code> and <code>x2</code> and recycle <code>x2</code> through the iterative loop as the new input to <code>rand-update</code>. This explicit handling of the random numbers intertwines the structure of accumulating test results with the fact that our particular experiment uses two random numbers, whereas other Monte Carlo experiments might use one random number or three. Even the top-level procedure <code>estimate-pi</code> has to be concerned with supplying an initial random number. The fact that the random-number generator’s insides are leaking out into other parts of the program makes it difficult for us to isolate the Monte Carlo idea so that it can be applied to other tasks. In the first version of the program, assignment encapsulates the state of the random-number generator within the <code>rand</code> procedure, so that the details of random-number generation remain independent of the rest of the program.</p>
+<p>The general phenomenon illustrated by the Monte Carlo example is this: From the point of view of one part of a complex process, the other parts appear to change with time. They have hidden time-varying local state. If we wish to write computer programs whose structure reflects this decomposition, we make computational objects (such as bank accounts and random-number generators) whose behavior changes with time. We model state with local state variables, and we model the changes of state with assignments to those variables.</p>
+<p>It is tempting to conclude this discussion by saying that, by introducing assignment and the technique of hiding state in local variables, we are able to structure systems in a more modular fashion than if all state had to be manipulated explicitly, by passing additional parameters. Unfortunately, as we shall see, the story is not so simple.</p>
+<blockquote id="exercise-3.5">
+<p><strong>Exercise 3.5:</strong> <em>Monte Carlo integration</em> is a method of estimating definite integrals by means of Monte Carlo simulation. Consider computing the area of a region of space described by a predicate <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> that is true for points <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> in the region and false for points not in the region. For example, the region contained within a circle of radius 3 centered at (5, 7) is described by the predicate that tests whether <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>5</mn><msup><mrow><mo stretchy="false">&#x00029;</mo></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mi>y</mi><mo>&#x02212;</mo><mn>7</mn><msup><mrow><mo stretchy="false">&#x00029;</mo></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x02264;</mo><msup><mrow><mn>3</mn></mrow><mrow><mn>2</mn></mrow></msup></mrow></math></span>. To estimate the area of the region described by such a predicate, begin by choosing a rectangle that contains the region. For example, a rectangle with diagonally opposite corners at (2, 4) and (8, 10) contains the circle above. The desired integral is the area of that portion of the rectangle that lies in the region. We can estimate the integral by picking, at random, points <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> that lie in the rectangle, and testing <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> for each point to determine whether the point lies in the region. If we try this with many points, then the fraction of points that fall in the region should give an estimate of the proportion of the rectangle that lies in the region. Hence, multiplying this fraction by the area of the entire rectangle should produce an estimate of the integral.</p>
+<p>Implement Monte Carlo integration as a procedure <code>estimate-integral</code> that takes as arguments a predicate <code>P</code>, upper and lower bounds <code>x1</code>, <code>x2</code>, <code>y1</code>, and <code>y2</code> for the rectangle, and the number of trials to perform in order to produce the estimate. Your procedure should use the same <code>monte-carlo</code> procedure that was used above to estimate <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C0;</mi></mrow></math></span>. Use your <code>estimate-integral</code> to produce an estimate of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C0;</mi></mrow></math></span> by measuring the area of a unit circle.</p>
+<p>You will find it useful to have a procedure that returns a number chosen at random from a given range. The following <code>random-in-range</code> procedure implements this in terms of the <code>random</code> procedure used in 1.2.6, which returns a nonnegative number less than its input.<sup class="footnote-ref"><a href="#fn8" id="fnref8">[8]</a></sup></p>
+<div class="example tabbed" id="example-exercise-3-5"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-3-5-scheme-tab" data-lang="scheme" aria-controls="exercise-3-5-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-3-5-elixir-tab" data-lang="elixir" aria-controls="exercise-3-5-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-3-5-python-tab" data-lang="python" aria-controls="exercise-3-5-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-3-5-csharp-tab" data-lang="csharp" aria-controls="exercise-3-5-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-3-5-scheme" data-lang="scheme" aria-labelledby="exercise-3-5-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">random-in-range</span><span class="w"> </span><span class="nv">low</span><span class="w"> </span><span class="nv">high</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">range</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">high</span><span class="w"> </span><span class="nv">low</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">low</span><span class="w"> </span><span class="p">(</span><span class="nb">random</span><span class="w"> </span><span class="nv">range</span><span class="p">))))</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-3-5-elixir" data-lang="elixir" aria-labelledby="exercise-3-5-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">random_in_range</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">  </span><span class="n">range</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">high</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">low</span>
+<span class="w">  </span><span class="n">low</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="ss">:rand</span><span class="o">.</span><span class="n">uniform</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">range</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>random_in_range = fn low, high -&gt;
+  range = high - low
+  low + :rand.uniform() * range
+end
+
+r = random_in_range.(2.0, 8.0)
+IO.inspect(r &gt;= 2.0 and r &lt; 8.0)  # true
+</textarea></div></div><div class="panel" role="tabpanel" id="exercise-3-5-python" data-lang="python" aria-labelledby="exercise-3-5-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">random_in_range</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">):</span>
+    <span class="nb">range</span> <span class="o">=</span> <span class="n">high</span> <span class="o">-</span> <span class="n">low</span>
+    <span class="k">return</span> <span class="n">low</span> <span class="o">+</span> <span class="n">random</span><span class="o">.</span><span class="n">random</span><span class="p">()</span> <span class="o">*</span> <span class="nb">range</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>import random
+
+def random_in_range(low, high):
+    range = high - low
+    return low + random.random() * range
+
+r = random_in_range(2.0, 8.0)
+print(2.0 &lt;= r &lt; 8.0)  # True
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The variable is named <code>range</code> as in the text. Inside the function that hides Python's built-in <code>range</code>, which does no harm here.</p>
+</div></div><div class="panel" role="tabpanel" id="exercise-3-5-csharp" data-lang="csharp" aria-labelledby="exercise-3-5-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">RandomInRange</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">high</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">range</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">high</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">low</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">low</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Random</span><span class="p">.</span><span class="n">Shared</span><span class="p">.</span><span class="n">NextDouble</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">range</span><span class="p">;</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double RandomInRange(double low, double high)
+{
+    double range = high - low;
+    return low + Random.Shared.NextDouble() * range;
+}
+
+double r = RandomInRange(2.0, 8.0);
+Console.WriteLine(2.0 &lt;= r &amp;&amp; r &lt; 8.0);  // True
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>Scheme's <code>(random range)</code> gives a whole number when <code>range</code> is a whole number and a decimal when it is a decimal. Each of these languages has separate functions for the two. The exercise needs decimals, so these versions ask for a decimal from 0 up to 1 and stretch it over the range.</p>
+</div></div>
+</blockquote>
+<blockquote id="exercise-3.6">
+<p><strong>Exercise 3.6:</strong> It is useful to be able to reset a random-number generator to produce a sequence starting from a given value. Design a new <code>rand</code> procedure that is called with an argument that is either the symbol <code>generate</code> or the symbol <code>reset</code> and behaves as follows: <code>(rand 'generate)</code> produces a new random number; <code>((rand 'reset) ⟨new-value⟩)</code> resets the internal state variable to the designated ⟨<em>new-value</em>⟩. Thus, by resetting the state, one can generate repeatable sequences. These are very handy to have when testing and debugging programs that use random numbers.</p>
+</blockquote>
+<hr class="footnotes-sep" />
+<section class="footnotes">
+<ol class="footnotes-list">
+<li value="6" id="fn6" class="footnote-item"><p>One common way to implement <code>rand-update</code> is to use the rule that <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> is updated to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi><mi>x</mi><mo>&#x0002B;</mo><mi>b</mi></mrow></math></span> modulo <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math></span>, where <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi></mrow></math></span>, and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math></span> are appropriately chosen integers. Chapter 3 of Knuth 1981 includes an extensive discussion of techniques for generating sequences of random numbers and establishing their statistical properties. Notice that the <code>rand-update</code> procedure computes a mathematical function: Given the same input twice, it produces the same output. Therefore, the number sequence produced by <code>rand-update</code> certainly is not “random,” if by “random” we insist that each number in the sequence is unrelated to the preceding number. The relation between “real randomness” and so-called <em>pseudo-random</em> sequences, which are produced by well-determined computations and yet have suitable statistical properties, is a complex question involving difficult issues in mathematics and philosophy. Kolmogorov, Solomonoff, and Chaitin have made great progress in clarifying these issues; a discussion can be found in Chaitin 1975. <a href="#fnref6" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="7" id="fn7" class="footnote-item"><p>This theorem is due to E. Cesàro. See section 4.5.2 of Knuth 1981 for a discussion and a proof. <a href="#fnref7" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="8" id="fn8" class="footnote-item"><p>MIT Scheme provides such a procedure. If <code>random</code> is given an exact integer (as in 1.2.6) it returns an exact integer, but if it is given a decimal value (as in this exercise) it returns a decimal value. <a href="#fnref8" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+</section>
+
+</main>
+<nav class="pager" aria-label="Pages"><a rel="prev" href="sicp-3.1.html"><span>Previous</span> 3.1 Assignment and Local State</a><a rel="next" href="sicp-3.1.3.html"><span>Next</span> 3.1.3 The Costs of Introducing Assignment</a></nav>
+<footer>
+<h2>Source, changes and license</h2>
+<p>Source: Harold Abelson and Gerald Jay Sussman with Julie Sussman,
+&quot;Structure and Interpretation of Computer Programs&quot;, 2nd ed. (MIT Press, 1996).
+Text from the HTML5 edition by Andres Raba (github.com/sarabander/sicp, commit bda03f7),
+licensed CC BY-SA 4.0. Converted to Markdown by tools/sicp2md.py.
+Changes from the source: navigation removed; interpreter responses, set in
+italics in the book, are marked &quot;;=&gt;&quot;; math rewritten as TeX ($...$).
+Edits made for CSE 382: a &quot;Further reading&quot; section was added at the end; it is
+not from the book. List further edits here. This file is CC BY-SA 4.0.</p>
+<p>This page is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</footer>
+</div>
+<nav class="onpage" aria-label="On this page"><p class="title">On this page</p><ol><li><a href="#s3.1.2">3.1.2 The Benefits of Introducing Assignment</a></li><li class="sub"><a href="#exercise-3.5">Exercise 3.5</a></li><li class="sub"><a href="#exercise-3.6">Exercise 3.6</a></li></ol><p class="whole"><a href="sicp-3.1-whole.html" target="_blank" rel="noopener">Section 3.1 on one page<svg class="newtab" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg><span class="sr"> (opens in a new tab)</span></a></p></nav>
+</div>
+<script>
+(function () {
+  var KEY = 'cse382-language';
+  var root = document.documentElement;
+  var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+  function select(lang) {
+    root.dataset.lang = lang;
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.lang === lang;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  // Examples above this one can change height, so keep this tab where it was.
+  function choose(tab) {
+    var before = tab.getBoundingClientRect().top;
+    select(tab.dataset.lang);
+    tab.focus({ preventScroll: true });
+    window.scrollBy({ top: tab.getBoundingClientRect().top - before, behavior: 'instant' });
+    // Some browsers block storage, for example in frames or local files.
+    try { localStorage.setItem(KEY, tab.dataset.lang); } catch (e) {}
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { choose(tab); });
+    tab.addEventListener('keydown', function (event) {
+      var group = Array.from(tab.parentElement.children);
+      var i = group.indexOf(tab);
+      var next = {
+        ArrowRight: (i + 1) % group.length,
+        ArrowLeft: (i + group.length - 1) % group.length,
+        Home: 0,
+        End: group.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      choose(group[next]);
+    });
+  });
+
+  document.querySelectorAll('.copy button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var source = button.nextElementSibling;
+      function done() {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy full program'; }, 1500);
+      }
+      function fallback() {
+        source.hidden = false;
+        source.select();
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        // If copying is blocked, leave the program selected so it can be copied by hand.
+        if (copied) { source.hidden = true; done(); }
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(source.value).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (tabs.some(function (tab) { return tab.dataset.lang === saved; })) select(saved);
+
+  // The button in the heading changes between light and dark, and the choice is kept.
+  var theme = document.querySelector('.theme');
+  if (theme) {
+    function label() {
+      var dark = root.dataset.theme === 'dark';
+      theme.textContent = dark ? 'Light' : 'Dark';
+      theme.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
+    }
+    theme.hidden = false;
+    label();
+    theme.addEventListener('click', function () {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      label();
+      try { localStorage.setItem('cse382-theme', root.dataset.theme); } catch (e) {}
+    });
+  }
+
+  // The Contents button shows the list of readings on a small screen.
+  var menu = document.querySelector('.menu');
+  var contents = document.getElementById('contents');
+  if (menu && contents) {
+    menu.hidden = false;
+    menu.addEventListener('click', function () {
+      var open = contents.classList.toggle('open');
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    // Bring this page's entry into view without moving the page.
+    var current = contents.querySelector('[aria-current]');
+    if (current) contents.scrollTop = current.offsetTop - contents.clientHeight / 2;
+  }
+
+  // Mark the heading being read in the list of headings on this page.
+  var links = Array.from(document.querySelectorAll('.onpage ol a'));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    });
+    var waiting = false;
+    function mark() {
+      waiting = false;
+      var here = 0;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 120) here = i; });
+      var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (end) here = links.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('here', i === here); });
+    }
+    window.addEventListener('scroll', function () {
+      if (!waiting) { waiting = true; requestAnimationFrame(mark); }
+    }, { passive: true });
+    mark();
+  }
+})();
+
+</script>
+</body>
+</html>

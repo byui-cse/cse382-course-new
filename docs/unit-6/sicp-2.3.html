@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en" data-lang="scheme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.3 Symbolic Data</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1d2329; --muted: #57606a; --line: #cfd5db;
+  --code-bg: #f5f7f9; --accent: #006eb6; --note-bg: #eef5fb;
+  --kw: #8a2462; --str: #1a6334; --num: #8a4600; --fn: #1f4fa3;
+  --byui-blue: #006eb6;
+}
+/* Dark colors: when the reader's system asks for them, or the button in the heading chooses them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+    --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+    --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+  --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+  --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 1.0625rem/1.65 Charter, Georgia, serif;
+}
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; margin: 2.2em 0 .6em; }
+h1 { font-size: 1.9rem; margin-top: 1em; } h2 { font-size: 1.4rem; } h3 { font-size: 1.15rem; }
+footer, .pager, .contents, .onpage, .tabs, .label, .only, .source, .copy, .note, figcaption {
+  font-family: system-ui, sans-serif;
+}
+
+/* Three columns: the readings, the text, and the headings on this page. */
+.top {
+  position: sticky; top: 0; z-index: 2; height: 3.25rem; padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--byui-blue); color: #fff;
+  font-family: system-ui, sans-serif;
+}
+/* The heading follows the BYU-Idaho course sites: a blue bar, the course in white, the logo at the right. */
+.brand {
+  color: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
+  font-family: "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem;
+}
+.tools { display: flex; align-items: center; gap: .6rem; }
+.logo { display: block; height: 2.1rem; width: auto; margin-left: .4rem; }
+.menu, .theme {
+  font: inherit; font-size: .85rem; padding: .3rem .7rem; cursor: pointer;
+  color: inherit; background: none; border: 1px solid rgba(255, 255, 255, .55); border-radius: 6px;
+}
+.menu:hover, .theme:hover { background: rgba(255, 255, 255, .15); }
+.top :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 46rem) 15rem; gap: 0 2.5rem;
+  justify-content: center; max-width: 90rem; margin: 0 auto; padding: 0 1.5rem;
+}
+.middle { grid-column: 2; min-width: 0; padding: 1rem 0 4rem; }
+.contents, .onpage {
+  position: sticky; top: 3.25rem; align-self: start; max-height: calc(100vh - 3.25rem);
+  overflow-y: auto; padding: 1.5rem 0 2rem; font-size: .875rem; line-height: 1.4;
+}
+.contents { grid-column: 1; padding-right: 1rem; border-right: 1px solid var(--line); }
+.onpage { grid-column: 3; }
+.contents ol, .onpage ol { list-style: none; margin: 0; padding: 0; }
+.contents a, .onpage a { display: block; padding: .3rem .6rem; color: var(--muted); text-decoration: none; }
+.contents a:hover, .onpage a:hover { color: var(--text); }
+.onpage .title, .contents .unit > summary, .kicker {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text);
+}
+.onpage .title { margin: 0 0 .5rem; padding: 0 .6rem; }
+/* Each unit opens and closes; the arrow points down when open. */
+.contents summary { list-style: none; display: flex; align-items: center; cursor: pointer; border-radius: 6px; }
+.contents summary::-webkit-details-marker { display: none; }
+.contents summary::after {
+  content: ""; flex: none; width: .4rem; height: .4rem; margin: 0 .7rem .1rem .5rem;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.contents details[open] > summary::after { transform: rotate(45deg); }
+.contents summary:hover::after { border-color: var(--text); }
+.contents .unit > summary { padding: .5rem .6rem; }
+.contents .unit > summary::after { margin-left: auto; }
+.contents .unit > ol { margin-bottom: .75rem; }
+.contents .unit > ol > li > a { color: var(--text); font-weight: 600; }
+.contents .unit ol ol { margin: .1rem 0 .5rem .6rem; padding-left: .3rem; border-left: 1px solid var(--line); }
+.contents a[aria-current], .contents .unit > ol > li > a[aria-current] { color: var(--accent); background: var(--note-bg); border-radius: 6px; font-weight: 600; }
+.onpage .whole { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.onpage .whole:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.newtab { margin-left: .35em; vertical-align: -1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onpage ol { border-left: 1px solid var(--line); }
+.onpage a { margin-left: -1px; border-left: 1px solid transparent; padding-left: .9rem; }
+.onpage li.sub a { padding-left: 1.8rem; }
+.onpage a.here { color: var(--accent); border-left-color: var(--accent); }
+h1[id], h2[id], h3[id], blockquote[id] { scroll-margin-top: 4.25rem; }
+.layout.plain { display: block; max-width: 68rem; }
+
+/* The first page: a heading, a button to start, and a card for each unit. */
+.hero {
+  max-width: 46rem; min-height: calc(100vh - 3.25rem); margin: 0 auto; padding: 3rem 0 5rem;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+}
+.from { margin: 3rem auto 0; max-width: 34rem; font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); }
+.hero h1 { margin: .8rem 0 1.2rem; font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.1; }
+.kicker { margin: 0; font-family: system-ui, sans-serif; color: var(--accent); }
+.lede { margin: 0 auto; max-width: 38rem; font-size: 1.35rem; font-style: italic; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 2rem 0 0; font-family: system-ui, sans-serif; }
+.button {
+  padding: .65rem 1.3rem; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none;
+}
+.button.quiet { background: none; color: var(--text); border-color: var(--line); }
+.button:hover { filter: brightness(1.1); }
+.cards { padding-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.2rem; scroll-margin-top: 4.25rem; }
+.card { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 10px; font-family: system-ui, sans-serif; }
+.card h2 { margin: .3rem 0 .2rem; font-size: 1.3rem; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card .question { margin: 0 0 1rem; color: var(--muted); font-size: .95rem; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: .92rem; line-height: 1.4; }
+.card li { padding: .55rem 0; border-top: 1px solid var(--line); }
+.card li span { display: block; font-size: .8rem; color: var(--muted); }
+.card li span a { color: inherit; }
+.plain footer { max-width: 46rem; }
+
+/* Narrower: drop the right column, then put the readings behind the Contents button. */
+@media screen and (max-width: 80rem) {
+  .layout { grid-template-columns: 16rem minmax(0, 46rem); }
+  .onpage { display: none; }
+}
+@media screen and (max-width: 56rem) {
+  .layout { display: block; padding: 0 1rem; }
+  .top { padding: 0 1rem; }
+  .course { display: none; }
+  .menu:not([hidden]) { display: inline-block; }
+  .contents {
+    position: static; max-height: none; padding: 1rem 0; border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .js .contents { display: none; }
+  .js .contents.open { display: block; }
+}
+@media screen and (min-width: 56.01rem) { .menu { display: none; } }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; border: 0; }
+.pager a {
+  flex: 0 1 48%; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 6px;
+  text-decoration: none; font-weight: 600;
+}
+.pager a:hover { border-color: var(--accent); }
+.pager a[rel="next"] { text-align: right; margin-left: auto; }
+.pager a span { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
+.footnotes-sep { margin-top: 3rem; border: 0; border-top: 1px solid var(--line); }
+.footnotes { font-size: .9rem; }
+blockquote { margin: 1.2em 0; padding-left: 1rem; border-left: 3px solid var(--line); }
+code, pre, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+code { font-size: .88em; overflow-wrap: break-word; }
+math[display="block"] { margin: 1.2em 0; overflow-x: auto; }
+figure { margin: 1.5em 0; text-align: center; }
+figure img { max-width: 100%; background: #fff; padding: .5rem; }
+figcaption { font-size: .88rem; color: var(--muted); }
+
+/* Examples */
+.example { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.example pre { margin: 0; padding: .8rem 1rem; overflow-x: auto; background: var(--code-bg); line-height: 1.5; }
+.example pre code { font-size: .875rem; overflow-wrap: normal; }
+.tabs { display: none; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.js .tabs { display: flex; }
+.tabs button {
+  flex: none; padding: .4rem .8rem; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.label, .only, .source, .copy { margin: 0; padding: .3rem 1rem; font-size: .78rem; color: var(--muted); }
+.label, .only { font-weight: 600; border-bottom: 1px solid var(--line); }
+.copy button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+html:not(.js) .copy { display: none; }
+.note { padding: .6rem 1rem; background: var(--note-bg); border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.5; }
+.note p { margin: .2rem 0; }
+
+/* On screen, show one language. Without JavaScript, every version appears in order. */
+@media screen {
+  .js .label { display: none; }
+  .js .panel { display: none; }
+  .js[data-lang="scheme"] .panel[data-lang="scheme"],
+  .js[data-lang="elixir"] .panel[data-lang="elixir"],
+  .js[data-lang="python"] .panel[data-lang="python"],
+  .js[data-lang="csharp"] .panel[data-lang="csharp"],
+  .js[data-lang="c"] .panel[data-lang="c"] { display: block; }
+}
+
+/* Fit all five tabs on a phone. */
+@media screen and (max-width: 30rem) {
+  .tabs button { flex: 1 0 auto; padding: .4rem .45rem; }
+}
+
+/* On paper, show Scheme, Elixir and the selected language. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --text: #000; --muted: #444; --line: #aaa; --code-bg: #fff; --accent: #000;
+    --note-bg: #fff; --kw: #000; --str: #000; --num: #000; --fn: #000;
+  }
+  body { font-size: 10.5pt; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .middle { padding: 0; }
+  .top, nav, .js .tabs, .copy { display: none; }
+  .panel { display: none; break-inside: avoid; }
+  .panel[data-lang="scheme"], .panel[data-lang="elixir"],
+  [data-lang="python"] .panel[data-lang="python"],
+  [data-lang="csharp"] .panel[data-lang="csharp"],
+  [data-lang="c"] .panel[data-lang="c"] { display: block; }
+  .panel + .panel { border-top: 1px solid var(--line); }
+  .example pre { white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  figure { break-inside: avoid; }
+}
+
+/* Syntax colors (Pygments class names) */
+.k, .kd, .kn, .kr, .kt, .kc, .ow { color: var(--kw); }
+.s, .s1, .s2, .se, .sc { color: var(--str); }
+.mi, .mf, .m { color: var(--num); }
+.nf, .nc { color: var(--fn); }
+.c, .c1, .cm, .ch { color: var(--muted); }
+
+footer { margin-top: 4rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+footer h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
+
+</style>
+<script>
+(function () {
+  var root = document.documentElement, theme = null;
+  root.classList.add('js');
+  try { theme = localStorage.getItem('cse382-theme'); } catch (e) {}
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  root.dataset.theme = theme;
+})();
+</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="../index.html">CSE 382<span class="course">: The Principles of Programming Languages</span></a>
+<div class="tools">
+<button type="button" class="menu" aria-expanded="false" aria-controls="contents" hidden>Contents</button>
+<button type="button" class="theme" hidden></button>
+<img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgdmlld0JveD0iMCAwIDIyNTQuMzA2NiAxNDU0LjYiCiAgIGhlaWdodD0iMTQ1NC42IgogICB3aWR0aD0iMjI1NC4zMDY2IgogICB4bWw6c3BhY2U9InByZXNlcnZlIgogICBpZD0ic3ZnMiIKICAgdmVyc2lvbj0iMS4xIj48bWV0YWRhdGEKICAgICBpZD0ibWV0YWRhdGE4Ij48cmRmOlJERj48Y2M6V29yawogICAgICAgICByZGY6YWJvdXQ9IiI+PGRjOmZvcm1hdD5pbWFnZS9zdmcreG1sPC9kYzpmb3JtYXQ+PGRjOnR5cGUKICAgICAgICAgICByZGY6cmVzb3VyY2U9Imh0dHA6Ly9wdXJsLm9yZy9kYy9kY21pdHlwZS9TdGlsbEltYWdlIiAvPjwvY2M6V29yaz48L3JkZjpSREY+PC9tZXRhZGF0YT48ZGVmcwogICAgIGlkPSJkZWZzNiI+PGNsaXBQYXRoCiAgICAgICBpZD0iY2xpcFBhdGgxOCIKICAgICAgIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aAogICAgICAgICBpZD0icGF0aDE2IgogICAgICAgICBkPSJNIDAsMTA5MC45NDcgSCAxNjkwLjcyOCBWIDAgSCAwIFoiIC8+PC9jbGlwUGF0aD48L2RlZnM+PGcKICAgICB0cmFuc2Zvcm09Im1hdHJpeCgxLjMzMzMzMzMsMCwwLC0xLjMzMzMzMzMsMCwxNDU0LjYpIgogICAgIGlkPSJnMTAiPjxnCiAgICAgICBpZD0iZzEyIj48ZwogICAgICAgICBjbGlwLXBhdGg9InVybCgjY2xpcFBhdGgxOCkiCiAgICAgICAgIGlkPSJnMTQiPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTM0LjExOTEsOTk5LjU0MDUpIgogICAgICAgICAgIGlkPSJnMjAiPjxwYXRoCiAgICAgICAgICAgICBpZD0icGF0aDIyIgogICAgICAgICAgICAgc3R5bGU9ImZpbGw6I2ZmZmZmZjtmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZSIKICAgICAgICAgICAgIGQ9Im0gMCwwIC0wLjA2NSwtMzU3LjczMyBjIDAsLTExLjU5MiAwLjY5MiwtMTUuNzE2IC03LjUyOSwtMjAuODMxIC04LjA1MSwtNC45ODcgLTE2LjI4NiwtNS44MSAtMjkuNTMsLTguMDcxIDAsMCAtMC4xNCwtMC4wMSAtMC4yNCwtMC4wMzEgLTEuMzIyLC0wLjMzNSAtMS4wODIsLTUuMzMzIDAuMjQsLTUuMzMzIGggMjg5LjM4MSBjIDEyMi4wNTksMCAxNzMuMzkyLDQ4LjQ0MiAxNzMuMzkyLDEyMy45ODcgMCw1NS44NjkgLTI2LjAxMSw5MC4wMTIgLTc3LjUxNSwxMDIuODQ4IC0wLjg2NywwLjIxOSAtMC45MTgsMS4zNzQgMCwxLjY1MSAzMi44MTcsMTAuMjMzIDYyLjk5LDMzLjk5IDYyLjk5LDkyLjEzOSAwLDc4Ljg2MyAtNTMuMjg1LDEwNS41NjkgLTE2OS41MDcsMTA1LjU2OSBsIC0yNzguNjQ0LDAuMDAzIGMgLTEuMzE5LDAgLTEuNTksLTQuOTg3IC0wLjI2MSwtNS4zMiAwLjEwMywtMC4wMiAwLjIzOSwtMC4wNDggMC4yMzksLTAuMDQ4IDEzLjI1NSwtMi4yNTQgMjEuNDkzLC0zLjA3NiAyOS41MzMsLTguMDY3IEMgMC42OTUsMTUuNjY1IDAsMTEuNTk5IDAsMCBtIDEzNS43ODIsLTMwMC4zMjIgdiA4NS45MzkgYyAwLDUuNzYyIC0wLjY5OSwxMC4wMyAtMC42OTksMTAuMDMgMCwwIDUuMDM2LC0wLjY5OSAxMC4wNTQsLTAuNjk5IGggNDcuMzY3IGMgMzcuNzcxLDAgODMuOTk2LDAgODMuOTk2LC01Mi4zMTYgMCwtMzguNjkzIC0zMy4wOTUsLTUyLjI3NiAtNzcuNjQyLC01Mi4yNzYgaCAtNTMuNzMxIGMgLTUuMDcsMCAtOS45MTMsLTAuNzUgLTkuOTEzLC0wLjc1IDAsMCAwLjU2OCw1LjE1NiAwLjU2OCwxMC4wNzIgbSAwLDE3MC40ODcgdiA3NC4yNzggYyAwLDUuNzQ1IC0wLjgyOSwxMC4xOTggLTAuODI5LDEwLjE5OCAwLDAgNS4xODYsLTAuODI5IDEwLjIyMiwtMC44MjkgaCA1NS45OTUgYyA0Mi42MjksMCA2Ny42MzcsLTYuNjE1IDY3LjYzNywtNDUuMzQ5IDAsLTI1LjE3OCAtMTUuNTI5LC00Ny42NDcgLTY1Ljg5OSwtNDcuNjQ3IGggLTU3LjczMyBjIC01LjAzOSwwIC0xMC4wNDQsLTAuNjQ0IC0xMC4wNDQsLTAuNjQ0IDAsMCAwLjY1MSw0Ljg1OCAwLjY1MSw5Ljk5MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTkyLjE3MzEsOTk5LjUzKSIKICAgICAgICAgICBpZD0iZzI0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgyNiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIDAsMTEuNjAzIC0wLjY1MSwxNS42NzYgNy41NSwyMC43NzMgOC4wNjMsNC45OTEgMTYuMjk5LDUuODE0IDI5LjU0OSw4LjA2OCAwLDAgMC4xMjMsMC4wMjcgMC4yNDcsMC4wNDggMS4zMywwLjMzMiAxLjA3NSw1LjMxNiAtMC4yNDcsNS4zMTYgbCAtMjEzLjQ2NSwwLjAxMSBjIC0xLjMyMiwwIC0xLjU4MiwtNC45ODkgLTAuMjQsLTUuMzE3IDAuMDk2LC0wLjAyNyAwLjIzMywtMC4wNTIgMC4yMzMsLTAuMDUyIDEzLjQ3LC0xLjY5MiAxOS43NjYsLTMuMDY5IDI3Ljc4OSwtOC4wNjQgOC4yMTQsLTUuMDkgNy41MTYsLTkuMjAxIDcuNTE2LC0yMC43OTMgdiAtMjE0Ljk4NiBjIDAsLTQ5LjAwOCAtMjguMDU2LC04Ni43IC04My44MTIsLTg2LjcgLTU1Ljc1NSwwIC04My44MzIsMzcuNjkyIC04My44MzIsODYuNyBsIDAuMDA3LDIxNC45NDUgYyAwLDExLjU5MiAtMC42NzgsMTUuNzI3IDcuNTI5LDIwLjgyMSA4LjA1MSw0Ljk4NCAxNC43NDQsNi4yMjggMjcuNzc1LDguMDcxIDAsMCAwLjE1OCwwLjAyNyAwLjI0NywwLjA0OCAxLjM0MywwLjMyOSAxLjA4Myw1LjMxNiAtMC4yNTMsNS4zMTYgbCAtMjAxLjQyOCwtMC4wMSBjIC0xLjUxNCwwIC0xLjE5OSwtNS4wMTUgMC4wMzUsLTUuMjg2IDAuMTQ0LC0wLjAzMSAwLjI2NywtMC4wNjIgMC4yNjcsLTAuMDYyIDcuMzc4LC0wLjQ1NSAxMi40MjEsLTAuODc3IDE2LjkzNiwtNC43MzQgNi43MjIsLTUuNzA0IDcuODE3LC0xMi41MTQgNy44MTcsLTI0LjExMyBsIC0wLjAxMywtMjExLjMyMSBjIDAsLTEwMS44OTUgNTUuNzQyLC0xODguMzg1IDIyNC45MTMsLTE4OC4zODUgMTY5LjE1OCwwIDIyNC44OCw4Ni40OSAyMjQuODgsMTg4LjM4NSB6IiAvPjwvZz48ZwogICAgICAgICAgIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0NS4zNjQ1LDYwNy41NDE2KSIKICAgICAgICAgICBpZD0iZzI4Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgzMCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJNIDAsMCBDIDEuMzQzLDAgMS42MTcsNC45OTggMC4zMTUsNS4zMjMgMC4xNzEsNS4zNTQgMC4wMjcsNS4zNTQgMC4wMjcsNS4zNTQgYyAtMTMuMjA5LDIuMjYxIC0yMS40NDQsMy4wODMgLTI5LjUxNSw4LjA3MSAtOC4yLDUuMTI0IC03LjUyMyw5LjIzOSAtNy41MjMsMjAuODMxIHYgMTM1Ljc1OCBsIDE0Ny42MDQsMjE5LjE3MiBjIDguMDg1LDEyLjAyMSAxMy4yMzcsMTguMjk3IDE5Ljg5NiwyMy44ODQgMS4xMjQsMC45NTkgMy44MzcsMi43NTEgNS40ODksMy44MDIgNi4wOSwzLjA1MyA4LjQzMywzLjc1OCAxNS45NywzLjk4NSAwLDAgMC4xMSwwLjA0IDAuMjI2LDAuMDQ0IDEuMzU2LDAuMTc0IDEuNzQ3LDUuMjg1IDAuMjEyLDUuMjg1IGwgLTE5OS4wNzEsMC4wMTggYyAtMS42MTYsMCAtMS4zMDEsLTUuMjA0IDAuMDk2LC01LjM0NCAwLjA4MywtMC4wMDMgMC4yMzMsLTAuMDUyIDAuMjMzLC0wLjA1MiA5LjY1NCwwIDIxLjU1NSwtMC4wODkgMTkuNjM2LC0xMy45NTIgLTEuMTIzLC0xMy40MzkgLTU4LjQ2OSwtOTYuNDIyIC03OC45MiwtMTI3LjkzNCAtMi45MjUsLTQuNTA1IC01LjIsLTkuMTcgLTYuMiwtMTQuODM2IC0wLjcyNiw1LjU3MyAtNC4yMiwxMS4yNjMgLTYuNjAxLDE0Ljc4MSAtMjguNDg3LDQyLjQwOSAtNzcuMjExLDExMS4xNzkgLTc4LjYxOSwxMjguMDE2IC0xLjE3MSwxNC4zODUgOS45NjksMTMuOTc0IDE5LjYyNiwxMy45NzQgMCwwIDAuMTMzLDAuMDQ0IDAuMjYsMC4wNTQgMS4zNzQsMC4xMyAxLjg4NSw1LjI5MyAwLjI1Myw1LjI5MyBsIC0yMDkuMDQ1LC0wLjAxMSBjIC0xLjI1NCwwIC0xLjEwNywtNC44MTIgMC4xMiwtNS4yODIgMC4wOTksLTAuMDQxIDAuMjU3LC0wLjA1MSAwLjI1NywtMC4wNTEgOC45MjYsLTAuOTExIDEzLjc5NSwtMC4yODEgMjQuMjQ2LC01LjM4NSAxLjIzLC0wLjU5MyA0LjE1MiwtMi41MzIgNS4yNzYsLTMuNDg4IDYuNjQ2LC01LjU5NyAxMC43MTEsLTEwLjc2IDE4LjgxNywtMjIuNzg0IGwgMTQ3LjM4OCwtMjE4LjI1MyAwLjAxLC0xMzYuNjg0IGMgMCwtMTEuNTkyIDAuNjg1LC0xNS43MTcgLTcuNTMzLC0yMC44MzEgLTguMDM3LC00Ljk5OCAtMTYuMjc1LC01LjgyIC0yOS41MDgsLTguMDgxIDAsMCAtMC4xNTgsMCAtMC4yNTcsLTAuMDMxIEMgLTIyOC40ODYsNC45OTggLTIyOC4yMzMsMCAtMjI2Ljg5LDAgWiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MTIuNzMzMSw0MDAuODc2NSkiCiAgICAgICAgICAgaWQ9ImczMiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzQiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMjQuODE1LDAgLTM1LjE1NCwtMy4zMzcgLTM4LjA0OCwtNy4wNjQgLTIuNDc4LC0zLjI3NSAtNi4xOTEsLTIxLjUwNiAtNi4xOTEsLTgxLjg1OSB2IC02MS42MTQgYyAwLC01Mi45NjcgMy43MTMsLTczLjU5NiA5LjA4NSwtNzkuNDA1IDcuNDY0LC03Ljg0NSAxNi45NTQsLTEwLjczNyAzOC40NzcsLTEwLjczNyA4MS4wMzcsMCAxMTguMjYzLDM4LjQ1IDExOC4yNjMsMTE2LjE5OCBDIDEyMS41ODYsLTYxLjIxNiA3OC45NzEsMCAwLDAgTSAxMTYuNjIyLC0yMTMuNDA0IEMgODguMTA0LC0yNDEuOTI1IDU2LjY3LC0yNTQuMzEzIDMuNzQ0LC0yNTQuMzEzIGMgLTE4LjIyMSwwIC00Ny41NzIsMC44MjkgLTYyLjg3NywwLjgyOSAtMTUuMzIzLDAgLTM0LjMyMiwtMC44MjkgLTUyLjUxNiwtMC44MjkgLTEuMjUsMCAtMS42NjEsNC45MTkgMC40MTEsNS4zNzIgMTYuMTA4LDEuNjQ0IDIzLjE2OCw0LjExIDI4LjEwOCw3LjAxNiA1LjQxNiwyLjg5MSA4LjY3NCw5LjkzNCA4LjY3NCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjI1OCw4OC45MDkgLTguNjc0LDkxLjQxNyAtNC45NCwyLjg5MSAtMTIsNS4zMyAtMjguMTA4LDcuMDI5IC0yLjA3MiwwLjM5OCAtMS42NjEsNS4zNjUgLTAuNDExLDUuMzY1IDE4LjE5NCwwIDM3LjE5MywtMC44MyA1Mi41MTYsLTAuODMgMTUuMzA1LDAgNTMuMzQ3LDAuODMgNzEuOTU1LDAuODMgODMuMTIsMCAxNDMuMDY4LC01NS44MTcgMTQzLjA2OCwtMTMwLjY3NSAwLC0zNS45ODMgLTE0LjQ1NiwtNzEuMTI5IC0zOS4yNjgsLTk2LjM2MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NTAuMTcyMiwzNjMuNjI1OSkiCiAgICAgICAgICAgaWQ9ImczNiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzgiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgLTM2LjM5NywtOTkuNjUyIGggNzMuMTk1IHogbSA1MS4yNjQsLTIxNy4wNjIgYyAtMS4yMTksMCAtMS42MzcsNC45MTkgMCw1LjM3MiAxMi43OTIsMS4yMzIgMjAuNjg0LDMuNzA2IDIwLjY4NCw5LjkwNiAwLDcuMDQ0IC01LjM3NSwyNS42MzEgLTI4Ljk2NCw4NS4yMTYgaCAtODUuNTU1IGMgLTE5LjQ2LC01My4zNzggLTI0LjAwMywtNzMuNjM3IC0yNC4wMDMsLTgyLjMyNCAwLC03LjQzNCA1Ljc4MiwtMTEuMTU1IDIzLjU4OSwtMTIuNzk4IDEuNjM0LC0wLjQ1MyAxLjIxNiwtNS4zNzIgMCwtNS4zNzIgaCAtODQuNzk1IGMgLTEuMjUsMCAtMi4wNjYsNC45MTkgMCw1LjM3MiAxMi40MjEsMS4yMzIgMTkuODQxLDMuNzA2IDI2LjAyOCw3LjgyMyA0LjE2MiwzLjMzIDExLjU4Miw5LjEyNyA0MS4zNTUsOTAuNTgxIGwgMjEuOTMsNjAuMzYgYyAxMi44MjMsMzQuNzM2IDI2LjQ4Myw3MC43MzMgMzYuODE5LDEwMi45ODEgMC44MTksMi44NzEgMTMuMjIzLDIuODcxIDE0LjA0MiwwIDEyLjQxNCwtMzUuOTg5IDIzLjE3NCwtNjUuMzM0IDM3LjY1MSwtMTAyLjk4MSBsIDIzLjU1MSwtNjAuMzYgYyAzMi4yNDIsLTgxLjQ1NCAzNy42NDEsLTg3LjY2MiA0My40MSwtOTEuMzg5IDcuMDQzLC00LjU3IDEzLjI2NCwtNS43ODMgMjQuODQyLC03LjAxNSAxLjYwMywtMC40NTMgMS4yNDEsLTUuMzcyIDAsLTUuMzcyIHoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEzOS4zMTA4LDE0Ni41NjM2KSIKICAgICAgICAgICBpZD0iZzQwIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0MiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjY4NiwwIC0xLjY4Niw0LjkxOSAwLjQxMSw1LjM3MiAxNi4xLDEuNjQ0IDIzLjE1Nyw0LjExIDI4LjEwNCw3LjAxNiA0Ljk2LDIuODkxIDguNjUzLDkuOTM0IDguNjUzLDkxLjM4OCB2IDI1LjY0NSBoIC0xNTYuMzA1IHYgLTI1LjY0NSBjIDAsLTgxLjQ1NCAzLjc2MSwtODguNDk3IDguNzA4LC05MS4zODggNC45NiwtMi45MDYgMTEuOTYyLC01LjM3MiAyOC4xMTcsLTcuMDE2IEMgLTgwLjIyOSw0LjkxOSAtODAuMjI5LDAgLTgxLjQ3NSwwIGggLTEwNS4wNTEgYyAtMS4yNTQsMCAtMS42NTEsNC45MTkgMC40MzIsNS4zNzIgMTYuMSwxLjY0NCAyMy4xNyw0LjExIDI4LjEwMyw3LjAxNiA1LjM1OCwyLjg5MSA4LjY4OCw5LjkzNCA4LjY4OCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjMzLDg4LjkwOSAtOC42ODgsOTEuNDE3IC00LjkzMywyLjg5MSAtMTIuMDAzLDUuMzMgLTI4LjEwMyw3LjAyOSAtMi4wODMsMC4zOTcgLTEuNjg2LDUuMzY1IC0wLjQzMiw1LjM2NSBoIDEwNS4wNTEgYyAxLjI0NiwwIDEuMjQ2LC00Ljk2OCAtMC44MzcsLTUuMzY1IC0xNi4xNTUsLTEuNjk5IC0yMy4xNTcsLTQuMTM4IC0yOC4xMTcsLTcuMDI5IC00Ljk0NywtMi41MDggLTguNzA4LC05Ljk0OSAtOC43MDgsLTkxLjQxNyB2IC0xOS40MSBIIDM3LjE2OCB2IDE5LjQxIGMgMCw4MS40NjggLTMuNjkzLDg4LjkwOSAtOC42NTMsOTEuNDE3IC00Ljk0NywyLjg5MSAtMTIuMDA0LDUuMzMgLTI4LjEwNCw3LjAyOSAtMi4wOTcsMC4zOTcgLTIuMDk3LDUuMzY1IC0wLjQxMSw1LjM2NSBoIDEwNC42MTkgYyAxLjY0NCwwIDEuNjQ0LC00Ljk2OCAtMC40MDUsLTUuMzY1IC0xNi4xNzUsLTEuNjk5IC0yMy4xOTgsLTQuMTM4IC0yOC4xNzksLTcuMDI5IC00LjkzMywtMi41MDggLTguNjg3LC05Ljk0OSAtOC42ODcsLTkxLjQxNyB2IC02MC4zNiBjIDAsLTgxLjQ1NCAzLjc1NCwtODguNDk3IDguNjg3LC05MS4zODggQyA4MS4wMTYsOS40ODIgODguMDM5LDcuMDE2IDEwNC4yMTQsNS4zNzIgMTA2LjI2Myw0LjkxOSAxMDYuMjYzLDAgMTA0LjYxOSwwIFoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQ2My40NzEzLDQwMS42OTgxKSIKICAgICAgICAgICBpZD0iZzQ0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0NiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC03My45OTMsMCAtOTguMzk4LC01OS4xNDcgLTk4LjM5OCwtMTEyLjQ5MSAwLC02Ny40MTYgNDIuNTc0LC0xMjkuODMxIDEwOC43MTYsLTEyOS44MzEgNzMuNjUyLDAgOTguMDI4LDU5LjE0IDk4LjAyOCwxMTIuNDk4IEMgMTA4LjM0NiwtNjIuNDcgNjYuMTc2LDAgMCwwIG0gMi4wODMsLTI1Ny42NDkgYyAtNzguNTU3LDAgLTEzNC44MTksNTguMzE4IC0xMzQuODE5LDEzMy4xNzYgMCw3MS4xMjIgNTYuMjYyLDEzOS43NjUgMTQwLjY0MywxMzkuNzY1IDc4LjkzMywwIDEzNC43NzgsLTU4LjI5NyAxMzQuNzc4LC0xMzMuMTU0IDAsLTcxLjEzIC01NS44NDUsLTEzOS43ODcgLTE0MC42MDIsLTEzOS43ODciIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYuMjY1OSw1MTQuNjU1MSkiCiAgICAgICAgICAgaWQ9Imc0OCI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoNTAiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMS45MDgsMCAtMy40NjYsLTEuNTUyIC0zLjQ2NiwtMy40NDYgMCwtMS45MjkgMS41NTgsLTMuNDkgMy40NjYsLTMuNDkgaCAxNDg2LjkxMSBjIDEuOTI1LDAgMy40OCwxLjU2MSAzLjQ4LDMuNDkgMCwxLjg5NCAtMS41NTUsMy40NDYgLTMuNDgsMy40NDYgeiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NS45NTA5LDE0Ni42MTgzKSIKICAgICAgICAgICBpZD0iZzUyIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg1NCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjIzNywwIC0xLjIzNyw0Ljk0IDAuNDM1LDUuMzc4IDE2LjEwNCwxLjY1OSAyNi44NzcsNC4xMDQgMzEuODQxLDcuMDMgNC45NjQsMi44ODQgOC42NzcsOS45MDcgOC42NzcsOTEuMzU1IHYgNjAuMzYgYyAwLDgxLjQyNyAtMy43MTMsODguODc0IC04LjY3Nyw5MS4zNzUgLTQuOTY0LDIuODkxIC0xNS43MzcsNS4zNDQgLTMxLjg0MSw3LjAzIC0xLjY3MiwwLjQxMSAtMS42NzIsNS4zNzEgLTAuNDM1LDUuMzcxIGggMTExLjYzMSBjIDEuMjQsMCAxLjY1MiwtNC45NiAtMC40MTEsLTUuMzcxIC0xNi4xMDcsLTEuNjg2IC0yNi40NiwtNC4xMzkgLTMxLjQwMywtNy4wMyAtNS4zNzgsLTIuNTAxIC05LjExOSwtOS45NDggLTkuMTE5LC05MS4zNzUgdiAtNjAuMzYgYyAwLC04MS40NDggMy43NDEsLTg4LjQ3MSA5LjExOSwtOTEuMzU1IEMgODQuNzYsOS40ODIgOTUuMTEzLDcuMDM3IDExMS4yMiw1LjM3OCAxMTMuMjgzLDQuOTQgMTEyLjg3MSwwIDExMS42MzEsMCBaIiAvPjwvZz48L2c+PC9nPjwvZz48L3N2Zz4=" alt="BYU-Idaho">
+</div>
+</header>
+<div class="layout">
+<nav class="contents" id="contents" aria-label="Readings"><ol><li><details class="unit"><summary>Unit 1: Elements of Programs</summary><ol><li><a href="../unit-1/sicp-1.html">1 Building Abstractions with Procedures</a></li><li><a href="../unit-1/sicp-1.1.html">1.1 The Elements of Programming</a><ol><li><a href="../unit-1/sicp-1.1.2.html">1.1.2 Naming and the Environment</a></li><li><a href="../unit-1/sicp-1.1.3.html">1.1.3 Evaluating Combinations</a></li><li><a href="../unit-1/sicp-1.1.4.html">1.1.4 Compound Procedures</a></li><li><a href="../unit-1/sicp-1.1.5.html">1.1.5 The Substitution Model for Procedure Application</a></li><li><a href="../unit-1/sicp-1.1.6.html">1.1.6 Conditional Expressions and Predicates</a></li><li><a href="../unit-1/sicp-1.1.7.html">1.1.7 Example: Square Roots by Newton’s Method</a></li><li><a href="../unit-1/sicp-1.1.8.html">1.1.8 Procedures as Black-Box Abstractions</a></li><li><a href="../unit-1/sicp-1.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-1/sicp-1.2.html">1.2 Procedures and the Processes They Generate</a><ol><li><a href="../unit-1/sicp-1.2.2.html">1.2.2 Tree Recursion</a></li><li><a href="../unit-1/sicp-1.2.3.html">1.2.3 Orders of Growth</a></li><li><a href="../unit-1/sicp-1.2.4.html">1.2.4 Exponentiation</a></li><li><a href="../unit-1/sicp-1.2.5.html">1.2.5 Greatest Common Divisors</a></li><li><a href="../unit-1/sicp-1.2.6.html">1.2.6 Example: Testing for Primality</a></li><li><a href="../unit-1/sicp-1.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 2: Parts and Wholes</summary><ol><li><a href="../unit-2/sicp-1.3.html">1.3 Formulating Abstractions with Higher-Order Procedures</a><ol><li><a href="../unit-2/sicp-1.3.2.html">1.3.2 Constructing Procedures Using Lambda</a></li><li><a href="../unit-2/sicp-1.3.3.html">1.3.3 Procedures as General Methods</a></li><li><a href="../unit-2/sicp-1.3.4.html">1.3.4 Procedures as Returned Values</a></li><li><a href="../unit-2/sicp-1.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.html">2 Building Abstractions with Data</a></li><li><a href="../unit-2/sicp-2.1.html">2.1 Introduction to Data Abstraction</a><ol><li><a href="../unit-2/sicp-2.1.2.html">2.1.2 Abstraction Barriers</a></li><li><a href="../unit-2/sicp-2.1.3.html">2.1.3 What Is Meant by Data?</a></li><li><a href="../unit-2/sicp-2.1.4.html">2.1.4 Extended Exercise: Interval Arithmetic</a></li><li><a href="../unit-2/sicp-2.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.2.html">2.2 Hierarchical Data and the Closure Property</a><ol><li><a href="../unit-2/sicp-2.2.2.html">2.2.2 Hierarchical Structures</a></li><li><a href="../unit-2/sicp-2.2.3.html">2.2.3 Sequences as Conventional Interfaces</a></li><li><a href="../unit-2/sicp-2.2.3-nested-mappings.html">2.2.3, continued: Nested Mappings</a></li><li><a href="../unit-2/sicp-2.2.4.html">2.2.4 Example: A Picture Language</a></li><li><a href="../unit-2/sicp-2.2.4-painters.html">2.2.4, continued: Painters</a></li><li><a href="../unit-2/sicp-2.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 3: State and Change</summary><ol><li><a href="../unit-3/sicp-3.html">3 Modularity, Objects, and State</a></li><li><a href="../unit-3/sicp-3.1.html">3.1 Assignment and Local State</a><ol><li><a href="../unit-3/sicp-3.1.2.html">3.1.2 The Benefits of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1.3.html">3.1.3 The Costs of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.2.html">3.2 The Environment Model of Evaluation</a><ol><li><a href="../unit-3/sicp-3.2.2.html">3.2.2 Applying Simple Procedures</a></li><li><a href="../unit-3/sicp-3.2.3.html">3.2.3 Frames as the Repository of Local State</a></li><li><a href="../unit-3/sicp-3.2.4.html">3.2.4 Internal Definitions</a></li><li><a href="../unit-3/sicp-3.2-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.3.html">3.3 Modeling with Mutable Data</a><ol><li><a href="../unit-3/sicp-3.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.4.html">3.4 Concurrency: Time Is of the Essence</a><ol><li><a href="../unit-3/sicp-3.4.2.html">3.4.2 Mechanisms for Controlling Concurrency</a></li><li><a href="../unit-3/sicp-3.4.2-implementing-serializers.html">3.4.2, continued: Implementing serializers</a></li><li><a href="../unit-3/sicp-3.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 4: Dispatch and Design</summary><ol><li><a href="../unit-4/cse382-properties.html">Specifying a Program with Properties</a><ol></ol></li><li><a href="../unit-4/sicp-2.4.html">2.4 Multiple Representations for Abstract Data</a><ol><li><a href="../unit-4/sicp-2.4.1.html">2.4.1 Representations for Complex Numbers</a></li><li><a href="../unit-4/sicp-2.4.2.html">2.4.2 Tagged data</a></li><li><a href="../unit-4/sicp-2.4.3.html">2.4.3 Data-Directed Programming and Additivity</a></li><li><a href="../unit-4/sicp-2.4.3-message-passing.html">2.4.3, continued: Message passing</a></li><li><a href="../unit-4/sicp-2.4-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-4/sicp-2.5.html">2.5 Systems with Generic Operations</a><ol><li><a href="../unit-4/sicp-2.5.2.html">2.5.2 Combining Data of Different Types</a></li><li><a href="../unit-4/sicp-2.5.2-hierarchies-of-types.html">2.5.2, continued: Hierarchies of types</a></li><li><a href="../unit-4/sicp-2.5-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 5: Languages as Programs</summary><ol><li><a href="../unit-5/sicp-4.html">4 Metalinguistic Abstraction</a></li><li><a href="../unit-5/sicp-4.1.html">4.1 The Metacircular Evaluator</a><ol><li><a href="../unit-5/sicp-4.1.2.html">4.1.2 Representing Expressions</a></li><li><a href="../unit-5/sicp-4.1.3.html">4.1.3 Evaluator Data Structures</a></li><li><a href="../unit-5/sicp-4.1.4.html">4.1.4 Running the Evaluator as a Program</a></li><li><a href="../unit-5/sicp-4.1.5.html">4.1.5 Data as Programs</a></li><li><a href="../unit-5/sicp-4.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-5/cse382-computability.html">What Can Be Computed, and What Cannot</a><ol></ol></li><li><a href="../unit-5/sicp-4.2.html">4.2 Variations on a Scheme — Lazy Evaluation</a><ol><li><a href="../unit-5/sicp-4.2.2.html">4.2.2 An Interpreter with Lazy Evaluation</a></li><li><a href="../unit-5/sicp-4.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit" open><summary>Unit 6: Beyond the Paradigm</summary><ol><li><a href="../unit-6/cse382-extending-a-language.html">Extending a Language</a><ol></ol></li><li><a href="../unit-6/sicp-2.3.html" aria-current="page">2.3 Symbolic Data</a><ol><li><a href="../unit-6/sicp-2.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.3.html">4.3 Variations on a Scheme — Nondeterministic Computing</a><ol><li><a href="../unit-6/sicp-4.3.1.html">4.3.1 Amb and Search</a></li><li><a href="../unit-6/sicp-4.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.4.html">4.4 Logic Programming</a><ol><li><a href="../unit-6/sicp-4.4.1.html">4.4.1 Deductive Information Retrieval</a></li><li><a href="../unit-6/sicp-4.4.1-rules.html">4.4.1, continued: Rules</a></li><li><a href="../unit-6/sicp-4.4.2.html">4.4.2 How the Query System Works</a></li><li><a href="../unit-6/sicp-4.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li></ol></nav>
+<div class="middle">
+<main>
+<h1 id="s2.3">2.3 Symbolic Data</h1>
+<p>All the compound data objects we have used so far were constructed ultimately from numbers. In this section we extend the representational capability of our language by introducing the ability to work with arbitrary symbols as data.</p>
+<h2 id="s2.3.1">2.3.1 Quotation</h2>
+<p>If we can form compound data using symbols, we can have lists such as</p>
+<div class="example plain"><pre tabindex="0"><code>(a b c d)
+(23 45 17)
+((Norah 12)
+ (Molly 9)
+ (Anna 7)
+ (Lauren 6)
+ (Charlotte 4))</code></pre></div>
+<p>Lists containing symbols can look just like the expressions of our language:</p>
+<div class="example plain"><pre tabindex="0"><code>(* (+ 23 45) (+ x 9))
+(define (fact n)
+  (if (= n 1)
+      1
+      (* n (fact (- n 1)))))</code></pre></div>
+<p>In order to manipulate symbols we need a new element in our language: the ability to <em>quote</em> a data object. Suppose we want to construct the list <code>(a b)</code>. We can’t accomplish this with <code>(list a b)</code>, because this expression constructs a list of the <em>values</em> of <code>a</code> and <code>b</code> rather than the symbols themselves. This issue is well known in the context of natural languages, where words and sentences may be regarded either as semantic entities or as character strings (syntactic entities). The common practice in natural languages is to use quotation marks to indicate that a word or a sentence is to be treated literally as a string of characters. For instance, the first letter of “John” is clearly “J.” If we tell somebody “say your name aloud,” we expect to hear that person’s name. However, if we tell somebody “say ‘your name’ aloud,” we expect to hear the words “your name.” Note that we are forced to nest quotation marks to describe what somebody else might say.<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup></p>
+<p>We can follow this same practice to identify lists and symbols that are to be treated as data objects rather than as expressions to be evaluated. However, our format for quoting differs from that of natural languages in that we place a quotation mark (traditionally, the single quote symbol <code>'</code>) only at the beginning of the object to be quoted. We can get away with this in Scheme syntax because we rely on blanks and parentheses to delimit objects. Thus, the meaning of the single quote character is to quote the next object.<sup class="footnote-ref"><a href="#fn2" id="fnref2">[2]</a></sup></p>
+<p>Now we can distinguish between symbols and their values:</p>
+<div class="example tabbed" id="example-quote"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="quote-scheme-tab" data-lang="scheme" aria-controls="quote-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="quote-elixir-tab" data-lang="elixir" aria-controls="quote-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="quote-python-tab" data-lang="python" aria-controls="quote-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="quote-csharp-tab" data-lang="csharp" aria-controls="quote-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="quote-scheme" data-lang="scheme" aria-labelledby="quote-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+
+<span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<span class="c1">;=&gt; (1 2)</span>
+
+<span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="ss">'a</span><span class="w"> </span><span class="ss">'b</span><span class="p">)</span>
+<span class="c1">;=&gt; (a b)</span>
+
+<span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="ss">'a</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<span class="c1">;=&gt; (a 2)</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="quote-elixir" data-lang="elixir" aria-labelledby="quote-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+
+<span class="p">[</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">]</span>
+<span class="c1">#=&gt; [1, 2]</span>
+<span class="p">[</span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="ss">:b</span><span class="p">]</span>
+<span class="c1">#=&gt; [:a, :b]</span>
+<span class="p">[</span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">]</span>
+<span class="c1">#=&gt; [:a, 2]</span>
+
+<span class="nc">Macro</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="k">quote</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">)</span>
+<span class="c1">#=&gt; "a + b"</span>
+<span class="n">elem</span><span class="p">(</span><span class="k">quote</span><span class="p">(</span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="c1">#=&gt; :+</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>a = 1
+b = 2
+
+IO.inspect([a, b])  # [1, 2]
+IO.inspect([:a, :b])  # [:a, :b]
+IO.inspect([:a, b])  # [:a, 2]
+
+IO.inspect(Macro.to_string(quote do: a + b))  # &quot;a + b&quot;
+IO.inspect(elem(quote(do: a + b), 0))  # :+
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>An atom such as <code>:a</code> is Elixir's symbol. It needs no quotation mark, because the colon already tells it apart from the variable <code>a</code>. Elixir also has <code>quote</code>, which does what Scheme's does to a whole expression: it gives the expression as data and does not evaluate it. The data is a tuple of the operator and the arguments, and <code>Macro.to_string</code> writes it out again.</p>
+</div></div><div class="panel" role="tabpanel" id="quote-python" data-lang="python" aria-labelledby="quote-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">a</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="n">b</span> <span class="o">=</span> <span class="mi">2</span>
+
+<span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">]</span>
+<span class="c1">#=&gt; [1, 2]</span>
+<span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">]</span>
+<span class="c1">#=&gt; ['a', 'b']</span>
+<span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="n">b</span><span class="p">]</span>
+<span class="c1">#=&gt; ['a', 2]</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>a = 1
+b = 2
+
+print([a, b])  # [1, 2]
+print([&quot;a&quot;, &quot;b&quot;])  # [&#x27;a&#x27;, &#x27;b&#x27;]
+print([&quot;a&quot;, b])  # [&#x27;a&#x27;, 2]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Python has no symbols. A string is the nearest thing: <code>&quot;a&quot;</code> is data, and <code>a</code> is a variable. Two equal strings need not be the same object, so they are compared with <code>==</code>, where Scheme compares symbols with <code>eq?</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="quote-csharp" data-lang="csharp" aria-labelledby="quote-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+
+<span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">" "</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="p">})</span>
+<span class="c1">//=&gt; 1 2</span>
+<span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">" "</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">nameof</span><span class="p">(</span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="k">nameof</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+<span class="c1">//=&gt; a b</span>
+<span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">" "</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">nameof</span><span class="p">(</span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="p">})</span>
+<span class="c1">//=&gt; a 2</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>int a = 1;
+int b = 2;
+
+Console.WriteLine(string.Join(&quot; &quot;, new object[] { a, b }));  // 1 2
+Console.WriteLine(string.Join(&quot; &quot;, new object[] { nameof(a), nameof(b) }));  // a b
+Console.WriteLine(string.Join(&quot; &quot;, new object[] { nameof(a), b }));  // a 2
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>C# has no symbols either. <code>nameof(a)</code> gives the name of a variable as a string, and the compiler checks that the variable exists.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>Scheme's quotation mark makes a symbol: a piece of data that is a name and nothing more. The four languages differ most in whether they have such a thing.</p>
+</div></div>
+<p>Quotation also allows us to type in compound objects, using the conventional printed representation for lists:<sup class="footnote-ref"><a href="#fn3" id="fnref3">[3]</a></sup></p>
+<div class="example tabbed" id="example-car-cdr-quoted"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="car-cdr-quoted-scheme-tab" data-lang="scheme" aria-controls="car-cdr-quoted-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="car-cdr-quoted-elixir-tab" data-lang="elixir" aria-controls="car-cdr-quoted-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="car-cdr-quoted-python-tab" data-lang="python" aria-controls="car-cdr-quoted-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="car-cdr-quoted-csharp-tab" data-lang="csharp" aria-controls="car-cdr-quoted-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="car-cdr-quoted-scheme" data-lang="scheme" aria-labelledby="car-cdr-quoted-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="nv">c</span><span class="p">))</span>
+<span class="c1">;=&gt; a</span>
+
+<span class="p">(</span><span class="nb">cdr</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="nv">c</span><span class="p">))</span>
+<span class="c1">;=&gt; (b c)</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="car-cdr-quoted-elixir" data-lang="elixir" aria-labelledby="car-cdr-quoted-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">hd</span><span class="p">([</span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="ss">:b</span><span class="p">,</span><span class="w"> </span><span class="ss">:c</span><span class="p">])</span>
+<span class="c1">#=&gt; :a</span>
+<span class="n">tl</span><span class="p">([</span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="ss">:b</span><span class="p">,</span><span class="w"> </span><span class="ss">:c</span><span class="p">])</span>
+<span class="c1">#=&gt; [:b, :c]</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>IO.inspect(hd([:a, :b, :c]))  # :a
+IO.inspect(tl([:a, :b, :c]))  # [:b, :c]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Each item is an atom, with its own colon. The list itself needs no mark: <code>[:a, :b, :c]</code> is already data.</p>
+</div></div><div class="panel" role="tabpanel" id="car-cdr-quoted-python" data-lang="python" aria-labelledby="car-cdr-quoted-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="c1">#=&gt; a</span>
+<span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">][</span><span class="mi">1</span><span class="p">:]</span>
+<span class="c1">#=&gt; ['b', 'c']</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>print([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;][0])  # a
+print([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;][1:])  # [&#x27;b&#x27;, &#x27;c&#x27;]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Each item is a string, with its own pair of quotation marks. Printing a string by itself leaves the marks off; printing a list keeps them.</p>
+</div></div><div class="panel" role="tabpanel" id="car-cdr-quoted-csharp" data-lang="csharp" aria-labelledby="car-cdr-quoted-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="n">items</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="s">"b"</span><span class="p">,</span><span class="w"> </span><span class="s">"c"</span><span class="p">];</span>
+
+<span class="n">items</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="c1">//=&gt; a</span>
+<span class="s">"("</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">" "</span><span class="p">,</span><span class="w"> </span><span class="n">items</span><span class="p">[</span><span class="mi">1</span><span class="p">..])</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">")"</span>
+<span class="c1">//=&gt; (b c)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>string[] items = [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;];
+
+Console.WriteLine(items[0]);  // a
+Console.WriteLine(&quot;(&quot; + string.Join(&quot; &quot;, items[1..]) + &quot;)&quot;);  // (b c)
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Each item is a string, with its own pair of quotation marks. C# does not print a list for you, so the program joins the items itself.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>One quotation mark in front of a Scheme list quotes everything inside it. None of these three languages has a mark that does that for a list, so each item is marked on its own.</p>
+</div></div>
+<p>In keeping with this, we can obtain the empty list by evaluating <code>'()</code>, and thus dispense with the variable <code>nil</code>.</p>
+<p>One additional primitive used in manipulating symbols is <code>eq?</code>, which takes two symbols as arguments and tests whether they are the same.<sup class="footnote-ref"><a href="#fn4" id="fnref4">[4]</a></sup> Using <code>eq?</code>, we can implement a useful procedure called <code>memq</code>. This takes two arguments, a symbol and a list. If the symbol is not contained in the list (i.e., is not <code>eq?</code> to any item in the list), then <code>memq</code> returns false. Otherwise, it returns the sublist of the list beginning with the first occurrence of the symbol:</p>
+<div class="example tabbed" id="example-memq"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="memq-scheme-tab" data-lang="scheme" aria-controls="memq-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="memq-elixir-tab" data-lang="elixir" aria-controls="memq-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="memq-python-tab" data-lang="python" aria-controls="memq-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="memq-csharp-tab" data-lang="csharp" aria-controls="memq-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="memq-scheme" data-lang="scheme" aria-labelledby="memq-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nb">memq</span><span class="w"> </span><span class="nv">item</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">cond</span><span class="w"> </span><span class="p">((</span><span class="nb">null?</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="nv">false</span><span class="p">)</span>
+<span class="w">        </span><span class="p">((</span><span class="nb">eq?</span><span class="w"> </span><span class="nv">item</span><span class="w"> </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">x</span><span class="p">))</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span>
+<span class="w">        </span><span class="p">(</span><span class="k">else</span><span class="w"> </span><span class="p">(</span><span class="nb">memq</span><span class="w"> </span><span class="nv">item</span><span class="w"> </span><span class="p">(</span><span class="nb">cdr</span><span class="w"> </span><span class="nv">x</span><span class="p">)))))</span></code></pre></div><div class="panel" role="tabpanel" id="memq-elixir" data-lang="elixir" aria-labelledby="memq-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Symbols</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">memq</span><span class="p">(</span><span class="n">_item</span><span class="p">,</span><span class="w"> </span><span class="p">[]),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="no">false</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">memq</span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="n">item</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="bp">_</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">x</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">memq</span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="bp">_</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">rest</span><span class="p">]),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">memq</span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="n">rest</span><span class="p">)</span>
+<span class="k">end</span>
+
+<span class="nc">Symbols</span><span class="o">.</span><span class="n">memq</span><span class="p">(</span><span class="ss">:apple</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:pear</span><span class="p">,</span><span class="w"> </span><span class="ss">:banana</span><span class="p">,</span><span class="w"> </span><span class="ss">:prune</span><span class="p">])</span>
+<span class="c1">#=&gt; false</span>
+<span class="nc">Symbols</span><span class="o">.</span><span class="n">memq</span><span class="p">(</span><span class="ss">:apple</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:x</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:apple</span><span class="p">,</span><span class="w"> </span><span class="ss">:sauce</span><span class="p">],</span><span class="w"> </span><span class="ss">:y</span><span class="p">,</span><span class="w"> </span><span class="ss">:apple</span><span class="p">,</span><span class="w"> </span><span class="ss">:pear</span><span class="p">])</span>
+<span class="c1">#=&gt; [:apple, :pear]</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Symbols do
+  def memq(_item, []), do: false
+  def memq(item, [item | _] = x), do: x
+  def memq(item, [_ | rest]), do: memq(item, rest)
+end
+
+IO.inspect(Symbols.memq(:apple, [:pear, :banana, :prune]))  # false
+IO.inspect(Symbols.memq(:apple, [:x, [:apple, :sauce], :y, :apple, :pear]))  # [:apple, :pear]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The second clause uses the name <code>item</code> twice in its pattern, so it matches only when the first element equals the item. This is pattern matching doing the work of <code>eq?</code>. In the second call, <code>[:apple, :sauce]</code> is an element of the list and is not equal to <code>:apple</code>, so it is passed over, as in Scheme.</p>
+</div></div><div class="panel" role="tabpanel" id="memq-python" data-lang="python" aria-labelledby="memq-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">memq</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">x</span> <span class="o">==</span> <span class="p">[]:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">item</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">x</span>
+    <span class="k">return</span> <span class="n">memq</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+
+<span class="n">memq</span><span class="p">(</span><span class="s2">"apple"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"pear"</span><span class="p">,</span> <span class="s2">"banana"</span><span class="p">,</span> <span class="s2">"prune"</span><span class="p">])</span>
+<span class="c1">#=&gt; False</span>
+<span class="n">memq</span><span class="p">(</span><span class="s2">"apple"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"apple"</span><span class="p">,</span> <span class="s2">"sauce"</span><span class="p">],</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"apple"</span><span class="p">,</span> <span class="s2">"pear"</span><span class="p">])</span>
+<span class="c1">#=&gt; ['apple', 'pear']</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def memq(item, x):
+    if x == []:
+        return False
+    if x[0] == item:
+        return x
+    return memq(item, x[1:])
+
+print(memq(&quot;apple&quot;, [&quot;pear&quot;, &quot;banana&quot;, &quot;prune&quot;]))  # False
+print(memq(&quot;apple&quot;, [&quot;x&quot;, [&quot;apple&quot;, &quot;sauce&quot;], &quot;y&quot;, &quot;apple&quot;, &quot;pear&quot;]))  # [&#x27;apple&#x27;, &#x27;pear&#x27;]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>x[1:]</code> copies the rest of the list, so the result is an equal list and not the same one. Scheme's <code>memq</code> gives back part of the list it was given.</p>
+</div></div><div class="panel" role="tabpanel" id="memq-csharp" data-lang="csharp" aria-labelledby="memq-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">object</span><span class="w"> </span><span class="nf">Memq</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">x</span><span class="p">.</span><span class="n">Length</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="k">false</span>
+<span class="w">    </span><span class="p">:</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">x</span>
+<span class="w">    </span><span class="p">:</span><span class="w"> </span><span class="n">Memq</span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">..]);</span>
+
+<span class="kt">string</span><span class="w"> </span><span class="nf">Show</span><span class="p">(</span><span class="kt">object</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="n">list</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"("</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">" "</span><span class="p">,</span><span class="w"> </span><span class="n">list</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">")"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">ToString</span><span class="p">()</span><span class="o">!</span><span class="p">;</span>
+
+<span class="n">Show</span><span class="p">(</span><span class="n">Memq</span><span class="p">(</span><span class="s">"apple"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s">"pear"</span><span class="p">,</span><span class="w"> </span><span class="s">"banana"</span><span class="p">,</span><span class="w"> </span><span class="s">"prune"</span><span class="p">]))</span>
+<span class="c1">//=&gt; False</span>
+<span class="n">Show</span><span class="p">(</span><span class="n">Memq</span><span class="p">(</span><span class="s">"apple"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s">"x"</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"apple"</span><span class="p">,</span><span class="w"> </span><span class="s">"sauce"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="s">"y"</span><span class="p">,</span><span class="w"> </span><span class="s">"apple"</span><span class="p">,</span><span class="w"> </span><span class="s">"pear"</span><span class="p">]))</span>
+<span class="c1">//=&gt; (apple pear)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>object Memq(string item, object[] x) =&gt;
+    x.Length == 0 ? false
+    : x[0] is string s &amp;&amp; s == item ? x
+    : Memq(item, x[1..]);
+
+string Show(object v) =&gt; v is object[] list ? &quot;(&quot; + string.Join(&quot; &quot;, list) + &quot;)&quot; : v.ToString()!;
+
+Console.WriteLine(Show(Memq(&quot;apple&quot;, [&quot;pear&quot;, &quot;banana&quot;, &quot;prune&quot;])));  // False
+Console.WriteLine(Show(Memq(&quot;apple&quot;, [&quot;x&quot;, new object[] { &quot;apple&quot;, &quot;sauce&quot; }, &quot;y&quot;, &quot;apple&quot;, &quot;pear&quot;])));  // (apple pear)
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A list that holds both strings and lists has the element type <code>object</code>, and the result type is <code>object</code> too, since it is either <code>false</code> or an array. The types say less here than in the other programs.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p><code>memq</code> gives the part of the list that begins with the item, or false. A value that is &quot;false or something useful&quot; appears in every version.</p>
+</div></div>
+<p>For example, the value of</p>
+<div class="example tabbed" id="example-memq-absent"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="memq-absent-scheme-tab" data-lang="scheme" aria-controls="memq-absent-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="memq-absent-elixir-tab" data-lang="elixir" aria-controls="memq-absent-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="memq-absent-python-tab" data-lang="python" aria-controls="memq-absent-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="memq-absent-csharp-tab" data-lang="csharp" aria-controls="memq-absent-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="memq-absent-scheme" data-lang="scheme" aria-labelledby="memq-absent-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">memq</span><span class="w"> </span><span class="ss">'apple</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="nv">pear</span><span class="w"> </span><span class="nv">banana</span><span class="w"> </span><span class="nv">prune</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="memq-absent-elixir" data-lang="elixir" aria-labelledby="memq-absent-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="nc">Symbols</span><span class="o">.</span><span class="n">memq</span><span class="p">(</span><span class="ss">:apple</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:pear</span><span class="p">,</span><span class="w"> </span><span class="ss">:banana</span><span class="p">,</span><span class="w"> </span><span class="ss">:prune</span><span class="p">])</span>
+<span class="c1">#=&gt; false</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Symbols do
+  def memq(_item, []), do: false
+  def memq(item, [item | _] = x), do: x
+  def memq(item, [_ | rest]), do: memq(item, rest)
+end
+
+IO.inspect(Symbols.memq(:apple, [:pear, :banana, :prune]))  # false
+</textarea></div></div><div class="panel" role="tabpanel" id="memq-absent-python" data-lang="python" aria-labelledby="memq-absent-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">memq</span><span class="p">(</span><span class="s2">"apple"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"pear"</span><span class="p">,</span> <span class="s2">"banana"</span><span class="p">,</span> <span class="s2">"prune"</span><span class="p">])</span>
+<span class="c1">#=&gt; False</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def memq(item, x):
+    if x == []:
+        return False
+    if x[0] == item:
+        return x
+    return memq(item, x[1:])
+
+print(memq(&quot;apple&quot;, [&quot;pear&quot;, &quot;banana&quot;, &quot;prune&quot;]))  # False
+</textarea></div></div><div class="panel" role="tabpanel" id="memq-absent-csharp" data-lang="csharp" aria-labelledby="memq-absent-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">Show</span><span class="p">(</span><span class="n">Memq</span><span class="p">(</span><span class="s">"apple"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s">"pear"</span><span class="p">,</span><span class="w"> </span><span class="s">"banana"</span><span class="p">,</span><span class="w"> </span><span class="s">"prune"</span><span class="p">]))</span>
+<span class="c1">//=&gt; False</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>object Memq(string item, object[] x) =&gt;
+    x.Length == 0 ? false
+    : x[0] is string s &amp;&amp; s == item ? x
+    : Memq(item, x[1..]);
+
+string Show(object v) =&gt; v is object[] list ? &quot;(&quot; + string.Join(&quot; &quot;, list.Select(Show)) + &quot;)&quot; : v.ToString()!;
+
+Console.WriteLine(Show(Memq(&quot;apple&quot;, [&quot;pear&quot;, &quot;banana&quot;, &quot;prune&quot;])));  // False
+</textarea></div></div></div>
+<p>is false, whereas the value of</p>
+<div class="example tabbed" id="example-memq-present"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="memq-present-scheme-tab" data-lang="scheme" aria-controls="memq-present-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="memq-present-elixir-tab" data-lang="elixir" aria-controls="memq-present-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="memq-present-python-tab" data-lang="python" aria-controls="memq-present-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="memq-present-csharp-tab" data-lang="csharp" aria-controls="memq-present-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="memq-present-scheme" data-lang="scheme" aria-labelledby="memq-present-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">memq</span><span class="w"> </span><span class="ss">'apple</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nf">apple</span><span class="w"> </span><span class="nv">sauce</span><span class="p">)</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="nv">apple</span><span class="w"> </span><span class="nv">pear</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="memq-present-elixir" data-lang="elixir" aria-labelledby="memq-present-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="nc">Symbols</span><span class="o">.</span><span class="n">memq</span><span class="p">(</span><span class="ss">:apple</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:x</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:apple</span><span class="p">,</span><span class="w"> </span><span class="ss">:sauce</span><span class="p">],</span><span class="w"> </span><span class="ss">:y</span><span class="p">,</span><span class="w"> </span><span class="ss">:apple</span><span class="p">,</span><span class="w"> </span><span class="ss">:pear</span><span class="p">])</span>
+<span class="c1">#=&gt; [:apple, :pear]</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Symbols do
+  def memq(_item, []), do: false
+  def memq(item, [item | _] = x), do: x
+  def memq(item, [_ | rest]), do: memq(item, rest)
+end
+
+IO.inspect(Symbols.memq(:apple, [:x, [:apple, :sauce], :y, :apple, :pear]))  # [:apple, :pear]
+</textarea></div></div><div class="panel" role="tabpanel" id="memq-present-python" data-lang="python" aria-labelledby="memq-present-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">memq</span><span class="p">(</span><span class="s2">"apple"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"apple"</span><span class="p">,</span> <span class="s2">"sauce"</span><span class="p">],</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"apple"</span><span class="p">,</span> <span class="s2">"pear"</span><span class="p">])</span>
+<span class="c1">#=&gt; ['apple', 'pear']</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def memq(item, x):
+    if x == []:
+        return False
+    if x[0] == item:
+        return x
+    return memq(item, x[1:])
+
+print(memq(&quot;apple&quot;, [&quot;x&quot;, [&quot;apple&quot;, &quot;sauce&quot;], &quot;y&quot;, &quot;apple&quot;, &quot;pear&quot;]))  # [&#x27;apple&#x27;, &#x27;pear&#x27;]
+</textarea></div></div><div class="panel" role="tabpanel" id="memq-present-csharp" data-lang="csharp" aria-labelledby="memq-present-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">Show</span><span class="p">(</span><span class="n">Memq</span><span class="p">(</span><span class="s">"apple"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s">"x"</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"apple"</span><span class="p">,</span><span class="w"> </span><span class="s">"sauce"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="s">"y"</span><span class="p">,</span><span class="w"> </span><span class="s">"apple"</span><span class="p">,</span><span class="w"> </span><span class="s">"pear"</span><span class="p">]))</span>
+<span class="c1">//=&gt; (apple pear)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>object Memq(string item, object[] x) =&gt;
+    x.Length == 0 ? false
+    : x[0] is string s &amp;&amp; s == item ? x
+    : Memq(item, x[1..]);
+
+string Show(object v) =&gt; v is object[] list ? &quot;(&quot; + string.Join(&quot; &quot;, list.Select(Show)) + &quot;)&quot; : v.ToString()!;
+
+Console.WriteLine(Show(Memq(&quot;apple&quot;, [&quot;x&quot;, new object[] { &quot;apple&quot;, &quot;sauce&quot; }, &quot;y&quot;, &quot;apple&quot;, &quot;pear&quot;])));  // (apple pear)
+</textarea></div></div></div>
+<p>is <code>(apple pear)</code>.</p>
+<blockquote id="exercise-2.53">
+<p><strong>Exercise 2.53:</strong> What would the interpreter print in response to evaluating each of the following expressions?</p>
+<div class="example tabbed" id="example-exercise-2-53"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-2-53-scheme-tab" data-lang="scheme" aria-controls="exercise-2-53-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-2-53-elixir-tab" data-lang="elixir" aria-controls="exercise-2-53-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-2-53-python-tab" data-lang="python" aria-controls="exercise-2-53-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-2-53-csharp-tab" data-lang="csharp" aria-controls="exercise-2-53-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-2-53-scheme" data-lang="scheme" aria-labelledby="exercise-2-53-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="ss">'a</span><span class="w"> </span><span class="ss">'b</span><span class="w"> </span><span class="ss">'c</span><span class="p">)</span>
+<span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="ss">'george</span><span class="p">))</span>
+<span class="p">(</span><span class="nb">cdr</span><span class="w"> </span><span class="o">'</span><span class="p">((</span><span class="nf">x1</span><span class="w"> </span><span class="nv">x2</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">y1</span><span class="w"> </span><span class="nv">y2</span><span class="p">)))</span>
+<span class="p">(</span><span class="nb">cadr</span><span class="w"> </span><span class="o">'</span><span class="p">((</span><span class="nf">x1</span><span class="w"> </span><span class="nv">x2</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">y1</span><span class="w"> </span><span class="nv">y2</span><span class="p">)))</span>
+<span class="p">(</span><span class="nb">pair?</span><span class="w"> </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="nv">a</span><span class="w"> </span><span class="nv">short</span><span class="w"> </span><span class="nb">list</span><span class="p">)))</span>
+<span class="p">(</span><span class="nb">memq</span><span class="w"> </span><span class="ss">'red</span><span class="w"> </span><span class="o">'</span><span class="p">((</span><span class="nf">red</span><span class="w"> </span><span class="nv">shoes</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">blue</span><span class="w"> </span><span class="nv">socks</span><span class="p">)))</span>
+<span class="p">(</span><span class="nb">memq</span><span class="w"> </span><span class="ss">'red</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="nv">red</span><span class="w"> </span><span class="nv">shoes</span><span class="w"> </span><span class="nv">blue</span><span class="w"> </span><span class="nv">socks</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-2-53-elixir" data-lang="elixir" aria-labelledby="exercise-2-53-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="p">[</span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="ss">:b</span><span class="p">,</span><span class="w"> </span><span class="ss">:c</span><span class="p">]</span>
+<span class="p">[[</span><span class="ss">:george</span><span class="p">]]</span>
+<span class="n">tl</span><span class="p">([[</span><span class="ss">:x1</span><span class="p">,</span><span class="w"> </span><span class="ss">:x2</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="ss">:y1</span><span class="p">,</span><span class="w"> </span><span class="ss">:y2</span><span class="p">]])</span>
+<span class="n">hd</span><span class="p">(</span><span class="n">tl</span><span class="p">([[</span><span class="ss">:x1</span><span class="p">,</span><span class="w"> </span><span class="ss">:x2</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="ss">:y1</span><span class="p">,</span><span class="w"> </span><span class="ss">:y2</span><span class="p">]]))</span>
+<span class="n">is_list</span><span class="p">(</span><span class="n">hd</span><span class="p">([</span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="ss">:short</span><span class="p">,</span><span class="w"> </span><span class="ss">:list</span><span class="p">]))</span>
+<span class="nc">Symbols</span><span class="o">.</span><span class="n">memq</span><span class="p">(</span><span class="ss">:red</span><span class="p">,</span><span class="w"> </span><span class="p">[[</span><span class="ss">:red</span><span class="p">,</span><span class="w"> </span><span class="ss">:shoes</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="ss">:blue</span><span class="p">,</span><span class="w"> </span><span class="ss">:socks</span><span class="p">]])</span>
+<span class="nc">Symbols</span><span class="o">.</span><span class="n">memq</span><span class="p">(</span><span class="ss">:red</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:red</span><span class="p">,</span><span class="w"> </span><span class="ss">:shoes</span><span class="p">,</span><span class="w"> </span><span class="ss">:blue</span><span class="p">,</span><span class="w"> </span><span class="ss">:socks</span><span class="p">])</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-2-53-python" data-lang="python" aria-labelledby="exercise-2-53-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]</span>
+<span class="p">[[</span><span class="s2">"george"</span><span class="p">]]</span>
+<span class="p">[[</span><span class="s2">"x1"</span><span class="p">,</span> <span class="s2">"x2"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"y1"</span><span class="p">,</span> <span class="s2">"y2"</span><span class="p">]][</span><span class="mi">1</span><span class="p">:]</span>
+<span class="p">[[</span><span class="s2">"x1"</span><span class="p">,</span> <span class="s2">"x2"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"y1"</span><span class="p">,</span> <span class="s2">"y2"</span><span class="p">]][</span><span class="mi">1</span><span class="p">:][</span><span class="mi">0</span><span class="p">]</span>
+<span class="nb">isinstance</span><span class="p">([</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"short"</span><span class="p">,</span> <span class="s2">"list"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="nb">list</span><span class="p">)</span>
+<span class="n">memq</span><span class="p">(</span><span class="s2">"red"</span><span class="p">,</span> <span class="p">[[</span><span class="s2">"red"</span><span class="p">,</span> <span class="s2">"shoes"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"blue"</span><span class="p">,</span> <span class="s2">"socks"</span><span class="p">]])</span>
+<span class="n">memq</span><span class="p">(</span><span class="s2">"red"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"red"</span><span class="p">,</span> <span class="s2">"shoes"</span><span class="p">,</span> <span class="s2">"blue"</span><span class="p">,</span> <span class="s2">"socks"</span><span class="p">])</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-2-53-csharp" data-lang="csharp" aria-labelledby="exercise-2-53-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="s">"b"</span><span class="p">,</span><span class="w"> </span><span class="s">"c"</span><span class="w"> </span><span class="p">}</span>
+<span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"george"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"x1"</span><span class="p">,</span><span class="w"> </span><span class="s">"x2"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"y1"</span><span class="p">,</span><span class="w"> </span><span class="s">"y2"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}[</span><span class="mi">1</span><span class="p">..]</span>
+<span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"x1"</span><span class="p">,</span><span class="w"> </span><span class="s">"x2"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"y1"</span><span class="p">,</span><span class="w"> </span><span class="s">"y2"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}[</span><span class="mi">1</span><span class="p">..][</span><span class="mi">0</span><span class="p">]</span>
+<span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="s">"short"</span><span class="p">,</span><span class="w"> </span><span class="s">"list"</span><span class="w"> </span><span class="p">}[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span>
+<span class="n">Memq</span><span class="p">(</span><span class="s">"red"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"red"</span><span class="p">,</span><span class="w"> </span><span class="s">"shoes"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"blue"</span><span class="p">,</span><span class="w"> </span><span class="s">"socks"</span><span class="w"> </span><span class="p">}])</span>
+<span class="n">Memq</span><span class="p">(</span><span class="s">"red"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s">"red"</span><span class="p">,</span><span class="w"> </span><span class="s">"shoes"</span><span class="p">,</span><span class="w"> </span><span class="s">"blue"</span><span class="p">,</span><span class="w"> </span><span class="s">"socks"</span><span class="p">])</span></code></pre></div><div class="note"><strong>CSE 382 note</strong><p>The exercise asks what the Scheme interpreter prints. Each language prints a list in its own way, so work the exercise on the Scheme, and use these lines to try the same expressions in a language you can run. <code>memq</code> is the one defined above.</p>
+</div></div>
+</blockquote>
+<blockquote id="exercise-2.54">
+<p><strong>Exercise 2.54:</strong> Two lists are said to be <code>equal?</code> if they contain equal elements arranged in the same order. For example,</p>
+<div class="example tabbed" id="example-exercise-2-54-equal"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-2-54-equal-scheme-tab" data-lang="scheme" aria-controls="exercise-2-54-equal-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-2-54-equal-elixir-tab" data-lang="elixir" aria-controls="exercise-2-54-equal-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-2-54-equal-python-tab" data-lang="python" aria-controls="exercise-2-54-equal-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-2-54-equal-csharp-tab" data-lang="csharp" aria-controls="exercise-2-54-equal-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-2-54-equal-scheme" data-lang="scheme" aria-labelledby="exercise-2-54-equal-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">equal?</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="nv">this</span><span class="w"> </span><span class="nv">is</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nb">list</span><span class="p">)</span>
+<span class="w">        </span><span class="o">'</span><span class="p">(</span><span class="nv">this</span><span class="w"> </span><span class="nv">is</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nb">list</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-2-54-equal-elixir" data-lang="elixir" aria-labelledby="exercise-2-54-equal-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="p">[</span><span class="ss">:this</span><span class="p">,</span><span class="w"> </span><span class="ss">:is</span><span class="p">,</span><span class="w"> </span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="ss">:list</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">[</span><span class="ss">:this</span><span class="p">,</span><span class="w"> </span><span class="ss">:is</span><span class="p">,</span><span class="w"> </span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="ss">:list</span><span class="p">]</span>
+<span class="c1">#=&gt; true</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>IO.inspect([:this, :is, :a, :list] == [:this, :is, :a, :list])  # true
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>==</code> compares contents, all the way down. There is no test for &quot;the very same list&quot;: nothing in Elixir can change a list, so no program could tell the difference.</p>
+</div></div><div class="panel" role="tabpanel" id="exercise-2-54-equal-python" data-lang="python" aria-labelledby="exercise-2-54-equal-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="p">[</span><span class="s2">"this"</span><span class="p">,</span> <span class="s2">"is"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"list"</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"this"</span><span class="p">,</span> <span class="s2">"is"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"list"</span><span class="p">]</span>
+<span class="c1">#=&gt; True</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>print([&quot;this&quot;, &quot;is&quot;, &quot;a&quot;, &quot;list&quot;] == [&quot;this&quot;, &quot;is&quot;, &quot;a&quot;, &quot;list&quot;])  # True
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>==</code> compares contents, all the way down, and <code>is</code> asks whether two names are one object. Two lists written out separately are equal and are not the same object.</p>
+</div></div><div class="panel" role="tabpanel" id="exercise-2-54-equal-csharp" data-lang="csharp" aria-labelledby="exercise-2-54-equal-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"this"</span><span class="p">,</span><span class="w"> </span><span class="s">"is"</span><span class="p">,</span><span class="w"> </span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="s">"list"</span><span class="p">];</span>
+<span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"this"</span><span class="p">,</span><span class="w"> </span><span class="s">"is"</span><span class="p">,</span><span class="w"> </span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="s">"list"</span><span class="p">];</span>
+
+<span class="n">x</span><span class="p">.</span><span class="n">SequenceEqual</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
+<span class="c1">//=&gt; True</span>
+<span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span>
+<span class="c1">//=&gt; False</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>string[] x = [&quot;this&quot;, &quot;is&quot;, &quot;a&quot;, &quot;list&quot;];
+string[] y = [&quot;this&quot;, &quot;is&quot;, &quot;a&quot;, &quot;list&quot;];
+
+Console.WriteLine(x.SequenceEqual(y));  // True
+Console.WriteLine(x == y);  // False
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>==</code> on two arrays asks whether they are the very same array, as <code>eq?</code> does, so it is false here. <code>SequenceEqual</code> compares the items one by one.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>Scheme has two tests: <code>eq?</code> asks whether two things are the very same object, and <code>equal?</code> asks whether they have the same contents. The exercise builds the second from the first. Each of these languages has made its own choice about what its ordinary <code>==</code> means for lists.</p>
+</div></div>
+<p>is true, but</p>
+<div class="example tabbed" id="example-exercise-2-54-not-equal"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-2-54-not-equal-scheme-tab" data-lang="scheme" aria-controls="exercise-2-54-not-equal-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-2-54-not-equal-elixir-tab" data-lang="elixir" aria-controls="exercise-2-54-not-equal-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-2-54-not-equal-python-tab" data-lang="python" aria-controls="exercise-2-54-not-equal-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-2-54-not-equal-csharp-tab" data-lang="csharp" aria-controls="exercise-2-54-not-equal-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-2-54-not-equal-scheme" data-lang="scheme" aria-labelledby="exercise-2-54-not-equal-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">equal?</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="nv">this</span><span class="w"> </span><span class="nv">is</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nb">list</span><span class="p">)</span>
+<span class="w">        </span><span class="o">'</span><span class="p">(</span><span class="nv">this</span><span class="w"> </span><span class="p">(</span><span class="nf">is</span><span class="w"> </span><span class="nv">a</span><span class="p">)</span><span class="w"> </span><span class="nb">list</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-2-54-not-equal-elixir" data-lang="elixir" aria-labelledby="exercise-2-54-not-equal-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="p">[</span><span class="ss">:this</span><span class="p">,</span><span class="w"> </span><span class="ss">:is</span><span class="p">,</span><span class="w"> </span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="ss">:list</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">[</span><span class="ss">:this</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:is</span><span class="p">,</span><span class="w"> </span><span class="ss">:a</span><span class="p">],</span><span class="w"> </span><span class="ss">:list</span><span class="p">]</span>
+<span class="c1">#=&gt; false</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>IO.inspect([:this, :is, :a, :list] == [:this, [:is, :a], :list])  # false
+</textarea></div></div><div class="panel" role="tabpanel" id="exercise-2-54-not-equal-python" data-lang="python" aria-labelledby="exercise-2-54-not-equal-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="p">[</span><span class="s2">"this"</span><span class="p">,</span> <span class="s2">"is"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"list"</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"this"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"is"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">],</span> <span class="s2">"list"</span><span class="p">]</span>
+<span class="c1">#=&gt; False</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>print([&quot;this&quot;, &quot;is&quot;, &quot;a&quot;, &quot;list&quot;] == [&quot;this&quot;, [&quot;is&quot;, &quot;a&quot;], &quot;list&quot;])  # False
+</textarea></div></div><div class="panel" role="tabpanel" id="exercise-2-54-not-equal-csharp" data-lang="csharp" aria-labelledby="exercise-2-54-not-equal-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"this"</span><span class="p">,</span><span class="w"> </span><span class="s">"is"</span><span class="p">,</span><span class="w"> </span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="s">"list"</span><span class="p">];</span>
+<span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"this"</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">object</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"is"</span><span class="p">,</span><span class="w"> </span><span class="s">"a"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="s">"list"</span><span class="p">];</span>
+
+<span class="n">x</span><span class="p">.</span><span class="n">SequenceEqual</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
+<span class="c1">//=&gt; False</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>object[] x = [&quot;this&quot;, &quot;is&quot;, &quot;a&quot;, &quot;list&quot;];
+object[] y = [&quot;this&quot;, new object[] { &quot;is&quot;, &quot;a&quot; }, &quot;list&quot;];
+
+Console.WriteLine(x.SequenceEqual(y));  // False
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>SequenceEqual</code> compares each pair of items with the items' own test, and for two arrays that test is &quot;the very same array&quot;. So it does not go down into lists inside lists: two separate copies of <code>y</code> are not equal by <code>SequenceEqual</code>. A test that goes all the way down has to be written, which is what the exercise asks for in Scheme.</p>
+</div></div></div>
+<p>is false. To be more precise, we can define <code>equal?</code> recursively in terms of the basic <code>eq?</code> equality of symbols by saying that <code>a</code> and <code>b</code> are <code>equal?</code> if they are both symbols and the symbols are <code>eq?</code>, or if they are both lists such that <code>(car a)</code> is <code>equal?</code> to <code>(car b)</code> and <code>(cdr a)</code> is <code>equal?</code> to <code>(cdr b)</code>. Using this idea, implement <code>equal?</code> as a procedure.<sup class="footnote-ref"><a href="#fn5" id="fnref5">[5]</a></sup></p>
+</blockquote>
+<blockquote id="exercise-2.55">
+<p><strong>Exercise 2.55:</strong> Eva Lu Ator types to the interpreter the expression</p>
+<div class="example single"><p class="only">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="o">'</span><span class="ss">'abracadabra</span><span class="p">)</span></code></pre></div>
+<p>To her surprise, the interpreter prints back <code>quote</code>. Explain.</p>
+</blockquote>
+<hr class="footnotes-sep" />
+<section class="footnotes">
+<ol class="footnotes-list">
+<li value="1" id="fn1" class="footnote-item"><p>Allowing quotation in a language wreaks havoc with the ability to reason about the language in simple terms, because it destroys the notion that equals can be substituted for equals. For example, three is one plus two, but the word “three” is not the phrase “one plus two.” Quotation is powerful because it gives us a way to build expressions that manipulate other expressions (as we will see when we write an interpreter in Chapter 4). But allowing statements in a language that talk about other statements in that language makes it very difficult to maintain any coherent principle of what “equals can be substituted for equals” should mean. For example, if we know that the evening star is the morning star, then from the statement “the evening star is Venus” we can deduce “the morning star is Venus.” However, given that “John knows that the evening star is Venus” we cannot infer that “John knows that the morning star is Venus.” <a href="#fnref1" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="2" id="fn2" class="footnote-item"><p>The single quote is different from the double quote we have been using to enclose character strings to be printed. Whereas the single quote can be used to denote lists or symbols, the double quote is used only with character strings. In this book, the only use for character strings is as items to be printed. <a href="#fnref2" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="3" id="fn3" class="footnote-item"><p>Strictly, our use of the quotation mark violates the general rule that all compound expressions in our language should be delimited by parentheses and look like lists. We can recover this consistency by introducing a special form <code>quote</code>, which serves the same purpose as the quotation mark. Thus, we would type <code>(quote a)</code> instead of <code>'a</code>, and we would type <code>(quote (a b c))</code> instead of <code>'(a b c)</code>. This is precisely how the interpreter works. The quotation mark is just a single-character abbreviation for wrapping the next complete expression with <code>quote</code> to form <code>(quote ⟨expression⟩)</code>. This is important because it maintains the principle that any expression seen by the interpreter can be manipulated as a data object. For instance, we could construct the expression <code>(car '(a b c))</code>, which is the same as <code>(car (quote (a b c)))</code>, by evaluating <code>(list 'car (list 'quote '(a b c)))</code>. <a href="#fnref3" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="4" id="fn4" class="footnote-item"><p>We can consider two symbols to be “the same” if they consist of the same characters in the same order. Such a definition skirts a deep issue that we are not yet ready to address: the meaning of “sameness” in a programming language. We will return to this in Chapter 3 (3.1.3). <a href="#fnref4" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="5" id="fn5" class="footnote-item"><p>In practice, programmers use <code>equal?</code> to compare lists that contain numbers as well as symbols. Numbers are not considered to be symbols. The question of whether two numerically equal numbers (as tested by <code>=</code>) are also <code>eq?</code> is highly implementation-dependent. A better definition of <code>equal?</code> (such as the one that comes as a primitive in Scheme) would also stipulate that if <code>a</code> and <code>b</code> are both numbers, then <code>a</code> and <code>b</code> are <code>equal?</code> if they are numerically equal. <a href="#fnref5" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+</section>
+
+</main>
+<nav class="pager" aria-label="Pages"><a rel="prev" href="cse382-extending-a-language.html"><span>Previous</span> Extending a Language</a><a rel="next" href="sicp-2.3-further-reading.html"><span>Next</span> Further reading</a></nav>
+<footer>
+<h2>Source, changes and license</h2>
+<p>Source: Harold Abelson and Gerald Jay Sussman with Julie Sussman,
+&quot;Structure and Interpretation of Computer Programs&quot;, 2nd ed. (MIT Press, 1996).
+Text from the HTML5 edition by Andres Raba (github.com/sarabander/sicp, commit bda03f7),
+licensed CC BY-SA 4.0. Converted to Markdown by tools/sicp2md.py.
+Changes from the source: navigation removed; interpreter responses, set in
+italics in the book, are marked &quot;;=&gt;&quot;; math rewritten as TeX ($...$).
+Edits made for CSE 382: only the opening of 2.3 and section 2.3.1 are included (2.3.2 to 2.3.4 and their footnotes are left out); a &quot;Further reading&quot; section was added at the end; it is
+not from the book. List further edits here. This file is CC BY-SA 4.0.</p>
+<p>This page is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</footer>
+</div>
+<nav class="onpage" aria-label="On this page"><p class="title">On this page</p><ol><li><a href="#s2.3">2.3 Symbolic Data</a></li><li class="sub"><a href="#s2.3.1">2.3.1 Quotation</a></li><li class="sub"><a href="#exercise-2.53">Exercise 2.53</a></li><li class="sub"><a href="#exercise-2.54">Exercise 2.54</a></li><li class="sub"><a href="#exercise-2.55">Exercise 2.55</a></li></ol><p class="whole"><a href="sicp-2.3-whole.html" target="_blank" rel="noopener">Section 2.3 on one page<svg class="newtab" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg><span class="sr"> (opens in a new tab)</span></a></p></nav>
+</div>
+<script>
+(function () {
+  var KEY = 'cse382-language';
+  var root = document.documentElement;
+  var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+  function select(lang) {
+    root.dataset.lang = lang;
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.lang === lang;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  // Examples above this one can change height, so keep this tab where it was.
+  function choose(tab) {
+    var before = tab.getBoundingClientRect().top;
+    select(tab.dataset.lang);
+    tab.focus({ preventScroll: true });
+    window.scrollBy({ top: tab.getBoundingClientRect().top - before, behavior: 'instant' });
+    // Some browsers block storage, for example in frames or local files.
+    try { localStorage.setItem(KEY, tab.dataset.lang); } catch (e) {}
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { choose(tab); });
+    tab.addEventListener('keydown', function (event) {
+      var group = Array.from(tab.parentElement.children);
+      var i = group.indexOf(tab);
+      var next = {
+        ArrowRight: (i + 1) % group.length,
+        ArrowLeft: (i + group.length - 1) % group.length,
+        Home: 0,
+        End: group.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      choose(group[next]);
+    });
+  });
+
+  document.querySelectorAll('.copy button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var source = button.nextElementSibling;
+      function done() {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy full program'; }, 1500);
+      }
+      function fallback() {
+        source.hidden = false;
+        source.select();
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        // If copying is blocked, leave the program selected so it can be copied by hand.
+        if (copied) { source.hidden = true; done(); }
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(source.value).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (tabs.some(function (tab) { return tab.dataset.lang === saved; })) select(saved);
+
+  // The button in the heading changes between light and dark, and the choice is kept.
+  var theme = document.querySelector('.theme');
+  if (theme) {
+    function label() {
+      var dark = root.dataset.theme === 'dark';
+      theme.textContent = dark ? 'Light' : 'Dark';
+      theme.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
+    }
+    theme.hidden = false;
+    label();
+    theme.addEventListener('click', function () {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      label();
+      try { localStorage.setItem('cse382-theme', root.dataset.theme); } catch (e) {}
+    });
+  }
+
+  // The Contents button shows the list of readings on a small screen.
+  var menu = document.querySelector('.menu');
+  var contents = document.getElementById('contents');
+  if (menu && contents) {
+    menu.hidden = false;
+    menu.addEventListener('click', function () {
+      var open = contents.classList.toggle('open');
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    // Bring this page's entry into view without moving the page.
+    var current = contents.querySelector('[aria-current]');
+    if (current) contents.scrollTop = current.offsetTop - contents.clientHeight / 2;
+  }
+
+  // Mark the heading being read in the list of headings on this page.
+  var links = Array.from(document.querySelectorAll('.onpage ol a'));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    });
+    var waiting = false;
+    function mark() {
+      waiting = false;
+      var here = 0;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 120) here = i; });
+      var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (end) here = links.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('here', i === here); });
+    }
+    window.addEventListener('scroll', function () {
+      if (!waiting) { waiting = true; requestAnimationFrame(mark); }
+    }, { passive: true });
+    mark();
+  }
+})();
+
+</script>
+</body>
+</html>

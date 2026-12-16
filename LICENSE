@@ -1,0 +1,18 @@
+CSE 382 readings: license
+
+The pages in docs/ are licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International License:
+
+  https://creativecommons.org/licenses/by-sa/4.0/
+  https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Most are adapted from "Structure and Interpretation of Computer Programs",
+2nd ed. (MIT Press, 1996), by Harold Abelson and Gerald Jay Sussman with Julie
+Sussman, using the text and figures of the HTML5 edition by Andres Raba
+(https://github.com/sarabander/sicp), which is licensed CC BY-SA 4.0. Each page
+states its source and lists the changes made to it. The authors and publisher
+of SICP do not endorse this adaptation. The license is offered without
+warranties, as its text states.
+
+The BYU-Idaho logo in the heading of the pages is a mark of Brigham Young
+University-Idaho, and is not covered by this license.

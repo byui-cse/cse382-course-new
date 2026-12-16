@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="en" data-lang="scheme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Can Be Computed, and What Cannot</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1d2329; --muted: #57606a; --line: #cfd5db;
+  --code-bg: #f5f7f9; --accent: #006eb6; --note-bg: #eef5fb;
+  --kw: #8a2462; --str: #1a6334; --num: #8a4600; --fn: #1f4fa3;
+  --byui-blue: #006eb6;
+}
+/* Dark colors: when the reader's system asks for them, or the button in the heading chooses them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+    --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+    --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+  --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+  --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 1.0625rem/1.65 Charter, Georgia, serif;
+}
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; margin: 2.2em 0 .6em; }
+h1 { font-size: 1.9rem; margin-top: 1em; } h2 { font-size: 1.4rem; } h3 { font-size: 1.15rem; }
+footer, .pager, .contents, .onpage, .tabs, .label, .only, .source, .copy, .note, figcaption {
+  font-family: system-ui, sans-serif;
+}
+
+/* Three columns: the readings, the text, and the headings on this page. */
+.top {
+  position: sticky; top: 0; z-index: 2; height: 3.25rem; padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--byui-blue); color: #fff;
+  font-family: system-ui, sans-serif;
+}
+/* The heading follows the BYU-Idaho course sites: a blue bar, the course in white, the logo at the right. */
+.brand {
+  color: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
+  font-family: "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem;
+}
+.tools { display: flex; align-items: center; gap: .6rem; }
+.logo { display: block; height: 2.1rem; width: auto; margin-left: .4rem; }
+.menu, .theme {
+  font: inherit; font-size: .85rem; padding: .3rem .7rem; cursor: pointer;
+  color: inherit; background: none; border: 1px solid rgba(255, 255, 255, .55); border-radius: 6px;
+}
+.menu:hover, .theme:hover { background: rgba(255, 255, 255, .15); }
+.top :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 46rem) 15rem; gap: 0 2.5rem;
+  justify-content: center; max-width: 90rem; margin: 0 auto; padding: 0 1.5rem;
+}
+.middle { grid-column: 2; min-width: 0; padding: 1rem 0 4rem; }
+.contents, .onpage {
+  position: sticky; top: 3.25rem; align-self: start; max-height: calc(100vh - 3.25rem);
+  overflow-y: auto; padding: 1.5rem 0 2rem; font-size: .875rem; line-height: 1.4;
+}
+.contents { grid-column: 1; padding-right: 1rem; border-right: 1px solid var(--line); }
+.onpage { grid-column: 3; }
+.contents ol, .onpage ol { list-style: none; margin: 0; padding: 0; }
+.contents a, .onpage a { display: block; padding: .3rem .6rem; color: var(--muted); text-decoration: none; }
+.contents a:hover, .onpage a:hover { color: var(--text); }
+.onpage .title, .contents .unit > summary, .kicker {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text);
+}
+.onpage .title { margin: 0 0 .5rem; padding: 0 .6rem; }
+/* Each unit opens and closes; the arrow points down when open. */
+.contents summary { list-style: none; display: flex; align-items: center; cursor: pointer; border-radius: 6px; }
+.contents summary::-webkit-details-marker { display: none; }
+.contents summary::after {
+  content: ""; flex: none; width: .4rem; height: .4rem; margin: 0 .7rem .1rem .5rem;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.contents details[open] > summary::after { transform: rotate(45deg); }
+.contents summary:hover::after { border-color: var(--text); }
+.contents .unit > summary { padding: .5rem .6rem; }
+.contents .unit > summary::after { margin-left: auto; }
+.contents .unit > ol { margin-bottom: .75rem; }
+.contents .unit > ol > li > a { color: var(--text); font-weight: 600; }
+.contents .unit ol ol { margin: .1rem 0 .5rem .6rem; padding-left: .3rem; border-left: 1px solid var(--line); }
+.contents a[aria-current], .contents .unit > ol > li > a[aria-current] { color: var(--accent); background: var(--note-bg); border-radius: 6px; font-weight: 600; }
+.onpage .whole { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.onpage .whole:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.newtab { margin-left: .35em; vertical-align: -1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onpage ol { border-left: 1px solid var(--line); }
+.onpage a { margin-left: -1px; border-left: 1px solid transparent; padding-left: .9rem; }
+.onpage li.sub a { padding-left: 1.8rem; }
+.onpage a.here { color: var(--accent); border-left-color: var(--accent); }
+h1[id], h2[id], h3[id], blockquote[id] { scroll-margin-top: 4.25rem; }
+.layout.plain { display: block; max-width: 68rem; }
+
+/* The first page: a heading, a button to start, and a card for each unit. */
+.hero {
+  max-width: 46rem; min-height: calc(100vh - 3.25rem); margin: 0 auto; padding: 3rem 0 5rem;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+}
+.from { margin: 3rem auto 0; max-width: 34rem; font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); }
+.hero h1 { margin: .8rem 0 1.2rem; font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.1; }
+.kicker { margin: 0; font-family: system-ui, sans-serif; color: var(--accent); }
+.lede { margin: 0 auto; max-width: 38rem; font-size: 1.35rem; font-style: italic; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 2rem 0 0; font-family: system-ui, sans-serif; }
+.button {
+  padding: .65rem 1.3rem; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none;
+}
+.button.quiet { background: none; color: var(--text); border-color: var(--line); }
+.button:hover { filter: brightness(1.1); }
+.cards { padding-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.2rem; scroll-margin-top: 4.25rem; }
+.card { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 10px; font-family: system-ui, sans-serif; }
+.card h2 { margin: .3rem 0 .2rem; font-size: 1.3rem; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card .question { margin: 0 0 1rem; color: var(--muted); font-size: .95rem; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: .92rem; line-height: 1.4; }
+.card li { padding: .55rem 0; border-top: 1px solid var(--line); }
+.card li span { display: block; font-size: .8rem; color: var(--muted); }
+.card li span a { color: inherit; }
+.plain footer { max-width: 46rem; }
+
+/* Narrower: drop the right column, then put the readings behind the Contents button. */
+@media screen and (max-width: 80rem) {
+  .layout { grid-template-columns: 16rem minmax(0, 46rem); }
+  .onpage { display: none; }
+}
+@media screen and (max-width: 56rem) {
+  .layout { display: block; padding: 0 1rem; }
+  .top { padding: 0 1rem; }
+  .course { display: none; }
+  .menu:not([hidden]) { display: inline-block; }
+  .contents {
+    position: static; max-height: none; padding: 1rem 0; border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .js .contents { display: none; }
+  .js .contents.open { display: block; }
+}
+@media screen and (min-width: 56.01rem) { .menu { display: none; } }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; border: 0; }
+.pager a {
+  flex: 0 1 48%; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 6px;
+  text-decoration: none; font-weight: 600;
+}
+.pager a:hover { border-color: var(--accent); }
+.pager a[rel="next"] { text-align: right; margin-left: auto; }
+.pager a span { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
+.footnotes-sep { margin-top: 3rem; border: 0; border-top: 1px solid var(--line); }
+.footnotes { font-size: .9rem; }
+blockquote { margin: 1.2em 0; padding-left: 1rem; border-left: 3px solid var(--line); }
+code, pre, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+code { font-size: .88em; overflow-wrap: break-word; }
+math[display="block"] { margin: 1.2em 0; overflow-x: auto; }
+figure { margin: 1.5em 0; text-align: center; }
+figure img { max-width: 100%; background: #fff; padding: .5rem; }
+figcaption { font-size: .88rem; color: var(--muted); }
+
+/* Examples */
+.example { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.example pre { margin: 0; padding: .8rem 1rem; overflow-x: auto; background: var(--code-bg); line-height: 1.5; }
+.example pre code { font-size: .875rem; overflow-wrap: normal; }
+.tabs { display: none; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.js .tabs { display: flex; }
+.tabs button {
+  flex: none; padding: .4rem .8rem; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.label, .only, .source, .copy { margin: 0; padding: .3rem 1rem; font-size: .78rem; color: var(--muted); }
+.label, .only { font-weight: 600; border-bottom: 1px solid var(--line); }
+.copy button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+html:not(.js) .copy { display: none; }
+.note { padding: .6rem 1rem; background: var(--note-bg); border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.5; }
+.note p { margin: .2rem 0; }
+
+/* On screen, show one language. Without JavaScript, every version appears in order. */
+@media screen {
+  .js .label { display: none; }
+  .js .panel { display: none; }
+  .js[data-lang="scheme"] .panel[data-lang="scheme"],
+  .js[data-lang="elixir"] .panel[data-lang="elixir"],
+  .js[data-lang="python"] .panel[data-lang="python"],
+  .js[data-lang="csharp"] .panel[data-lang="csharp"],
+  .js[data-lang="c"] .panel[data-lang="c"] { display: block; }
+}
+
+/* Fit all five tabs on a phone. */
+@media screen and (max-width: 30rem) {
+  .tabs button { flex: 1 0 auto; padding: .4rem .45rem; }
+}
+
+/* On paper, show Scheme, Elixir and the selected language. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --text: #000; --muted: #444; --line: #aaa; --code-bg: #fff; --accent: #000;
+    --note-bg: #fff; --kw: #000; --str: #000; --num: #000; --fn: #000;
+  }
+  body { font-size: 10.5pt; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .middle { padding: 0; }
+  .top, nav, .js .tabs, .copy { display: none; }
+  .panel { display: none; break-inside: avoid; }
+  .panel[data-lang="scheme"], .panel[data-lang="elixir"],
+  [data-lang="python"] .panel[data-lang="python"],
+  [data-lang="csharp"] .panel[data-lang="csharp"],
+  [data-lang="c"] .panel[data-lang="c"] { display: block; }
+  .panel + .panel { border-top: 1px solid var(--line); }
+  .example pre { white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  figure { break-inside: avoid; }
+}
+
+/* Syntax colors (Pygments class names) */
+.k, .kd, .kn, .kr, .kt, .kc, .ow { color: var(--kw); }
+.s, .s1, .s2, .se, .sc { color: var(--str); }
+.mi, .mf, .m { color: var(--num); }
+.nf, .nc { color: var(--fn); }
+.c, .c1, .cm, .ch { color: var(--muted); }
+
+footer { margin-top: 4rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+footer h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
+
+</style>
+<script>
+(function () {
+  var root = document.documentElement, theme = null;
+  root.classList.add('js');
+  try { theme = localStorage.getItem('cse382-theme'); } catch (e) {}
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  root.dataset.theme = theme;
+})();
+</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="../index.html">CSE 382<span class="course">: The Principles of Programming Languages</span></a>
+<div class="tools">
+<button type="button" class="menu" aria-expanded="false" aria-controls="contents" hidden>Contents</button>
+<button type="button" class="theme" hidden></button>
+<img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgdmlld0JveD0iMCAwIDIyNTQuMzA2NiAxNDU0LjYiCiAgIGhlaWdodD0iMTQ1NC42IgogICB3aWR0aD0iMjI1NC4zMDY2IgogICB4bWw6c3BhY2U9InByZXNlcnZlIgogICBpZD0ic3ZnMiIKICAgdmVyc2lvbj0iMS4xIj48bWV0YWRhdGEKICAgICBpZD0ibWV0YWRhdGE4Ij48cmRmOlJERj48Y2M6V29yawogICAgICAgICByZGY6YWJvdXQ9IiI+PGRjOmZvcm1hdD5pbWFnZS9zdmcreG1sPC9kYzpmb3JtYXQ+PGRjOnR5cGUKICAgICAgICAgICByZGY6cmVzb3VyY2U9Imh0dHA6Ly9wdXJsLm9yZy9kYy9kY21pdHlwZS9TdGlsbEltYWdlIiAvPjwvY2M6V29yaz48L3JkZjpSREY+PC9tZXRhZGF0YT48ZGVmcwogICAgIGlkPSJkZWZzNiI+PGNsaXBQYXRoCiAgICAgICBpZD0iY2xpcFBhdGgxOCIKICAgICAgIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aAogICAgICAgICBpZD0icGF0aDE2IgogICAgICAgICBkPSJNIDAsMTA5MC45NDcgSCAxNjkwLjcyOCBWIDAgSCAwIFoiIC8+PC9jbGlwUGF0aD48L2RlZnM+PGcKICAgICB0cmFuc2Zvcm09Im1hdHJpeCgxLjMzMzMzMzMsMCwwLC0xLjMzMzMzMzMsMCwxNDU0LjYpIgogICAgIGlkPSJnMTAiPjxnCiAgICAgICBpZD0iZzEyIj48ZwogICAgICAgICBjbGlwLXBhdGg9InVybCgjY2xpcFBhdGgxOCkiCiAgICAgICAgIGlkPSJnMTQiPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTM0LjExOTEsOTk5LjU0MDUpIgogICAgICAgICAgIGlkPSJnMjAiPjxwYXRoCiAgICAgICAgICAgICBpZD0icGF0aDIyIgogICAgICAgICAgICAgc3R5bGU9ImZpbGw6I2ZmZmZmZjtmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZSIKICAgICAgICAgICAgIGQ9Im0gMCwwIC0wLjA2NSwtMzU3LjczMyBjIDAsLTExLjU5MiAwLjY5MiwtMTUuNzE2IC03LjUyOSwtMjAuODMxIC04LjA1MSwtNC45ODcgLTE2LjI4NiwtNS44MSAtMjkuNTMsLTguMDcxIDAsMCAtMC4xNCwtMC4wMSAtMC4yNCwtMC4wMzEgLTEuMzIyLC0wLjMzNSAtMS4wODIsLTUuMzMzIDAuMjQsLTUuMzMzIGggMjg5LjM4MSBjIDEyMi4wNTksMCAxNzMuMzkyLDQ4LjQ0MiAxNzMuMzkyLDEyMy45ODcgMCw1NS44NjkgLTI2LjAxMSw5MC4wMTIgLTc3LjUxNSwxMDIuODQ4IC0wLjg2NywwLjIxOSAtMC45MTgsMS4zNzQgMCwxLjY1MSAzMi44MTcsMTAuMjMzIDYyLjk5LDMzLjk5IDYyLjk5LDkyLjEzOSAwLDc4Ljg2MyAtNTMuMjg1LDEwNS41NjkgLTE2OS41MDcsMTA1LjU2OSBsIC0yNzguNjQ0LDAuMDAzIGMgLTEuMzE5LDAgLTEuNTksLTQuOTg3IC0wLjI2MSwtNS4zMiAwLjEwMywtMC4wMiAwLjIzOSwtMC4wNDggMC4yMzksLTAuMDQ4IDEzLjI1NSwtMi4yNTQgMjEuNDkzLC0zLjA3NiAyOS41MzMsLTguMDY3IEMgMC42OTUsMTUuNjY1IDAsMTEuNTk5IDAsMCBtIDEzNS43ODIsLTMwMC4zMjIgdiA4NS45MzkgYyAwLDUuNzYyIC0wLjY5OSwxMC4wMyAtMC42OTksMTAuMDMgMCwwIDUuMDM2LC0wLjY5OSAxMC4wNTQsLTAuNjk5IGggNDcuMzY3IGMgMzcuNzcxLDAgODMuOTk2LDAgODMuOTk2LC01Mi4zMTYgMCwtMzguNjkzIC0zMy4wOTUsLTUyLjI3NiAtNzcuNjQyLC01Mi4yNzYgaCAtNTMuNzMxIGMgLTUuMDcsMCAtOS45MTMsLTAuNzUgLTkuOTEzLC0wLjc1IDAsMCAwLjU2OCw1LjE1NiAwLjU2OCwxMC4wNzIgbSAwLDE3MC40ODcgdiA3NC4yNzggYyAwLDUuNzQ1IC0wLjgyOSwxMC4xOTggLTAuODI5LDEwLjE5OCAwLDAgNS4xODYsLTAuODI5IDEwLjIyMiwtMC44MjkgaCA1NS45OTUgYyA0Mi42MjksMCA2Ny42MzcsLTYuNjE1IDY3LjYzNywtNDUuMzQ5IDAsLTI1LjE3OCAtMTUuNTI5LC00Ny42NDcgLTY1Ljg5OSwtNDcuNjQ3IGggLTU3LjczMyBjIC01LjAzOSwwIC0xMC4wNDQsLTAuNjQ0IC0xMC4wNDQsLTAuNjQ0IDAsMCAwLjY1MSw0Ljg1OCAwLjY1MSw5Ljk5MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTkyLjE3MzEsOTk5LjUzKSIKICAgICAgICAgICBpZD0iZzI0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgyNiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIDAsMTEuNjAzIC0wLjY1MSwxNS42NzYgNy41NSwyMC43NzMgOC4wNjMsNC45OTEgMTYuMjk5LDUuODE0IDI5LjU0OSw4LjA2OCAwLDAgMC4xMjMsMC4wMjcgMC4yNDcsMC4wNDggMS4zMywwLjMzMiAxLjA3NSw1LjMxNiAtMC4yNDcsNS4zMTYgbCAtMjEzLjQ2NSwwLjAxMSBjIC0xLjMyMiwwIC0xLjU4MiwtNC45ODkgLTAuMjQsLTUuMzE3IDAuMDk2LC0wLjAyNyAwLjIzMywtMC4wNTIgMC4yMzMsLTAuMDUyIDEzLjQ3LC0xLjY5MiAxOS43NjYsLTMuMDY5IDI3Ljc4OSwtOC4wNjQgOC4yMTQsLTUuMDkgNy41MTYsLTkuMjAxIDcuNTE2LC0yMC43OTMgdiAtMjE0Ljk4NiBjIDAsLTQ5LjAwOCAtMjguMDU2LC04Ni43IC04My44MTIsLTg2LjcgLTU1Ljc1NSwwIC04My44MzIsMzcuNjkyIC04My44MzIsODYuNyBsIDAuMDA3LDIxNC45NDUgYyAwLDExLjU5MiAtMC42NzgsMTUuNzI3IDcuNTI5LDIwLjgyMSA4LjA1MSw0Ljk4NCAxNC43NDQsNi4yMjggMjcuNzc1LDguMDcxIDAsMCAwLjE1OCwwLjAyNyAwLjI0NywwLjA0OCAxLjM0MywwLjMyOSAxLjA4Myw1LjMxNiAtMC4yNTMsNS4zMTYgbCAtMjAxLjQyOCwtMC4wMSBjIC0xLjUxNCwwIC0xLjE5OSwtNS4wMTUgMC4wMzUsLTUuMjg2IDAuMTQ0LC0wLjAzMSAwLjI2NywtMC4wNjIgMC4yNjcsLTAuMDYyIDcuMzc4LC0wLjQ1NSAxMi40MjEsLTAuODc3IDE2LjkzNiwtNC43MzQgNi43MjIsLTUuNzA0IDcuODE3LC0xMi41MTQgNy44MTcsLTI0LjExMyBsIC0wLjAxMywtMjExLjMyMSBjIDAsLTEwMS44OTUgNTUuNzQyLC0xODguMzg1IDIyNC45MTMsLTE4OC4zODUgMTY5LjE1OCwwIDIyNC44OCw4Ni40OSAyMjQuODgsMTg4LjM4NSB6IiAvPjwvZz48ZwogICAgICAgICAgIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0NS4zNjQ1LDYwNy41NDE2KSIKICAgICAgICAgICBpZD0iZzI4Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgzMCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJNIDAsMCBDIDEuMzQzLDAgMS42MTcsNC45OTggMC4zMTUsNS4zMjMgMC4xNzEsNS4zNTQgMC4wMjcsNS4zNTQgMC4wMjcsNS4zNTQgYyAtMTMuMjA5LDIuMjYxIC0yMS40NDQsMy4wODMgLTI5LjUxNSw4LjA3MSAtOC4yLDUuMTI0IC03LjUyMyw5LjIzOSAtNy41MjMsMjAuODMxIHYgMTM1Ljc1OCBsIDE0Ny42MDQsMjE5LjE3MiBjIDguMDg1LDEyLjAyMSAxMy4yMzcsMTguMjk3IDE5Ljg5NiwyMy44ODQgMS4xMjQsMC45NTkgMy44MzcsMi43NTEgNS40ODksMy44MDIgNi4wOSwzLjA1MyA4LjQzMywzLjc1OCAxNS45NywzLjk4NSAwLDAgMC4xMSwwLjA0IDAuMjI2LDAuMDQ0IDEuMzU2LDAuMTc0IDEuNzQ3LDUuMjg1IDAuMjEyLDUuMjg1IGwgLTE5OS4wNzEsMC4wMTggYyAtMS42MTYsMCAtMS4zMDEsLTUuMjA0IDAuMDk2LC01LjM0NCAwLjA4MywtMC4wMDMgMC4yMzMsLTAuMDUyIDAuMjMzLC0wLjA1MiA5LjY1NCwwIDIxLjU1NSwtMC4wODkgMTkuNjM2LC0xMy45NTIgLTEuMTIzLC0xMy40MzkgLTU4LjQ2OSwtOTYuNDIyIC03OC45MiwtMTI3LjkzNCAtMi45MjUsLTQuNTA1IC01LjIsLTkuMTcgLTYuMiwtMTQuODM2IC0wLjcyNiw1LjU3MyAtNC4yMiwxMS4yNjMgLTYuNjAxLDE0Ljc4MSAtMjguNDg3LDQyLjQwOSAtNzcuMjExLDExMS4xNzkgLTc4LjYxOSwxMjguMDE2IC0xLjE3MSwxNC4zODUgOS45NjksMTMuOTc0IDE5LjYyNiwxMy45NzQgMCwwIDAuMTMzLDAuMDQ0IDAuMjYsMC4wNTQgMS4zNzQsMC4xMyAxLjg4NSw1LjI5MyAwLjI1Myw1LjI5MyBsIC0yMDkuMDQ1LC0wLjAxMSBjIC0xLjI1NCwwIC0xLjEwNywtNC44MTIgMC4xMiwtNS4yODIgMC4wOTksLTAuMDQxIDAuMjU3LC0wLjA1MSAwLjI1NywtMC4wNTEgOC45MjYsLTAuOTExIDEzLjc5NSwtMC4yODEgMjQuMjQ2LC01LjM4NSAxLjIzLC0wLjU5MyA0LjE1MiwtMi41MzIgNS4yNzYsLTMuNDg4IDYuNjQ2LC01LjU5NyAxMC43MTEsLTEwLjc2IDE4LjgxNywtMjIuNzg0IGwgMTQ3LjM4OCwtMjE4LjI1MyAwLjAxLC0xMzYuNjg0IGMgMCwtMTEuNTkyIDAuNjg1LC0xNS43MTcgLTcuNTMzLC0yMC44MzEgLTguMDM3LC00Ljk5OCAtMTYuMjc1LC01LjgyIC0yOS41MDgsLTguMDgxIDAsMCAtMC4xNTgsMCAtMC4yNTcsLTAuMDMxIEMgLTIyOC40ODYsNC45OTggLTIyOC4yMzMsMCAtMjI2Ljg5LDAgWiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MTIuNzMzMSw0MDAuODc2NSkiCiAgICAgICAgICAgaWQ9ImczMiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzQiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMjQuODE1LDAgLTM1LjE1NCwtMy4zMzcgLTM4LjA0OCwtNy4wNjQgLTIuNDc4LC0zLjI3NSAtNi4xOTEsLTIxLjUwNiAtNi4xOTEsLTgxLjg1OSB2IC02MS42MTQgYyAwLC01Mi45NjcgMy43MTMsLTczLjU5NiA5LjA4NSwtNzkuNDA1IDcuNDY0LC03Ljg0NSAxNi45NTQsLTEwLjczNyAzOC40NzcsLTEwLjczNyA4MS4wMzcsMCAxMTguMjYzLDM4LjQ1IDExOC4yNjMsMTE2LjE5OCBDIDEyMS41ODYsLTYxLjIxNiA3OC45NzEsMCAwLDAgTSAxMTYuNjIyLC0yMTMuNDA0IEMgODguMTA0LC0yNDEuOTI1IDU2LjY3LC0yNTQuMzEzIDMuNzQ0LC0yNTQuMzEzIGMgLTE4LjIyMSwwIC00Ny41NzIsMC44MjkgLTYyLjg3NywwLjgyOSAtMTUuMzIzLDAgLTM0LjMyMiwtMC44MjkgLTUyLjUxNiwtMC44MjkgLTEuMjUsMCAtMS42NjEsNC45MTkgMC40MTEsNS4zNzIgMTYuMTA4LDEuNjQ0IDIzLjE2OCw0LjExIDI4LjEwOCw3LjAxNiA1LjQxNiwyLjg5MSA4LjY3NCw5LjkzNCA4LjY3NCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjI1OCw4OC45MDkgLTguNjc0LDkxLjQxNyAtNC45NCwyLjg5MSAtMTIsNS4zMyAtMjguMTA4LDcuMDI5IC0yLjA3MiwwLjM5OCAtMS42NjEsNS4zNjUgLTAuNDExLDUuMzY1IDE4LjE5NCwwIDM3LjE5MywtMC44MyA1Mi41MTYsLTAuODMgMTUuMzA1LDAgNTMuMzQ3LDAuODMgNzEuOTU1LDAuODMgODMuMTIsMCAxNDMuMDY4LC01NS44MTcgMTQzLjA2OCwtMTMwLjY3NSAwLC0zNS45ODMgLTE0LjQ1NiwtNzEuMTI5IC0zOS4yNjgsLTk2LjM2MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NTAuMTcyMiwzNjMuNjI1OSkiCiAgICAgICAgICAgaWQ9ImczNiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzgiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgLTM2LjM5NywtOTkuNjUyIGggNzMuMTk1IHogbSA1MS4yNjQsLTIxNy4wNjIgYyAtMS4yMTksMCAtMS42MzcsNC45MTkgMCw1LjM3MiAxMi43OTIsMS4yMzIgMjAuNjg0LDMuNzA2IDIwLjY4NCw5LjkwNiAwLDcuMDQ0IC01LjM3NSwyNS42MzEgLTI4Ljk2NCw4NS4yMTYgaCAtODUuNTU1IGMgLTE5LjQ2LC01My4zNzggLTI0LjAwMywtNzMuNjM3IC0yNC4wMDMsLTgyLjMyNCAwLC03LjQzNCA1Ljc4MiwtMTEuMTU1IDIzLjU4OSwtMTIuNzk4IDEuNjM0LC0wLjQ1MyAxLjIxNiwtNS4zNzIgMCwtNS4zNzIgaCAtODQuNzk1IGMgLTEuMjUsMCAtMi4wNjYsNC45MTkgMCw1LjM3MiAxMi40MjEsMS4yMzIgMTkuODQxLDMuNzA2IDI2LjAyOCw3LjgyMyA0LjE2MiwzLjMzIDExLjU4Miw5LjEyNyA0MS4zNTUsOTAuNTgxIGwgMjEuOTMsNjAuMzYgYyAxMi44MjMsMzQuNzM2IDI2LjQ4Myw3MC43MzMgMzYuODE5LDEwMi45ODEgMC44MTksMi44NzEgMTMuMjIzLDIuODcxIDE0LjA0MiwwIDEyLjQxNCwtMzUuOTg5IDIzLjE3NCwtNjUuMzM0IDM3LjY1MSwtMTAyLjk4MSBsIDIzLjU1MSwtNjAuMzYgYyAzMi4yNDIsLTgxLjQ1NCAzNy42NDEsLTg3LjY2MiA0My40MSwtOTEuMzg5IDcuMDQzLC00LjU3IDEzLjI2NCwtNS43ODMgMjQuODQyLC03LjAxNSAxLjYwMywtMC40NTMgMS4yNDEsLTUuMzcyIDAsLTUuMzcyIHoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEzOS4zMTA4LDE0Ni41NjM2KSIKICAgICAgICAgICBpZD0iZzQwIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0MiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjY4NiwwIC0xLjY4Niw0LjkxOSAwLjQxMSw1LjM3MiAxNi4xLDEuNjQ0IDIzLjE1Nyw0LjExIDI4LjEwNCw3LjAxNiA0Ljk2LDIuODkxIDguNjUzLDkuOTM0IDguNjUzLDkxLjM4OCB2IDI1LjY0NSBoIC0xNTYuMzA1IHYgLTI1LjY0NSBjIDAsLTgxLjQ1NCAzLjc2MSwtODguNDk3IDguNzA4LC05MS4zODggNC45NiwtMi45MDYgMTEuOTYyLC01LjM3MiAyOC4xMTcsLTcuMDE2IEMgLTgwLjIyOSw0LjkxOSAtODAuMjI5LDAgLTgxLjQ3NSwwIGggLTEwNS4wNTEgYyAtMS4yNTQsMCAtMS42NTEsNC45MTkgMC40MzIsNS4zNzIgMTYuMSwxLjY0NCAyMy4xNyw0LjExIDI4LjEwMyw3LjAxNiA1LjM1OCwyLjg5MSA4LjY4OCw5LjkzNCA4LjY4OCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjMzLDg4LjkwOSAtOC42ODgsOTEuNDE3IC00LjkzMywyLjg5MSAtMTIuMDAzLDUuMzMgLTI4LjEwMyw3LjAyOSAtMi4wODMsMC4zOTcgLTEuNjg2LDUuMzY1IC0wLjQzMiw1LjM2NSBoIDEwNS4wNTEgYyAxLjI0NiwwIDEuMjQ2LC00Ljk2OCAtMC44MzcsLTUuMzY1IC0xNi4xNTUsLTEuNjk5IC0yMy4xNTcsLTQuMTM4IC0yOC4xMTcsLTcuMDI5IC00Ljk0NywtMi41MDggLTguNzA4LC05Ljk0OSAtOC43MDgsLTkxLjQxNyB2IC0xOS40MSBIIDM3LjE2OCB2IDE5LjQxIGMgMCw4MS40NjggLTMuNjkzLDg4LjkwOSAtOC42NTMsOTEuNDE3IC00Ljk0NywyLjg5MSAtMTIuMDA0LDUuMzMgLTI4LjEwNCw3LjAyOSAtMi4wOTcsMC4zOTcgLTIuMDk3LDUuMzY1IC0wLjQxMSw1LjM2NSBoIDEwNC42MTkgYyAxLjY0NCwwIDEuNjQ0LC00Ljk2OCAtMC40MDUsLTUuMzY1IC0xNi4xNzUsLTEuNjk5IC0yMy4xOTgsLTQuMTM4IC0yOC4xNzksLTcuMDI5IC00LjkzMywtMi41MDggLTguNjg3LC05Ljk0OSAtOC42ODcsLTkxLjQxNyB2IC02MC4zNiBjIDAsLTgxLjQ1NCAzLjc1NCwtODguNDk3IDguNjg3LC05MS4zODggQyA4MS4wMTYsOS40ODIgODguMDM5LDcuMDE2IDEwNC4yMTQsNS4zNzIgMTA2LjI2Myw0LjkxOSAxMDYuMjYzLDAgMTA0LjYxOSwwIFoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQ2My40NzEzLDQwMS42OTgxKSIKICAgICAgICAgICBpZD0iZzQ0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0NiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC03My45OTMsMCAtOTguMzk4LC01OS4xNDcgLTk4LjM5OCwtMTEyLjQ5MSAwLC02Ny40MTYgNDIuNTc0LC0xMjkuODMxIDEwOC43MTYsLTEyOS44MzEgNzMuNjUyLDAgOTguMDI4LDU5LjE0IDk4LjAyOCwxMTIuNDk4IEMgMTA4LjM0NiwtNjIuNDcgNjYuMTc2LDAgMCwwIG0gMi4wODMsLTI1Ny42NDkgYyAtNzguNTU3LDAgLTEzNC44MTksNTguMzE4IC0xMzQuODE5LDEzMy4xNzYgMCw3MS4xMjIgNTYuMjYyLDEzOS43NjUgMTQwLjY0MywxMzkuNzY1IDc4LjkzMywwIDEzNC43NzgsLTU4LjI5NyAxMzQuNzc4LC0xMzMuMTU0IDAsLTcxLjEzIC01NS44NDUsLTEzOS43ODcgLTE0MC42MDIsLTEzOS43ODciIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYuMjY1OSw1MTQuNjU1MSkiCiAgICAgICAgICAgaWQ9Imc0OCI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoNTAiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMS45MDgsMCAtMy40NjYsLTEuNTUyIC0zLjQ2NiwtMy40NDYgMCwtMS45MjkgMS41NTgsLTMuNDkgMy40NjYsLTMuNDkgaCAxNDg2LjkxMSBjIDEuOTI1LDAgMy40OCwxLjU2MSAzLjQ4LDMuNDkgMCwxLjg5NCAtMS41NTUsMy40NDYgLTMuNDgsMy40NDYgeiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NS45NTA5LDE0Ni42MTgzKSIKICAgICAgICAgICBpZD0iZzUyIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg1NCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjIzNywwIC0xLjIzNyw0Ljk0IDAuNDM1LDUuMzc4IDE2LjEwNCwxLjY1OSAyNi44NzcsNC4xMDQgMzEuODQxLDcuMDMgNC45NjQsMi44ODQgOC42NzcsOS45MDcgOC42NzcsOTEuMzU1IHYgNjAuMzYgYyAwLDgxLjQyNyAtMy43MTMsODguODc0IC04LjY3Nyw5MS4zNzUgLTQuOTY0LDIuODkxIC0xNS43MzcsNS4zNDQgLTMxLjg0MSw3LjAzIC0xLjY3MiwwLjQxMSAtMS42NzIsNS4zNzEgLTAuNDM1LDUuMzcxIGggMTExLjYzMSBjIDEuMjQsMCAxLjY1MiwtNC45NiAtMC40MTEsLTUuMzcxIC0xNi4xMDcsLTEuNjg2IC0yNi40NiwtNC4xMzkgLTMxLjQwMywtNy4wMyAtNS4zNzgsLTIuNTAxIC05LjExOSwtOS45NDggLTkuMTE5LC05MS4zNzUgdiAtNjAuMzYgYyAwLC04MS40NDggMy43NDEsLTg4LjQ3MSA5LjExOSwtOTEuMzU1IEMgODQuNzYsOS40ODIgOTUuMTEzLDcuMDM3IDExMS4yMiw1LjM3OCAxMTMuMjgzLDQuOTQgMTEyLjg3MSwwIDExMS42MzEsMCBaIiAvPjwvZz48L2c+PC9nPjwvZz48L3N2Zz4=" alt="BYU-Idaho">
+</div>
+</header>
+<div class="layout">
+<nav class="contents" id="contents" aria-label="Readings"><ol><li><details class="unit"><summary>Unit 1: Elements of Programs</summary><ol><li><a href="../unit-1/sicp-1.html">1 Building Abstractions with Procedures</a></li><li><a href="../unit-1/sicp-1.1.html">1.1 The Elements of Programming</a><ol><li><a href="../unit-1/sicp-1.1.2.html">1.1.2 Naming and the Environment</a></li><li><a href="../unit-1/sicp-1.1.3.html">1.1.3 Evaluating Combinations</a></li><li><a href="../unit-1/sicp-1.1.4.html">1.1.4 Compound Procedures</a></li><li><a href="../unit-1/sicp-1.1.5.html">1.1.5 The Substitution Model for Procedure Application</a></li><li><a href="../unit-1/sicp-1.1.6.html">1.1.6 Conditional Expressions and Predicates</a></li><li><a href="../unit-1/sicp-1.1.7.html">1.1.7 Example: Square Roots by Newton’s Method</a></li><li><a href="../unit-1/sicp-1.1.8.html">1.1.8 Procedures as Black-Box Abstractions</a></li><li><a href="../unit-1/sicp-1.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-1/sicp-1.2.html">1.2 Procedures and the Processes They Generate</a><ol><li><a href="../unit-1/sicp-1.2.2.html">1.2.2 Tree Recursion</a></li><li><a href="../unit-1/sicp-1.2.3.html">1.2.3 Orders of Growth</a></li><li><a href="../unit-1/sicp-1.2.4.html">1.2.4 Exponentiation</a></li><li><a href="../unit-1/sicp-1.2.5.html">1.2.5 Greatest Common Divisors</a></li><li><a href="../unit-1/sicp-1.2.6.html">1.2.6 Example: Testing for Primality</a></li><li><a href="../unit-1/sicp-1.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 2: Parts and Wholes</summary><ol><li><a href="../unit-2/sicp-1.3.html">1.3 Formulating Abstractions with Higher-Order Procedures</a><ol><li><a href="../unit-2/sicp-1.3.2.html">1.3.2 Constructing Procedures Using Lambda</a></li><li><a href="../unit-2/sicp-1.3.3.html">1.3.3 Procedures as General Methods</a></li><li><a href="../unit-2/sicp-1.3.4.html">1.3.4 Procedures as Returned Values</a></li><li><a href="../unit-2/sicp-1.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.html">2 Building Abstractions with Data</a></li><li><a href="../unit-2/sicp-2.1.html">2.1 Introduction to Data Abstraction</a><ol><li><a href="../unit-2/sicp-2.1.2.html">2.1.2 Abstraction Barriers</a></li><li><a href="../unit-2/sicp-2.1.3.html">2.1.3 What Is Meant by Data?</a></li><li><a href="../unit-2/sicp-2.1.4.html">2.1.4 Extended Exercise: Interval Arithmetic</a></li><li><a href="../unit-2/sicp-2.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.2.html">2.2 Hierarchical Data and the Closure Property</a><ol><li><a href="../unit-2/sicp-2.2.2.html">2.2.2 Hierarchical Structures</a></li><li><a href="../unit-2/sicp-2.2.3.html">2.2.3 Sequences as Conventional Interfaces</a></li><li><a href="../unit-2/sicp-2.2.3-nested-mappings.html">2.2.3, continued: Nested Mappings</a></li><li><a href="../unit-2/sicp-2.2.4.html">2.2.4 Example: A Picture Language</a></li><li><a href="../unit-2/sicp-2.2.4-painters.html">2.2.4, continued: Painters</a></li><li><a href="../unit-2/sicp-2.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 3: State and Change</summary><ol><li><a href="../unit-3/sicp-3.html">3 Modularity, Objects, and State</a></li><li><a href="../unit-3/sicp-3.1.html">3.1 Assignment and Local State</a><ol><li><a href="../unit-3/sicp-3.1.2.html">3.1.2 The Benefits of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1.3.html">3.1.3 The Costs of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.2.html">3.2 The Environment Model of Evaluation</a><ol><li><a href="../unit-3/sicp-3.2.2.html">3.2.2 Applying Simple Procedures</a></li><li><a href="../unit-3/sicp-3.2.3.html">3.2.3 Frames as the Repository of Local State</a></li><li><a href="../unit-3/sicp-3.2.4.html">3.2.4 Internal Definitions</a></li><li><a href="../unit-3/sicp-3.2-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.3.html">3.3 Modeling with Mutable Data</a><ol><li><a href="../unit-3/sicp-3.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.4.html">3.4 Concurrency: Time Is of the Essence</a><ol><li><a href="../unit-3/sicp-3.4.2.html">3.4.2 Mechanisms for Controlling Concurrency</a></li><li><a href="../unit-3/sicp-3.4.2-implementing-serializers.html">3.4.2, continued: Implementing serializers</a></li><li><a href="../unit-3/sicp-3.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 4: Dispatch and Design</summary><ol><li><a href="../unit-4/cse382-properties.html">Specifying a Program with Properties</a><ol></ol></li><li><a href="../unit-4/sicp-2.4.html">2.4 Multiple Representations for Abstract Data</a><ol><li><a href="../unit-4/sicp-2.4.1.html">2.4.1 Representations for Complex Numbers</a></li><li><a href="../unit-4/sicp-2.4.2.html">2.4.2 Tagged data</a></li><li><a href="../unit-4/sicp-2.4.3.html">2.4.3 Data-Directed Programming and Additivity</a></li><li><a href="../unit-4/sicp-2.4.3-message-passing.html">2.4.3, continued: Message passing</a></li><li><a href="../unit-4/sicp-2.4-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-4/sicp-2.5.html">2.5 Systems with Generic Operations</a><ol><li><a href="../unit-4/sicp-2.5.2.html">2.5.2 Combining Data of Different Types</a></li><li><a href="../unit-4/sicp-2.5.2-hierarchies-of-types.html">2.5.2, continued: Hierarchies of types</a></li><li><a href="../unit-4/sicp-2.5-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit" open><summary>Unit 5: Languages as Programs</summary><ol><li><a href="../unit-5/sicp-4.html">4 Metalinguistic Abstraction</a></li><li><a href="../unit-5/sicp-4.1.html">4.1 The Metacircular Evaluator</a><ol><li><a href="../unit-5/sicp-4.1.2.html">4.1.2 Representing Expressions</a></li><li><a href="../unit-5/sicp-4.1.3.html">4.1.3 Evaluator Data Structures</a></li><li><a href="../unit-5/sicp-4.1.4.html">4.1.4 Running the Evaluator as a Program</a></li><li><a href="../unit-5/sicp-4.1.5.html">4.1.5 Data as Programs</a></li><li><a href="../unit-5/sicp-4.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-5/cse382-computability.html">What Can Be Computed, and What Cannot</a><ol></ol></li><li><a href="../unit-5/sicp-4.2.html">4.2 Variations on a Scheme — Lazy Evaluation</a><ol><li><a href="../unit-5/sicp-4.2.2.html">4.2.2 An Interpreter with Lazy Evaluation</a></li><li><a href="../unit-5/sicp-4.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 6: Beyond the Paradigm</summary><ol><li><a href="../unit-6/cse382-extending-a-language.html">Extending a Language</a><ol></ol></li><li><a href="../unit-6/sicp-2.3.html">2.3 Symbolic Data</a><ol><li><a href="../unit-6/sicp-2.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.3.html">4.3 Variations on a Scheme — Nondeterministic Computing</a><ol><li><a href="../unit-6/sicp-4.3.1.html">4.3.1 Amb and Search</a></li><li><a href="../unit-6/sicp-4.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.4.html">4.4 Logic Programming</a><ol><li><a href="../unit-6/sicp-4.4.1.html">4.4.1 Deductive Information Retrieval</a></li><li><a href="../unit-6/sicp-4.4.1-rules.html">4.4.1, continued: Rules</a></li><li><a href="../unit-6/sicp-4.4.2.html">4.4.2 How the Query System Works</a></li><li><a href="../unit-6/sicp-4.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li></ol></nav>
+<div class="middle">
+<main>
+<h1 id="what-can-be-computed-and-what-cannot">What Can Be Computed, and What Cannot</h1>
+<p>Section 4.1 built an evaluator: a program that takes any program of a language as data and runs it. Section 4.1.5 called it a universal machine. This reading asks two questions that the evaluator makes it possible to ask. How much does a language need before it can compute everything that any language can? And is there anything that no program, in any language, can compute?</p>
+<p>Both questions were answered in 1936, before there was a computer to run a program on. The answers are not about Scheme or about any machine. They are about computation.</p>
+<h2 id="numbers-from-nothing-but-procedures">Numbers from nothing but procedures</h2>
+<p>Start by taking things away. Suppose a language had procedures and nothing else: no numbers, no <code>if</code>, no <code>define</code> that can refer to itself. What could it still do?</p>
+<p>Section 2.1.3 made a pair out of a procedure. Exercise 2.6 does the same for numbers. The idea is that the number <em>n</em> is a procedure that takes a procedure <code>f</code> and gives back the procedure that applies <code>f</code> <em>n</em> times. Zero applies <code>f</code> no times, so it gives back its argument unchanged.</p>
+<div class="example tabbed" id="example-church"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="church-scheme-tab" data-lang="scheme" aria-controls="church-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="church-elixir-tab" data-lang="elixir" aria-controls="church-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="church-python-tab" data-lang="python" aria-controls="church-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="church-csharp-tab" data-lang="csharp" aria-controls="church-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="church-scheme" data-lang="scheme" aria-labelledby="church-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">zero</span><span class="w"> </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span><span class="w"> </span><span class="nv">x</span><span class="p">)))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">add-1</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="p">((</span><span class="nf">n</span><span class="w"> </span><span class="nv">f</span><span class="p">)</span><span class="w"> </span><span class="nv">x</span><span class="p">)))))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">add</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span><span class="w"> </span><span class="p">((</span><span class="nf">m</span><span class="w"> </span><span class="nv">f</span><span class="p">)</span><span class="w"> </span><span class="p">((</span><span class="nf">n</span><span class="w"> </span><span class="nv">f</span><span class="p">)</span><span class="w"> </span><span class="nv">x</span><span class="p">)))))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">multiply</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">m</span><span class="w"> </span><span class="p">(</span><span class="nf">n</span><span class="w"> </span><span class="nv">f</span><span class="p">))))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">two</span><span class="w"> </span><span class="p">(</span><span class="nf">add-1</span><span class="w"> </span><span class="p">(</span><span class="nf">add-1</span><span class="w"> </span><span class="nv">zero</span><span class="p">)))</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">three</span><span class="w"> </span><span class="p">(</span><span class="nf">add-1</span><span class="w"> </span><span class="nv">two</span><span class="p">))</span>
+
+<span class="c1">;; To read a number: apply "add one" that many times to 0.</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">to-integer</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">  </span><span class="p">((</span><span class="nf">n</span><span class="w"> </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">k</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">k</span><span class="w"> </span><span class="mi">1</span><span class="p">)))</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span>
+
+<span class="p">(</span><span class="nf">to-integer</span><span class="w"> </span><span class="nv">three</span><span class="p">)</span>
+<span class="c1">;=&gt; 3</span>
+
+<span class="p">(</span><span class="nf">to-integer</span><span class="w"> </span><span class="p">(</span><span class="nf">add</span><span class="w"> </span><span class="nv">two</span><span class="w"> </span><span class="nv">three</span><span class="p">))</span>
+<span class="c1">;=&gt; 5</span>
+
+<span class="p">(</span><span class="nf">to-integer</span><span class="w"> </span><span class="p">(</span><span class="nf">multiply</span><span class="w"> </span><span class="nv">two</span><span class="w"> </span><span class="nv">three</span><span class="p">))</span>
+<span class="c1">;=&gt; 6</span></code></pre><p class="source">Results are from MIT/GNU Scheme and Chibi Scheme.</p><div class="note"><strong>CSE 382 note</strong><p><code>add-1</code> and <code>zero</code> are the names Exercise 2.6 uses.</p>
+</div></div><div class="panel" role="tabpanel" id="church-elixir" data-lang="elixir" aria-labelledby="church-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">zero</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">_f</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="k">end</span><span class="w"> </span><span class="k">end</span>
+<span class="n">add_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">f</span><span class="o">.</span><span class="p">(</span><span class="n">n</span><span class="o">.</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="w"> </span><span class="k">end</span><span class="w"> </span><span class="k">end</span><span class="w"> </span><span class="k">end</span>
+<span class="n">add</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">m</span><span class="o">.</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="n">n</span><span class="o">.</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="w"> </span><span class="k">end</span><span class="w"> </span><span class="k">end</span><span class="w"> </span><span class="k">end</span>
+<span class="n">multiply</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">m</span><span class="o">.</span><span class="p">(</span><span class="n">n</span><span class="o">.</span><span class="p">(</span><span class="n">f</span><span class="p">))</span><span class="w"> </span><span class="k">end</span><span class="w"> </span><span class="k">end</span>
+
+<span class="n">two</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">add_1</span><span class="o">.</span><span class="p">(</span><span class="n">add_1</span><span class="o">.</span><span class="p">(</span><span class="n">zero</span><span class="p">))</span>
+<span class="n">three</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">add_1</span><span class="o">.</span><span class="p">(</span><span class="n">two</span><span class="p">)</span>
+
+<span class="c1"># To read a number: apply "add one" that many times to 0.</span>
+<span class="n">to_integer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">n</span><span class="o">.</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">end</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">end</span>
+
+<span class="n">to_integer</span><span class="o">.</span><span class="p">(</span><span class="n">three</span><span class="p">)</span>
+<span class="c1">#=&gt; 3</span>
+<span class="n">to_integer</span><span class="o">.</span><span class="p">(</span><span class="n">add</span><span class="o">.</span><span class="p">(</span><span class="n">two</span><span class="p">,</span><span class="w"> </span><span class="n">three</span><span class="p">))</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">to_integer</span><span class="o">.</span><span class="p">(</span><span class="n">multiply</span><span class="o">.</span><span class="p">(</span><span class="n">two</span><span class="p">,</span><span class="w"> </span><span class="n">three</span><span class="p">))</span>
+<span class="c1">#=&gt; 6</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>zero = fn _f -&gt; fn x -&gt; x end end
+add_1 = fn n -&gt; fn f -&gt; fn x -&gt; f.(n.(f).(x)) end end end
+add = fn m, n -&gt; fn f -&gt; fn x -&gt; m.(f).(n.(f).(x)) end end end
+multiply = fn m, n -&gt; fn f -&gt; m.(n.(f)) end end
+
+two = add_1.(add_1.(zero))
+three = add_1.(two)
+
+# To read a number: apply &quot;add one&quot; that many times to 0.
+to_integer = fn n -&gt; n.(fn k -&gt; k + 1 end).(0) end
+
+IO.inspect(to_integer.(three))  # 3
+IO.inspect(to_integer.(add.(two, three)))  # 5
+IO.inspect(to_integer.(multiply.(two, three)))  # 6
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A function held in a variable is called with a dot: <code>n.(f)</code>. <code>n.(f).(x)</code> calls <code>n</code> with <code>f</code>, and calls the result with <code>x</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="church-python" data-lang="python" aria-labelledby="church-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">zero</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span>
+<span class="n">add_1</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">n</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">f</span><span class="p">(</span><span class="n">n</span><span class="p">(</span><span class="n">f</span><span class="p">)(</span><span class="n">x</span><span class="p">))</span>
+<span class="n">add</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">m</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">m</span><span class="p">(</span><span class="n">f</span><span class="p">)(</span><span class="n">n</span><span class="p">(</span><span class="n">f</span><span class="p">)(</span><span class="n">x</span><span class="p">))</span>
+<span class="n">multiply</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">m</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="n">m</span><span class="p">(</span><span class="n">n</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
+
+<span class="n">two</span> <span class="o">=</span> <span class="n">add_1</span><span class="p">(</span><span class="n">add_1</span><span class="p">(</span><span class="n">zero</span><span class="p">))</span>
+<span class="n">three</span> <span class="o">=</span> <span class="n">add_1</span><span class="p">(</span><span class="n">two</span><span class="p">)</span>
+
+<span class="c1"># To read a number: apply "add one" that many times to 0.</span>
+<span class="n">to_integer</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">n</span><span class="p">:</span> <span class="n">n</span><span class="p">(</span><span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)(</span><span class="mi">0</span><span class="p">)</span>
+
+<span class="n">to_integer</span><span class="p">(</span><span class="n">three</span><span class="p">)</span>
+<span class="c1">#=&gt; 3</span>
+<span class="n">to_integer</span><span class="p">(</span><span class="n">add</span><span class="p">(</span><span class="n">two</span><span class="p">,</span> <span class="n">three</span><span class="p">))</span>
+<span class="c1">#=&gt; 5</span>
+<span class="n">to_integer</span><span class="p">(</span><span class="n">multiply</span><span class="p">(</span><span class="n">two</span><span class="p">,</span> <span class="n">three</span><span class="p">))</span>
+<span class="c1">#=&gt; 6</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>zero = lambda f: lambda x: x
+add_1 = lambda n: lambda f: lambda x: f(n(f)(x))
+add = lambda m, n: lambda f: lambda x: m(f)(n(f)(x))
+multiply = lambda m, n: lambda f: m(n(f))
+
+two = add_1(add_1(zero))
+three = add_1(two)
+
+# To read a number: apply &quot;add one&quot; that many times to 0.
+to_integer = lambda n: n(lambda k: k + 1)(0)
+
+print(to_integer(three))  # 3
+print(to_integer(add(two, three)))  # 5
+print(to_integer(multiply(two, three)))  # 6
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Each <code>lambda</code> takes one thing and returns the next <code>lambda</code>, as in the Scheme.</p>
+</div></div><div class="panel" role="tabpanel" id="church-csharp" data-lang="csharp" aria-labelledby="church-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">Church</span><span class="w"> </span><span class="n">Zero</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="n">Church</span><span class="w"> </span><span class="nf">Add1</span><span class="p">(</span><span class="n">Church</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">n</span><span class="p">(</span><span class="n">f</span><span class="p">)(</span><span class="n">x</span><span class="p">));</span>
+<span class="n">Church</span><span class="w"> </span><span class="nf">Add</span><span class="p">(</span><span class="n">Church</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">Church</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">m</span><span class="p">(</span><span class="n">f</span><span class="p">)(</span><span class="n">n</span><span class="p">(</span><span class="n">f</span><span class="p">)(</span><span class="n">x</span><span class="p">));</span>
+<span class="n">Church</span><span class="w"> </span><span class="nf">Multiply</span><span class="p">(</span><span class="n">Church</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">Church</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">m</span><span class="p">(</span><span class="n">n</span><span class="p">(</span><span class="n">f</span><span class="p">));</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">two</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Add1</span><span class="p">(</span><span class="n">Add1</span><span class="p">(</span><span class="n">Zero</span><span class="p">));</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">three</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Add1</span><span class="p">(</span><span class="n">two</span><span class="p">);</span>
+
+<span class="c1">// To read a number: apply "add one" that many times to 0.</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">ToInteger</span><span class="p">(</span><span class="n">Church</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">n</span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)(</span><span class="mi">0</span><span class="p">);</span>
+
+<span class="n">ToInteger</span><span class="p">(</span><span class="n">three</span><span class="p">)</span>
+<span class="c1">//=&gt; 3</span>
+<span class="n">ToInteger</span><span class="p">(</span><span class="n">Add</span><span class="p">(</span><span class="n">two</span><span class="p">,</span><span class="w"> </span><span class="n">three</span><span class="p">))</span>
+<span class="c1">//=&gt; 5</span>
+<span class="n">ToInteger</span><span class="p">(</span><span class="n">Multiply</span><span class="p">(</span><span class="n">two</span><span class="p">,</span><span class="w"> </span><span class="n">three</span><span class="p">))</span>
+<span class="c1">//=&gt; 6</span>
+
+<span class="c1">// A numeral takes a function on numbers and gives a function on numbers.</span>
+<span class="k">delegate</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Church</span><span class="p">(</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>Church Zero = f =&gt; x =&gt; x;
+Church Add1(Church n) =&gt; f =&gt; x =&gt; f(n(f)(x));
+Church Add(Church m, Church n) =&gt; f =&gt; x =&gt; m(f)(n(f)(x));
+Church Multiply(Church m, Church n) =&gt; f =&gt; m(n(f));
+
+var two = Add1(Add1(Zero));
+var three = Add1(two);
+
+// To read a number: apply &quot;add one&quot; that many times to 0.
+int ToInteger(Church n) =&gt; n(k =&gt; k + 1)(0);
+
+Console.WriteLine(ToInteger(three));  // 3
+Console.WriteLine(ToInteger(Add(two, three)));  // 5
+Console.WriteLine(ToInteger(Multiply(two, three)));  // 6
+
+// A numeral takes a function on numbers and gives a function on numbers.
+delegate Func&lt;int, int&gt; Church(Func&lt;int, int&gt; f);
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>C# wants to know the type of everything, so the numeral needs a type before it can be written. <code>Church</code> says that a numeral takes a function from <code>int</code> to <code>int</code> and gives one back. That is enough for adding and multiplying. It is not enough for Exercise 1's <code>power</code>, which applies one numeral to another: a numeral is not a function from <code>int</code> to <code>int</code>, and the compiler refuses. Declaring everything <code>dynamic</code> switches the checking off, and then <code>power</code> works. The types cost something here, and what they buy is discussed at the end of the reading.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>A number is a procedure that applies another procedure so many times. Nothing in <code>zero</code>, <code>add_1</code>, <code>add</code> or <code>multiply</code> is a number of the host language; the host's numbers appear only in the procedure that reads the answer.</p>
+</div></div>
+<p><code>add</code> applies <code>f</code> <em>n</em> times and then <em>m</em> more times. <code>multiply</code> applies &quot;apply <code>f</code> <em>n</em> times&quot; <em>m</em> times. Nothing in these four definitions is a number. The <code>+</code> and the <code>0</code> appear only in <code>to-integer</code>, which is there so that we can read the answer; the arithmetic was finished before it was called. These are called <em>Church numerals</em>, after Alonzo Church.</p>
+<p>Truth values go the same way. Let &quot;true&quot; be the procedure that takes two things and returns the first, and &quot;false&quot; the one that returns the second. Then a choice is made by handing both possibilities to the truth value:</p>
+<div class="example plain"><pre tabindex="0"><code>(define yes (lambda (a b) a))
+(define no (lambda (a b) b))
+
+(yes 1 2)
+;=&gt; 1
+
+(no 1 2)
+;=&gt; 2</code></pre></div>
+<p>(In an applicative-order language both possibilities are evaluated first, so a real <code>if</code> built this way has to wrap each one in a <code>lambda</code>. Section 4.2.1 explains why.)</p>
+<p>That leaves repetition. A procedure cannot call itself by name if nothing can be named. It can still be handed to itself:</p>
+<div class="example tabbed" id="example-self-application"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="self-application-scheme-tab" data-lang="scheme" aria-controls="self-application-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="self-application-elixir-tab" data-lang="elixir" aria-controls="self-application-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="self-application-python-tab" data-lang="python" aria-controls="self-application-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="self-application-csharp-tab" data-lang="csharp" aria-controls="self-application-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="self-application-scheme" data-lang="scheme" aria-labelledby="self-application-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">((</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="nv">f</span><span class="w"> </span><span class="mi">5</span><span class="p">))</span>
+<span class="w"> </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">self</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">   </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">=</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">       </span><span class="mi">1</span>
+<span class="w">       </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="p">(</span><span class="nf">self</span><span class="w"> </span><span class="nv">self</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="mi">1</span><span class="p">))))))</span>
+<span class="c1">;=&gt; 120</span></code></pre><p class="source">Results are from MIT/GNU Scheme and Chibi Scheme.</p></div><div class="panel" role="tabpanel" id="self-application-elixir" data-lang="elixir" aria-labelledby="self-application-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">factorial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">self</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="ss">else</span><span class="p">:</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">self</span><span class="o">.</span><span class="p">(</span><span class="n">self</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="k">end</span>
+
+<span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">f</span><span class="o">.</span><span class="p">(</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="k">end</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="n">factorial</span><span class="p">)</span>
+<span class="c1">#=&gt; 120</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>factorial = fn self, n -&gt;
+  if n == 0, do: 1, else: n * self.(self, n - 1)
+end
+
+IO.inspect((fn f -&gt; f.(f, 5) end).(factorial))  # 120
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A function made with <code>fn</code> has no name inside its own body, so this is the ordinary way to write a recursive function without a module. Elixir will not let the two parts be joined in one expression as readably as Scheme does, so the factorial is named first; the name is used once, to hand it over.</p>
+</div></div><div class="panel" role="tabpanel" id="self-application-python" data-lang="python" aria-labelledby="self-application-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="p">(</span><span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="n">f</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="mi">5</span><span class="p">))(</span><span class="k">lambda</span> <span class="bp">self</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">n</span> <span class="o">*</span> <span class="bp">self</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+<span class="c1">#=&gt; 120</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>print((lambda f: f(f, 5))(lambda self, n: 1 if n == 0 else n * self(self, n - 1)))  # 120
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The whole expression is one line, as in the Scheme: the first <code>lambda</code> hands the second to itself.</p>
+</div></div><div class="panel" role="tabpanel" id="self-application-csharp" data-lang="csharp" aria-labelledby="self-application-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">Self</span><span class="w"> </span><span class="n">factorial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">self</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">self</span><span class="p">(</span><span class="n">self</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+
+<span class="n">factorial</span><span class="p">(</span><span class="n">factorial</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
+<span class="c1">//=&gt; 120</span>
+
+<span class="c1">// A function that takes a function of its own type, and a number.</span>
+<span class="k">delegate</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">Self</span><span class="p">(</span><span class="n">Self</span><span class="w"> </span><span class="n">self</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>Self factorial = (self, n) =&gt; n == 0 ? 1 : n * self(self, n - 1);
+
+Console.WriteLine(factorial(factorial, 5));  // 120
+
+// A function that takes a function of its own type, and a number.
+delegate int Self(Self self, int n);
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The type has to say that the function takes a function of its own type, so the type refers to itself, although the function does not. <code>Self</code> is declared for that purpose.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>The function that computes the factorial never refers to itself. It is given a copy of itself as its first argument, and calls that. Whoever starts it off passes the function to itself.</p>
+</div></div>
+<p>The second <code>lambda</code> computes a factorial, given a copy of itself to call. The first <code>lambda</code> supplies the copy. No <code>define</code> is used, and nothing refers to itself.</p>
+<p>So numbers, choices, data and repetition can all be made from three things: names, <code>lambda</code>, and application. A language with only those three is called the <em>lambda calculus</em>. Church defined it, and in 1936 he proposed it as a definition of what it means to compute. Look back at <code>eval</code> in section 4.1.1: three of its clauses (a variable, a <code>lambda</code>, an application) are the lambda calculus. Everything else in the evaluator is there for convenience.</p>
+<h2 id="a-machine-with-a-tape">A machine with a tape</h2>
+<p>In the same year Alan Turing gave a definition that looks nothing like Church's. He imagined a machine with a tape, divided into squares that each hold one symbol. The machine looks at one square at a time. It is in one of a few states. A table of rules tells it what to do: in this state, reading this symbol, write that symbol, move one square left or right, and go to that state. When no rule applies, it stops.</p>
+<p>Here is a table of six rules for adding one to a number written in binary. The machine starts at the leftmost digit, runs right to the end of the number (<code>seek</code>), then comes back, turning each 1 into 0 until it finds a 0 to turn into 1 (<code>carry</code>). <code>_</code> is a blank square.</p>
+<div class="example tabbed" id="example-turing-machine"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="turing-machine-scheme-tab" data-lang="scheme" aria-controls="turing-machine-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="turing-machine-elixir-tab" data-lang="elixir" aria-controls="turing-machine-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="turing-machine-python-tab" data-lang="python" aria-controls="turing-machine-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="turing-machine-csharp-tab" data-lang="csharp" aria-controls="turing-machine-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="turing-machine-scheme" data-lang="scheme" aria-labelledby="turing-machine-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="c1">;; A rule: ((state symbol) write move next-state)</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">increment</span>
+<span class="w">  </span><span class="o">'</span><span class="p">(((</span><span class="nb">seek</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="nv">right</span><span class="w"> </span><span class="nb">seek</span><span class="p">)</span>
+<span class="w">    </span><span class="p">((</span><span class="nb">seek</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="nv">right</span><span class="w"> </span><span class="nb">seek</span><span class="p">)</span>
+<span class="w">    </span><span class="p">((</span><span class="nb">seek</span><span class="w"> </span><span class="k">_</span><span class="p">)</span><span class="w"> </span><span class="k">_</span><span class="w"> </span><span class="nv">left</span><span class="w"> </span><span class="nv">carry</span><span class="p">)</span>
+<span class="w">    </span><span class="p">((</span><span class="nf">carry</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="nv">left</span><span class="w"> </span><span class="nv">carry</span><span class="p">)</span>
+<span class="w">    </span><span class="p">((</span><span class="nf">carry</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="nv">left</span><span class="w"> </span><span class="nv">done</span><span class="p">)</span>
+<span class="w">    </span><span class="p">((</span><span class="nf">carry</span><span class="w"> </span><span class="k">_</span><span class="p">)</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="nv">left</span><span class="w"> </span><span class="nv">done</span><span class="p">)))</span>
+
+<span class="c1">;; left: the squares to the left of the head, nearest first.</span>
+<span class="c1">;; right: the square under the head, and those to its right.</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">run</span><span class="w"> </span><span class="nv">rules</span><span class="w"> </span><span class="nv">state</span><span class="w"> </span><span class="nv">left</span><span class="w"> </span><span class="nv">right</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">let*</span><span class="w"> </span><span class="p">((</span><span class="nb">symbol</span><span class="w"> </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">null?</span><span class="w"> </span><span class="nv">right</span><span class="p">)</span><span class="w"> </span><span class="ss">'_</span><span class="w"> </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">right</span><span class="p">)))</span>
+<span class="w">         </span><span class="p">(</span><span class="nf">rest</span><span class="w"> </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">null?</span><span class="w"> </span><span class="nv">right</span><span class="p">)</span><span class="w"> </span><span class="o">'</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="nb">cdr</span><span class="w"> </span><span class="nv">right</span><span class="p">)))</span>
+<span class="w">         </span><span class="p">(</span><span class="nf">rule</span><span class="w"> </span><span class="p">(</span><span class="nb">assoc</span><span class="w"> </span><span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="nv">state</span><span class="w"> </span><span class="nb">symbol</span><span class="p">)</span><span class="w"> </span><span class="nv">rules</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">not</span><span class="w"> </span><span class="nv">rule</span><span class="p">)</span>
+<span class="w">        </span><span class="p">(</span><span class="nb">append</span><span class="w"> </span><span class="p">(</span><span class="nb">reverse</span><span class="w"> </span><span class="nv">left</span><span class="p">)</span><span class="w"> </span><span class="nv">right</span><span class="p">)</span>
+<span class="w">        </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nb">write</span><span class="w"> </span><span class="p">(</span><span class="nb">cadr</span><span class="w"> </span><span class="nv">rule</span><span class="p">))</span>
+<span class="w">              </span><span class="p">(</span><span class="nf">move</span><span class="w"> </span><span class="p">(</span><span class="nb">caddr</span><span class="w"> </span><span class="nv">rule</span><span class="p">))</span>
+<span class="w">              </span><span class="p">(</span><span class="nf">next</span><span class="w"> </span><span class="p">(</span><span class="nb">cadddr</span><span class="w"> </span><span class="nv">rule</span><span class="p">)))</span>
+<span class="w">          </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">eq?</span><span class="w"> </span><span class="nv">move</span><span class="w"> </span><span class="ss">'right</span><span class="p">)</span>
+<span class="w">              </span><span class="p">(</span><span class="nf">run</span><span class="w"> </span><span class="nv">rules</span><span class="w"> </span><span class="nv">next</span><span class="w"> </span><span class="p">(</span><span class="nb">cons</span><span class="w"> </span><span class="nb">write</span><span class="w"> </span><span class="nv">left</span><span class="p">)</span><span class="w"> </span><span class="nv">rest</span><span class="p">)</span>
+<span class="w">              </span><span class="p">(</span><span class="nf">run</span><span class="w"> </span><span class="nv">rules</span>
+<span class="w">                   </span><span class="nv">next</span>
+<span class="w">                   </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">null?</span><span class="w"> </span><span class="nv">left</span><span class="p">)</span><span class="w"> </span><span class="o">'</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="nb">cdr</span><span class="w"> </span><span class="nv">left</span><span class="p">))</span>
+<span class="w">                   </span><span class="p">(</span><span class="nb">cons</span><span class="w"> </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">null?</span><span class="w"> </span><span class="nv">left</span><span class="p">)</span><span class="w"> </span><span class="ss">'_</span><span class="w"> </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">left</span><span class="p">))</span>
+<span class="w">                         </span><span class="p">(</span><span class="nb">cons</span><span class="w"> </span><span class="nb">write</span><span class="w"> </span><span class="nv">rest</span><span class="p">))))))))</span>
+
+<span class="p">(</span><span class="nf">run</span><span class="w"> </span><span class="nv">increment</span><span class="w"> </span><span class="ss">'seek</span><span class="w"> </span><span class="o">'</span><span class="p">()</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+<span class="c1">;=&gt; (1 1 0 0 _)</span>
+
+<span class="p">(</span><span class="nf">run</span><span class="w"> </span><span class="nv">increment</span><span class="w"> </span><span class="ss">'seek</span><span class="w"> </span><span class="o">'</span><span class="p">()</span><span class="w"> </span><span class="o">'</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+<span class="c1">;=&gt; (_ 1 0 0 0 _)</span></code></pre><p class="source">Results are from MIT/GNU Scheme and Chibi Scheme.</p><div class="note"><strong>CSE 382 note</strong><p>The tape is two lists: the squares to the left of the head, nearest first, and the squares from the head rightward. Moving the head takes one item off one list and puts it on the other, so nothing is ever changed in place.</p>
+</div></div><div class="panel" role="tabpanel" id="turing-machine-elixir" data-lang="elixir" aria-labelledby="turing-machine-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Machine</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="c1"># rules: {state, symbol} =&gt; {write, move, next_state}</span>
+<span class="w">  </span><span class="c1"># left: the squares to the left of the head, nearest first.</span>
+<span class="w">  </span><span class="c1"># right: the square under the head, and those to its right.</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">rules</span><span class="p">,</span><span class="w"> </span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="n">right</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="p">{</span><span class="n">symbol</span><span class="p">,</span><span class="w"> </span><span class="n">rest</span><span class="p">}</span><span class="w"> </span><span class="o">=</span>
+<span class="w">      </span><span class="k">case</span><span class="w"> </span><span class="n">right</span><span class="w"> </span><span class="k">do</span>
+<span class="w">        </span><span class="p">[]</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span><span class="ss">:_</span><span class="p">,</span><span class="w"> </span><span class="p">[]}</span>
+<span class="w">        </span><span class="p">[</span><span class="n">symbol</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">rest</span><span class="p">]</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span><span class="n">symbol</span><span class="p">,</span><span class="w"> </span><span class="n">rest</span><span class="p">}</span>
+<span class="w">      </span><span class="k">end</span>
+
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="n">rules</span><span class="p">[{</span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="n">symbol</span><span class="p">}]</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="no">nil</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nc">Enum</span><span class="o">.</span><span class="n">reverse</span><span class="p">(</span><span class="n">left</span><span class="p">)</span><span class="w"> </span><span class="o">++</span><span class="w"> </span><span class="n">right</span>
+<span class="w">      </span><span class="p">{</span><span class="n">write</span><span class="p">,</span><span class="w"> </span><span class="ss">:right</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">}</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">rules</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="n">write</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">left</span><span class="p">],</span><span class="w"> </span><span class="n">rest</span><span class="p">)</span>
+<span class="w">      </span><span class="p">{</span><span class="n">write</span><span class="p">,</span><span class="w"> </span><span class="ss">:left</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">}</span><span class="w"> </span><span class="ow">when</span><span class="w"> </span><span class="n">left</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">rules</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="p">[</span><span class="ss">:_</span><span class="p">,</span><span class="w"> </span><span class="n">write</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">rest</span><span class="p">])</span>
+<span class="w">      </span><span class="p">{</span><span class="n">write</span><span class="p">,</span><span class="w"> </span><span class="ss">:left</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">}</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">rules</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="n">tl</span><span class="p">(</span><span class="n">left</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="n">hd</span><span class="p">(</span><span class="n">left</span><span class="p">),</span><span class="w"> </span><span class="n">write</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">rest</span><span class="p">])</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">increment</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">%{</span>
+<span class="w">  </span><span class="p">{</span><span class="ss">:seek</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">}</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">:right</span><span class="p">,</span><span class="w"> </span><span class="ss">:seek</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="ss">:seek</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">}</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="ss">:right</span><span class="p">,</span><span class="w"> </span><span class="ss">:seek</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="ss">:seek</span><span class="p">,</span><span class="w"> </span><span class="ss">:_</span><span class="p">}</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="ss">:_</span><span class="p">,</span><span class="w"> </span><span class="ss">:left</span><span class="p">,</span><span class="w"> </span><span class="ss">:carry</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="ss">:carry</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">}</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ss">:left</span><span class="p">,</span><span class="w"> </span><span class="ss">:carry</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="ss">:carry</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">}</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="ss">:left</span><span class="p">,</span><span class="w"> </span><span class="ss">:done</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="ss">:carry</span><span class="p">,</span><span class="w"> </span><span class="ss">:_</span><span class="p">}</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="ss">:left</span><span class="p">,</span><span class="w"> </span><span class="ss">:done</span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="nc">Machine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">increment</span><span class="p">,</span><span class="w"> </span><span class="ss">:seek</span><span class="p">,</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">])</span>
+<span class="c1">#=&gt; [1, 1, 0, 0, :_]</span>
+<span class="nc">Machine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">increment</span><span class="p">,</span><span class="w"> </span><span class="ss">:seek</span><span class="p">,</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">])</span>
+<span class="c1">#=&gt; [:_, 1, 0, 0, 0, :_]</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Machine do
+  # rules: {state, symbol} =&gt; {write, move, next_state}
+  # left: the squares to the left of the head, nearest first.
+  # right: the square under the head, and those to its right.
+  def run(rules, state, left, right) do
+    {symbol, rest} =
+      case right do
+        [] -&gt; {:_, []}
+        [symbol | rest] -&gt; {symbol, rest}
+      end
+
+    case rules[{state, symbol}] do
+      nil -&gt; Enum.reverse(left) ++ right
+      {write, :right, next} -&gt; run(rules, next, [write | left], rest)
+      {write, :left, next} when left == [] -&gt; run(rules, next, [], [:_, write | rest])
+      {write, :left, next} -&gt; run(rules, next, tl(left), [hd(left), write | rest])
+    end
+  end
+end
+
+increment = %{
+  {:seek, 0} =&gt; {0, :right, :seek},
+  {:seek, 1} =&gt; {1, :right, :seek},
+  {:seek, :_} =&gt; {:_, :left, :carry},
+  {:carry, 1} =&gt; {0, :left, :carry},
+  {:carry, 0} =&gt; {1, :left, :done},
+  {:carry, :_} =&gt; {1, :left, :done}
+}
+
+IO.inspect(Machine.run(increment, :seek, [], [1, 0, 1, 1]))  # [1, 1, 0, 0, :_]
+IO.inspect(Machine.run(increment, :seek, [], [1, 1, 1]))  # [:_, 1, 0, 0, 0, :_]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The tape is two lists, as in the Scheme, and the rules are a map from <code>{state, symbol}</code> to what to do. <code>rules[key]</code> gives <code>nil</code> when there is no rule, and the machine stops.</p>
+</div></div><div class="panel" role="tabpanel" id="turing-machine-python" data-lang="python" aria-labelledby="turing-machine-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="c1"># rules: (state, symbol) -&gt; (write, move, next_state)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">rules</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">tape</span><span class="p">):</span>
+    <span class="n">tape</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">tape</span><span class="p">)</span>
+    <span class="n">head</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">head</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">tape</span><span class="p">):</span>
+            <span class="n">tape</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">head</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">tape</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span>
+            <span class="n">head</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">rule</span> <span class="o">=</span> <span class="n">rules</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">state</span><span class="p">,</span> <span class="n">tape</span><span class="p">[</span><span class="n">head</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="n">rule</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tape</span><span class="p">)</span>
+        <span class="n">write</span><span class="p">,</span> <span class="n">move</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">rule</span>
+        <span class="n">tape</span><span class="p">[</span><span class="n">head</span><span class="p">]</span> <span class="o">=</span> <span class="n">write</span>
+        <span class="n">head</span> <span class="o">+=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">move</span> <span class="o">==</span> <span class="s2">"right"</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+
+<span class="n">increment</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="p">(</span><span class="s2">"seek"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">):</span> <span class="p">(</span><span class="s2">"0"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">,</span> <span class="s2">"seek"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"seek"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">):</span> <span class="p">(</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">,</span> <span class="s2">"seek"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"seek"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">):</span> <span class="p">(</span><span class="s2">"_"</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">,</span> <span class="s2">"carry"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"carry"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">):</span> <span class="p">(</span><span class="s2">"0"</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">,</span> <span class="s2">"carry"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"carry"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">):</span> <span class="p">(</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"carry"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">):</span> <span class="p">(</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="n">run</span><span class="p">(</span><span class="n">increment</span><span class="p">,</span> <span class="s2">"seek"</span><span class="p">,</span> <span class="s2">"1011"</span><span class="p">)</span>
+<span class="c1">#=&gt; 1100_</span>
+<span class="n">run</span><span class="p">(</span><span class="n">increment</span><span class="p">,</span> <span class="s2">"seek"</span><span class="p">,</span> <span class="s2">"111"</span><span class="p">)</span>
+<span class="c1">#=&gt; _1000_</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly># rules: (state, symbol) -&gt; (write, move, next_state)
+def run(rules, state, tape):
+    tape = list(tape)
+    head = 0
+    while True:
+        if head == len(tape):
+            tape.append(&quot;_&quot;)
+        if head &lt; 0:
+            tape.insert(0, &quot;_&quot;)
+            head = 0
+        rule = rules.get((state, tape[head]))
+        if rule is None:
+            return &quot;&quot;.join(tape)
+        write, move, state = rule
+        tape[head] = write
+        head += 1 if move == &quot;right&quot; else -1
+
+increment = {
+    (&quot;seek&quot;, &quot;0&quot;): (&quot;0&quot;, &quot;right&quot;, &quot;seek&quot;),
+    (&quot;seek&quot;, &quot;1&quot;): (&quot;1&quot;, &quot;right&quot;, &quot;seek&quot;),
+    (&quot;seek&quot;, &quot;_&quot;): (&quot;_&quot;, &quot;left&quot;, &quot;carry&quot;),
+    (&quot;carry&quot;, &quot;1&quot;): (&quot;0&quot;, &quot;left&quot;, &quot;carry&quot;),
+    (&quot;carry&quot;, &quot;0&quot;): (&quot;1&quot;, &quot;left&quot;, &quot;done&quot;),
+    (&quot;carry&quot;, &quot;_&quot;): (&quot;1&quot;, &quot;left&quot;, &quot;done&quot;),
+}
+
+print(run(increment, &quot;seek&quot;, &quot;1011&quot;))  # 1100_
+print(run(increment, &quot;seek&quot;, &quot;111&quot;))  # _1000_
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The tape is one list that is changed in place, with <code>head</code> as a position in it. A blank is added whenever the head moves past either end. The result is printed as text, so the blanks at the ends show as <code>_</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="turing-machine-csharp" data-lang="csharp" aria-labelledby="turing-machine-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="c1">// rules: (state, symbol) -&gt; (write, move, next state)</span>
+<span class="kt">string</span><span class="w"> </span><span class="nf">Run</span><span class="p">(</span><span class="n">Dictionary</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">rules</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">input</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">tape</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">input</span><span class="p">.</span><span class="n">ToList</span><span class="p">();</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">head</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="k">true</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">head</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">tape</span><span class="p">.</span><span class="n">Count</span><span class="p">)</span><span class="w"> </span><span class="n">tape</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="sc">'_'</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">head</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tape</span><span class="p">.</span><span class="n">Insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="sc">'_'</span><span class="p">);</span><span class="w"> </span><span class="n">head</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">rules</span><span class="p">.</span><span class="n">TryGetValue</span><span class="p">((</span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="n">tape</span><span class="p">[</span><span class="n">head</span><span class="p">]),</span><span class="w"> </span><span class="k">out</span><span class="w"> </span><span class="kt">var</span><span class="w"> </span><span class="n">rule</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">string</span><span class="p">(</span><span class="n">tape</span><span class="p">.</span><span class="n">ToArray</span><span class="p">());</span>
+<span class="w">        </span><span class="p">(</span><span class="n">tape</span><span class="p">[</span><span class="n">head</span><span class="p">],</span><span class="w"> </span><span class="kt">var</span><span class="w"> </span><span class="n">move</span><span class="p">,</span><span class="w"> </span><span class="n">state</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rule</span><span class="p">;</span>
+<span class="w">        </span><span class="n">head</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">move</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">Left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">Right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">increment</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Dictionary</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">&gt;</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="na">[("seek", '0')]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="sc">'0'</span><span class="p">,</span><span class="w"> </span><span class="n">Right</span><span class="p">,</span><span class="w"> </span><span class="s">"seek"</span><span class="p">),</span>
+<span class="w">    </span><span class="na">[("seek", '1')]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="sc">'1'</span><span class="p">,</span><span class="w"> </span><span class="n">Right</span><span class="p">,</span><span class="w"> </span><span class="s">"seek"</span><span class="p">),</span>
+<span class="w">    </span><span class="na">[("seek", '_')]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="sc">'_'</span><span class="p">,</span><span class="w"> </span><span class="n">Left</span><span class="p">,</span><span class="w"> </span><span class="s">"carry"</span><span class="p">),</span>
+<span class="w">    </span><span class="na">[("carry", '1')]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="sc">'0'</span><span class="p">,</span><span class="w"> </span><span class="n">Left</span><span class="p">,</span><span class="w"> </span><span class="s">"carry"</span><span class="p">),</span>
+<span class="w">    </span><span class="na">[("carry", '0')]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="sc">'1'</span><span class="p">,</span><span class="w"> </span><span class="n">Left</span><span class="p">,</span><span class="w"> </span><span class="s">"done"</span><span class="p">),</span>
+<span class="w">    </span><span class="na">[("carry", '_')]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="sc">'1'</span><span class="p">,</span><span class="w"> </span><span class="n">Left</span><span class="p">,</span><span class="w"> </span><span class="s">"done"</span><span class="p">),</span>
+<span class="p">};</span>
+
+<span class="n">Run</span><span class="p">(</span><span class="n">increment</span><span class="p">,</span><span class="w"> </span><span class="s">"seek"</span><span class="p">,</span><span class="w"> </span><span class="s">"1011"</span><span class="p">)</span>
+<span class="c1">//=&gt; 1100_</span>
+<span class="n">Run</span><span class="p">(</span><span class="n">increment</span><span class="p">,</span><span class="w"> </span><span class="s">"seek"</span><span class="p">,</span><span class="w"> </span><span class="s">"111"</span><span class="p">)</span>
+<span class="c1">//=&gt; _1000_</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>// rules: (state, symbol) -&gt; (write, move, next state)
+string Run(Dictionary&lt;(string, char), (char, int, string)&gt; rules, string state, string input)
+{
+    var tape = input.ToList();
+    int head = 0;
+    while (true)
+    {
+        if (head == tape.Count) tape.Add(&#x27;_&#x27;);
+        if (head &lt; 0) { tape.Insert(0, &#x27;_&#x27;); head = 0; }
+        if (!rules.TryGetValue((state, tape[head]), out var rule)) return new string(tape.ToArray());
+        (tape[head], var move, state) = rule;
+        head += move;
+    }
+}
+
+const int Left = -1, Right = 1;
+
+var increment = new Dictionary&lt;(string, char), (char, int, string)&gt;
+{
+    [(&quot;seek&quot;, &#x27;0&#x27;)] = (&#x27;0&#x27;, Right, &quot;seek&quot;),
+    [(&quot;seek&quot;, &#x27;1&#x27;)] = (&#x27;1&#x27;, Right, &quot;seek&quot;),
+    [(&quot;seek&quot;, &#x27;_&#x27;)] = (&#x27;_&#x27;, Left, &quot;carry&quot;),
+    [(&quot;carry&quot;, &#x27;1&#x27;)] = (&#x27;0&#x27;, Left, &quot;carry&quot;),
+    [(&quot;carry&quot;, &#x27;0&#x27;)] = (&#x27;1&#x27;, Left, &quot;done&quot;),
+    [(&quot;carry&quot;, &#x27;_&#x27;)] = (&#x27;1&#x27;, Left, &quot;done&quot;),
+};
+
+Console.WriteLine(Run(increment, &quot;seek&quot;, &quot;1011&quot;));  // 1100_
+Console.WriteLine(Run(increment, &quot;seek&quot;, &quot;111&quot;));  // _1000_
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The same design as the Python. The move is the number 1 or -1, which is added to the position of the head.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>There are two things in each program, and they should be kept apart. The table <code>increment</code> is one particular machine. <code>run</code> is a program that takes any table and carries it out. A different table, with no change to <code>run</code>, gives a different machine.</p>
+<p>The six rules mean the same in every version. What differs is how each language holds the tape.</p>
+</div></div>
+<p>Eleven plus one is twelve, and seven plus one is eight. (The blanks in the results are squares that the head visited at either end.)</p>
+<p><code>run</code> is worth a second look. It is not a machine for adding one. It takes a table of rules as data and does what the table says, for any table. It is to Turing machines what <code>eval</code> is to Scheme programs, and Turing described such a machine in his paper: one machine that can do the work of any other, given that machine's table on its tape. Every computer built since is one.</p>
+<h2 id="two-definitions-one-answer">Two definitions, one answer</h2>
+<p>We have just run a Turing machine with a Scheme procedure. It can be done the other way too: a table of rules can be written that carries out the steps of <code>eval</code>, though it is long and nobody would want to read it. Each of the two kinds of thing can run the other. So anything one can compute, the other can. Turing proved this in 1937: his machines and Church's lambda calculus compute exactly the same functions.</p>
+<p>That result is a theorem. A larger claim is not. The <em>Church–Turing thesis</em> says that these two definitions capture everything that can be computed at all, by any procedure that could be carried out step by step. It cannot be proved, because &quot;any procedure that could be carried out&quot; is not a mathematical object. It is a claim about the world, like a law of physics, and it has stood since 1936: every way of computing that anyone has proposed since has turned out to compute the same things, or fewer.</p>
+<p>For two real programming languages, no thesis is needed. If an evaluator for language B can be written in language A, then A can compute whatever B can: run the evaluator on the B program. The examples beside section 4.1.1 wrote one small evaluator in several languages, and each of them is that argument, carried out. Write the evaluators in both directions and the two languages are equal in what they can compute.</p>
+<p>So languages do not differ in what can be computed with them. They differ in what is easy to say, what is easy to get wrong, and what a reader can tell about a program by looking at it.</p>
+<h2 id="a-question-no-program-can-answer">A question no program can answer</h2>
+<p>Here is something that would be useful to have: a procedure <code>halts?</code> that takes a procedure <code>p</code> and an input <code>a</code>, and returns true if <code>(p a)</code> would return a value and false if it would run forever. It must always return an answer itself. A compiler could use it to warn us about every infinite loop.</p>
+<p>Exercise 4.15 asks why it cannot be written. Suppose someone hands us a <code>halts?</code>. We do not need to know how it works. We build this:</p>
+<div class="example tabbed" id="example-diagonal"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="diagonal-scheme-tab" data-lang="scheme" aria-controls="diagonal-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="diagonal-elixir-tab" data-lang="elixir" aria-controls="diagonal-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="diagonal-python-tab" data-lang="python" aria-controls="diagonal-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="diagonal-csharp-tab" data-lang="csharp" aria-controls="diagonal-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="diagonal-scheme" data-lang="scheme" aria-labelledby="diagonal-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">run-forever</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">run-forever</span><span class="p">))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">make-diagonal</span><span class="w"> </span><span class="nv">halts?</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">p</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nf">halts?</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="nv">p</span><span class="p">)</span>
+<span class="w">        </span><span class="p">(</span><span class="nf">run-forever</span><span class="p">)</span>
+<span class="w">        </span><span class="ss">'halted</span><span class="p">)))</span>
+
+<span class="c1">;; One candidate: it always answers no.</span>
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">says-no</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="nv">a</span><span class="p">)</span><span class="w"> </span><span class="no">#f</span><span class="p">)</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">d</span><span class="w"> </span><span class="p">(</span><span class="nf">make-diagonal</span><span class="w"> </span><span class="nv">says-no</span><span class="p">))</span>
+
+<span class="p">(</span><span class="nf">says-no</span><span class="w"> </span><span class="nv">d</span><span class="w"> </span><span class="nv">d</span><span class="p">)</span>
+<span class="c1">;=&gt; #f</span>
+
+<span class="p">(</span><span class="nf">d</span><span class="w"> </span><span class="nv">d</span><span class="p">)</span>
+<span class="c1">;=&gt; halted</span></code></pre><p class="source">Results are from MIT/GNU Scheme and Chibi Scheme.</p></div><div class="panel" role="tabpanel" id="diagonal-elixir" data-lang="elixir" aria-labelledby="diagonal-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Diagonal</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">run_forever</span><span class="p">,</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">run_forever</span><span class="p">()</span>
+
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">make</span><span class="p">(</span><span class="n">halts?</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">halts?</span><span class="o">.</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">run_forever</span><span class="p">(),</span><span class="w"> </span><span class="ss">else</span><span class="p">:</span><span class="w"> </span><span class="ss">:halted</span><span class="w"> </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="c1"># One candidate: it always answers no.</span>
+<span class="n">says_no</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">_p</span><span class="p">,</span><span class="w"> </span><span class="n">_a</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="no">false</span><span class="w"> </span><span class="k">end</span>
+
+<span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Diagonal</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="n">says_no</span><span class="p">)</span>
+
+<span class="n">says_no</span><span class="o">.</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">)</span>
+<span class="c1">#=&gt; false</span>
+<span class="n">d</span><span class="o">.</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+<span class="c1">#=&gt; :halted</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Diagonal do
+  def run_forever, do: run_forever()
+
+  def make(halts?) do
+    fn p -&gt; if halts?.(p, p), do: run_forever(), else: :halted end
+  end
+end
+
+# One candidate: it always answers no.
+says_no = fn _p, _a -&gt; false end
+
+d = Diagonal.make(says_no)
+
+IO.inspect(says_no.(d, d))  # false
+IO.inspect(d.(d))  # :halted
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A variable's name may end in a question mark, so the candidate is <code>halts?</code> as in the Scheme. <code>Diagonal.make</code> returns a function that remembers which candidate it was made with.</p>
+</div></div><div class="panel" role="tabpanel" id="diagonal-python" data-lang="python" aria-labelledby="diagonal-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">run_forever</span><span class="p">():</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_diagonal</span><span class="p">(</span><span class="n">halts</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">diagonal</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">halts</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+            <span class="n">run_forever</span><span class="p">()</span>
+        <span class="k">return</span> <span class="s2">"halted"</span>
+    <span class="k">return</span> <span class="n">diagonal</span>
+
+<span class="c1"># One candidate: it always answers no.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">says_no</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">a</span><span class="p">):</span>
+    <span class="k">return</span> <span class="kc">False</span>
+
+<span class="n">d</span> <span class="o">=</span> <span class="n">make_diagonal</span><span class="p">(</span><span class="n">says_no</span><span class="p">)</span>
+
+<span class="n">says_no</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+<span class="c1">#=&gt; False</span>
+<span class="n">d</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+<span class="c1">#=&gt; halted</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def run_forever():
+    while True:
+        pass
+
+def make_diagonal(halts):
+    def diagonal(p):
+        if halts(p, p):
+            run_forever()
+        return &quot;halted&quot;
+    return diagonal
+
+# One candidate: it always answers no.
+def says_no(p, a):
+    return False
+
+d = make_diagonal(says_no)
+
+print(says_no(d, d))  # False
+print(d(d))  # halted
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>diagonal</code> is defined inside <code>make_diagonal</code>, so it remembers <code>halts</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="diagonal-csharp" data-lang="csharp" aria-labelledby="diagonal-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">string</span><span class="w"> </span><span class="nf">RunForever</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="k">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+
+<span class="n">Prog</span><span class="w"> </span><span class="nf">MakeDiagonal</span><span class="p">(</span><span class="n">Func</span><span class="o">&lt;</span><span class="n">Prog</span><span class="p">,</span><span class="w"> </span><span class="n">Prog</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">halts</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">halts</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">RunForever</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"halted"</span><span class="p">;</span>
+
+<span class="c1">// One candidate: it always answers no.</span>
+<span class="kt">bool</span><span class="w"> </span><span class="nf">SaysNo</span><span class="p">(</span><span class="n">Prog</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">Prog</span><span class="w"> </span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">false</span><span class="p">;</span>
+
+<span class="n">Prog</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MakeDiagonal</span><span class="p">(</span><span class="n">SaysNo</span><span class="p">);</span>
+
+<span class="n">SaysNo</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">)</span>
+<span class="c1">//=&gt; False</span>
+<span class="n">d</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+<span class="c1">//=&gt; halted</span>
+
+<span class="c1">// A program here takes a program and gives some text.</span>
+<span class="k">delegate</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="nf">Prog</span><span class="p">(</span><span class="n">Prog</span><span class="w"> </span><span class="n">p</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>string RunForever() { while (true) { } }
+
+Prog MakeDiagonal(Func&lt;Prog, Prog, bool&gt; halts) =&gt;
+    p =&gt; halts(p, p) ? RunForever() : &quot;halted&quot;;
+
+// One candidate: it always answers no.
+bool SaysNo(Prog p, Prog a) =&gt; false;
+
+Prog d = MakeDiagonal(SaysNo);
+
+Console.WriteLine(SaysNo(d, d));  // False
+Console.WriteLine(d(d));  // halted
+
+// A program here takes a program and gives some text.
+delegate string Prog(Prog p);
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>Prog</code> is a type that mentions itself: a function that takes a <code>Prog</code>. (The name <code>Program</code> is taken by C# itself.) <code>d(d)</code> is then an ordinary call.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>Each version builds <code>d</code> from a candidate for <code>halts?</code> and gives <code>d</code> to itself. The candidate says that this will not return, and it returns. The programs run only the candidate that answers no. With one that answers yes, <code>d</code> given to itself does not return, in any of these languages: each was watched for two seconds and then stopped.</p>
+<p>The argument needs a language in which a function can be handed to a function. All of these can do it.</p>
+</div></div>
+<p><code>d</code> asks <code>halts?</code> what <code>p</code> would do when given itself, and then does the opposite. Now give <code>d</code> to itself. This candidate says that <code>(d d)</code> will not return. It returns at once.</p>
+<p>Try a candidate that always answers yes. It says that <code>(d d)</code> returns, and so <code>d</code> calls <code>run-forever</code>. We ran it: after two seconds it was still going, and we stopped it. Try a cleverer candidate, one that runs <code>(p a)</code> for a tenth of a second and answers no if it has not finished. We wrote one in Elixir. It answers no for <code>(d d)</code>, and <code>(d d)</code> then returns, a tenth of a second late.</p>
+<p>The pattern does not depend on the candidate. Take any <code>halts?</code> at all, and let <code>d</code> be <code>(make-diagonal halts?)</code>.</p>
+<ul>
+<li>If <code>(halts? d d)</code> is true, then <code>(d d)</code> calls <code>run-forever</code>. It does not halt, and <code>halts?</code> was wrong.</li>
+<li>If <code>(halts? d d)</code> is false, then <code>(d d)</code> returns <code>halted</code>. It halts, and <code>halts?</code> was wrong.</li>
+</ul>
+<p>Either way <code>halts?</code> gives a wrong answer about <code>d</code>. So no procedure is right about every program. This is the <em>halting problem</em>, and Turing proved it unsolvable in the same 1936 paper. The argument is a diagonal argument, of the kind Georg Cantor used to show that the real numbers cannot be listed.</p>
+<p>Notice what the proof needed. A procedure was passed to a procedure as data, and a procedure was applied to an argument. Those are the two things an evaluator does. The limit comes from the same place as the power: a language strong enough to run any program is strong enough to build <code>d</code>.</p>
+<p>Notice also what running the code could and could not show. &quot;It returned <code>halted</code>&quot; is certain. &quot;It was still going after two seconds&quot; is not a proof that it never stops; only the argument tells us that.</p>
+<h2 id="the-limit-is-wider-than-halting">The limit is wider than halting</h2>
+<p>Many questions we would like a tool to answer turn out to be the halting problem in disguise.</p>
+<p>Will this program ever divide by zero? Take any procedure <code>p</code> and input <code>a</code>, and write a new program: run <code>(p a)</code>, then divide by zero. The new program divides by zero exactly when <code>(p a)</code> halts. A tool that answered the question for every program could therefore be used as <code>halts?</code>, which cannot exist.</p>
+<p>The same trick works for &quot;do these two procedures always return the same thing?&quot;, for &quot;can this line ever be reached?&quot;, and for &quot;does this program meet its specification?&quot;. The general statement is <em>Rice's theorem</em>: no program can decide, for every program, any question about what the program does when it runs, apart from questions whose answer is the same for every program. Questions about a program's text are another matter. &quot;Does it contain the word <code>lambda</code>?&quot; is easy.</p>
+<p>This is a theorem, like the one before it. It holds for every language, every machine and every author of tools, and a faster computer does not change it.</p>
+<h2 id="what-a-tool-can-give-up">What a tool can give up</h2>
+<p>Yet compilers reject faulty programs every day, and tools find real bugs. They do it by giving something up. There are three things to give.</p>
+<p><strong>Accept being wrong about some correct programs.</strong> Here is a function that returns a value for every input, since <code>b</code> is either true or false:</p>
+<div class="example single"><p class="only">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">F</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="nf">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="p">}</span></code></pre></div>
+<p>The C# compiler refuses to build it: &quot;not all code paths return a value&quot;. Its rule looks at the shape of the code and does not work out that the two tests cover every case. The Elixir compiler, given the same logic as a <code>cond</code>, built it and warned of something else: that the second test &quot;will always evaluate to true&quot;. Python and Scheme ran it and said nothing. Three tools reached three verdicts on one correct function, and none of them is broken. Each has a rule that is safe and simple, and that sometimes complains about a program that is right. A type checker makes the same trade on a larger scale.</p>
+<p><strong>Accept a smaller language.</strong> If a language has no loops and no recursion, every program in it halts, and <code>halts?</code> is easy: the answer is always yes. Many useful languages are restricted like this on purpose: a language for describing a page, a query, or a set of rules for a firewall. The price is that some things cannot be written in them.</p>
+<p><strong>Accept an answer about some inputs only.</strong> A test runs the program on the inputs someone chose. A property check runs it on a hundred inputs that nobody chose. Both can show that a program is wrong. Neither can show that it is right.</p>
+<p>None of these ways out is a defect to be repaired by the next version of the tool. Something has to be given up, and what differs from tool to tool is the choice.</p>
+<p>That leaves a program's correctness where it has always been: with the people who write it. A program can be built so that its correctness is easy to see, from small parts, each with a stated purpose, with state kept where little else can reach it, and with properties that say what must be true. Then the tools have less to decide, and a reader has less to take on trust.</p>
+<blockquote id="exercise-1">
+<p><strong>Exercise 1:</strong> Using only <code>zero</code>, <code>add-1</code>, <code>add</code> and <code>multiply</code>, define <code>four</code> in three different ways. Then define <code>(power m n)</code>, which gives <em>m</em> to the power <em>n</em>. (Hint: what does a numeral do when it is applied to another numeral?)</p>
+</blockquote>
+<blockquote id="exercise-2">
+<p><strong>Exercise 2:</strong> Write a table of rules for a machine that turns every 0 on its tape into 1 and every 1 into 0, and stops at the first blank. Run it with <code>run</code>. Then say how many rules a machine would need to add one to a number written in decimal, using the same two states.</p>
+</blockquote>
+<blockquote id="exercise-3">
+<p><strong>Exercise 3:</strong> A friend proposes <code>(returns-seven? p a)</code>, which is true exactly when <code>(p a)</code> returns 7. Show that it cannot be written, by using it to write <code>halts?</code>. Then say what you would give up to build a tool that is still of some use.</p>
+</blockquote>
+<h2 id="further-reading">Further reading</h2>
+<p><em>Added for CSE 382. Nothing here is required. Each source goes deeper into one idea from this reading.</em></p>
+<p><strong>The two papers of 1936</strong></p>
+<ul>
+<li>Church, A. (1936). An unsolvable problem of elementary number theory. <em>American Journal of Mathematics, 58</em>(2), 345–363. <a href="https://doi.org/10.2307/2371045">https://doi.org/10.2307/2371045</a><br />
+Defines what can be computed by means of the lambda calculus, and gives the first problem shown to have no solution by computation.</li>
+<li>Turing, A. M. (1937). On computable numbers, with an application to the Entscheidungsproblem. <em>Proceedings of the London Mathematical Society, s2-42</em>(1), 230–265. <a href="https://doi.org/10.1112/plms/s2-42.1.230">https://doi.org/10.1112/plms/s2-42.1.230</a><br />
+Submitted in 1936. Sections 1 and 2 describe the machine in plain words; section 6 describes the universal machine.</li>
+<li>Petzold, C. (2008). <em>The annotated Turing: A guided tour through Alan Turing's historic paper on computability and the Turing machine</em>. Wiley.<br />
+Turing's paper, line by line, with the background a reader of today needs.</li>
+</ul>
+<p><strong>The two definitions are one</strong></p>
+<ul>
+<li>Turing, A. M. (1937). Computability and λ-definability. <em>The Journal of Symbolic Logic, 2</em>(4), 153–163. <a href="https://doi.org/10.2307/2268280">https://doi.org/10.2307/2268280</a><br />
+The proof that Turing's machines and Church's lambda calculus compute the same functions.</li>
+<li>Copeland, B. J. (2023). The Church-Turing thesis. In E. N. Zalta &amp; U. Nodelman (Eds.), <em>The Stanford encyclopedia of philosophy</em>. Stanford University. <a href="https://plato.stanford.edu/entries/church-turing/">https://plato.stanford.edu/entries/church-turing/</a><br />
+What the thesis says, what it does not say, and the ways it has been misread.</li>
+</ul>
+<p><strong>The wider limit</strong></p>
+<ul>
+<li>Rice, H. G. (1953). Classes of recursively enumerable sets and their decision problems. <em>Transactions of the American Mathematical Society, 74</em>(2), 358–366. <a href="https://doi.org/10.1090/S0002-9947-1953-0053041-6">https://doi.org/10.1090/S0002-9947-1953-0053041-6</a><br />
+The source of Rice's theorem. Hard to read; any textbook on the theory of computation gives a shorter proof.</li>
+</ul>
+<p><strong>Tools that give something up</strong></p>
+<ul>
+<li>Cousot, P., &amp; Cousot, R. (1977). Abstract interpretation: A unified lattice model for static analysis of programs by construction or approximation of fixpoints. In <em>Proceedings of the 4th ACM SIGACT-SIGPLAN symposium on principles of programming languages</em> (pp. 238–252). Association for Computing Machinery. <a href="https://doi.org/10.1145/512950.512973">https://doi.org/10.1145/512950.512973</a><br />
+The theory behind tools that examine a program without running it: answer a simpler question whose answer is safe, and accept that it will sometimes be &quot;do not know&quot;.</li>
+</ul>
+
+</main>
+
+<footer>
+<h2>Source, changes and license</h2>
+<p>Written for CSE 382 by the course. It is not part of &quot;Structure and Interpretation
+of Computer Programs&quot; (SICP); the book treats this subject in one page of section
+4.1.5, a footnote and Exercise 4.15. It refers to SICP sections 1.1.6, 2.1.3, 4.1
+and 4.2 and to Exercises 2.6 and 4.15 (Harold Abelson and Gerald Jay Sussman with
+Julie Sussman, 2nd ed., MIT Press, 1996, CC BY-SA 4.0), and its examples follow the
+format of the SICP readings. Every result was checked by running the code: the
+Scheme in MIT/GNU Scheme 12.1 and Chibi Scheme 0.12, the other languages by
+tools/check_examples.py, and the compilers&#x27; reports with .NET 10, Apple clang 21,
+Homebrew clang 23 and Elixir 1.20 on 9 Dec 2026. This file is CC BY-SA 4.0.</p>
+<p>This page is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</footer>
+</div>
+<nav class="onpage" aria-label="On this page"><p class="title">On this page</p><ol><li><a href="#what-can-be-computed-and-what-cannot">What Can Be Computed, and What Cannot</a></li><li class="sub"><a href="#numbers-from-nothing-but-procedures">Numbers from nothing but procedures</a></li><li class="sub"><a href="#a-machine-with-a-tape">A machine with a tape</a></li><li class="sub"><a href="#two-definitions-one-answer">Two definitions, one answer</a></li><li class="sub"><a href="#a-question-no-program-can-answer">A question no program can answer</a></li><li class="sub"><a href="#the-limit-is-wider-than-halting">The limit is wider than halting</a></li><li class="sub"><a href="#what-a-tool-can-give-up">What a tool can give up</a></li><li class="sub"><a href="#further-reading">Further reading</a></li></ol></nav>
+</div>
+<script>
+(function () {
+  var KEY = 'cse382-language';
+  var root = document.documentElement;
+  var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+  function select(lang) {
+    root.dataset.lang = lang;
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.lang === lang;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  // Examples above this one can change height, so keep this tab where it was.
+  function choose(tab) {
+    var before = tab.getBoundingClientRect().top;
+    select(tab.dataset.lang);
+    tab.focus({ preventScroll: true });
+    window.scrollBy({ top: tab.getBoundingClientRect().top - before, behavior: 'instant' });
+    // Some browsers block storage, for example in frames or local files.
+    try { localStorage.setItem(KEY, tab.dataset.lang); } catch (e) {}
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { choose(tab); });
+    tab.addEventListener('keydown', function (event) {
+      var group = Array.from(tab.parentElement.children);
+      var i = group.indexOf(tab);
+      var next = {
+        ArrowRight: (i + 1) % group.length,
+        ArrowLeft: (i + group.length - 1) % group.length,
+        Home: 0,
+        End: group.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      choose(group[next]);
+    });
+  });
+
+  document.querySelectorAll('.copy button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var source = button.nextElementSibling;
+      function done() {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy full program'; }, 1500);
+      }
+      function fallback() {
+        source.hidden = false;
+        source.select();
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        // If copying is blocked, leave the program selected so it can be copied by hand.
+        if (copied) { source.hidden = true; done(); }
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(source.value).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (tabs.some(function (tab) { return tab.dataset.lang === saved; })) select(saved);
+
+  // The button in the heading changes between light and dark, and the choice is kept.
+  var theme = document.querySelector('.theme');
+  if (theme) {
+    function label() {
+      var dark = root.dataset.theme === 'dark';
+      theme.textContent = dark ? 'Light' : 'Dark';
+      theme.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
+    }
+    theme.hidden = false;
+    label();
+    theme.addEventListener('click', function () {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      label();
+      try { localStorage.setItem('cse382-theme', root.dataset.theme); } catch (e) {}
+    });
+  }
+
+  // The Contents button shows the list of readings on a small screen.
+  var menu = document.querySelector('.menu');
+  var contents = document.getElementById('contents');
+  if (menu && contents) {
+    menu.hidden = false;
+    menu.addEventListener('click', function () {
+      var open = contents.classList.toggle('open');
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    // Bring this page's entry into view without moving the page.
+    var current = contents.querySelector('[aria-current]');
+    if (current) contents.scrollTop = current.offsetTop - contents.clientHeight / 2;
+  }
+
+  // Mark the heading being read in the list of headings on this page.
+  var links = Array.from(document.querySelectorAll('.onpage ol a'));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    });
+    var waiting = false;
+    function mark() {
+      waiting = false;
+      var here = 0;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 120) here = i; });
+      var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (end) here = links.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('here', i === here); });
+    }
+    window.addEventListener('scroll', function () {
+      if (!waiting) { waiting = true; requestAnimationFrame(mark); }
+    }, { passive: true });
+    mark();
+  }
+})();
+
+</script>
+</body>
+</html>

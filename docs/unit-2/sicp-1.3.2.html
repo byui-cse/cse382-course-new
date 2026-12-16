@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en" data-lang="scheme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.3.2 Constructing Procedures Using Lambda</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1d2329; --muted: #57606a; --line: #cfd5db;
+  --code-bg: #f5f7f9; --accent: #006eb6; --note-bg: #eef5fb;
+  --kw: #8a2462; --str: #1a6334; --num: #8a4600; --fn: #1f4fa3;
+  --byui-blue: #006eb6;
+}
+/* Dark colors: when the reader's system asks for them, or the button in the heading chooses them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+    --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+    --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+  --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+  --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 1.0625rem/1.65 Charter, Georgia, serif;
+}
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; margin: 2.2em 0 .6em; }
+h1 { font-size: 1.9rem; margin-top: 1em; } h2 { font-size: 1.4rem; } h3 { font-size: 1.15rem; }
+footer, .pager, .contents, .onpage, .tabs, .label, .only, .source, .copy, .note, figcaption {
+  font-family: system-ui, sans-serif;
+}
+
+/* Three columns: the readings, the text, and the headings on this page. */
+.top {
+  position: sticky; top: 0; z-index: 2; height: 3.25rem; padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--byui-blue); color: #fff;
+  font-family: system-ui, sans-serif;
+}
+/* The heading follows the BYU-Idaho course sites: a blue bar, the course in white, the logo at the right. */
+.brand {
+  color: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
+  font-family: "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem;
+}
+.tools { display: flex; align-items: center; gap: .6rem; }
+.logo { display: block; height: 2.1rem; width: auto; margin-left: .4rem; }
+.menu, .theme {
+  font: inherit; font-size: .85rem; padding: .3rem .7rem; cursor: pointer;
+  color: inherit; background: none; border: 1px solid rgba(255, 255, 255, .55); border-radius: 6px;
+}
+.menu:hover, .theme:hover { background: rgba(255, 255, 255, .15); }
+.top :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 46rem) 15rem; gap: 0 2.5rem;
+  justify-content: center; max-width: 90rem; margin: 0 auto; padding: 0 1.5rem;
+}
+.middle { grid-column: 2; min-width: 0; padding: 1rem 0 4rem; }
+.contents, .onpage {
+  position: sticky; top: 3.25rem; align-self: start; max-height: calc(100vh - 3.25rem);
+  overflow-y: auto; padding: 1.5rem 0 2rem; font-size: .875rem; line-height: 1.4;
+}
+.contents { grid-column: 1; padding-right: 1rem; border-right: 1px solid var(--line); }
+.onpage { grid-column: 3; }
+.contents ol, .onpage ol { list-style: none; margin: 0; padding: 0; }
+.contents a, .onpage a { display: block; padding: .3rem .6rem; color: var(--muted); text-decoration: none; }
+.contents a:hover, .onpage a:hover { color: var(--text); }
+.onpage .title, .contents .unit > summary, .kicker {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text);
+}
+.onpage .title { margin: 0 0 .5rem; padding: 0 .6rem; }
+/* Each unit opens and closes; the arrow points down when open. */
+.contents summary { list-style: none; display: flex; align-items: center; cursor: pointer; border-radius: 6px; }
+.contents summary::-webkit-details-marker { display: none; }
+.contents summary::after {
+  content: ""; flex: none; width: .4rem; height: .4rem; margin: 0 .7rem .1rem .5rem;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.contents details[open] > summary::after { transform: rotate(45deg); }
+.contents summary:hover::after { border-color: var(--text); }
+.contents .unit > summary { padding: .5rem .6rem; }
+.contents .unit > summary::after { margin-left: auto; }
+.contents .unit > ol { margin-bottom: .75rem; }
+.contents .unit > ol > li > a { color: var(--text); font-weight: 600; }
+.contents .unit ol ol { margin: .1rem 0 .5rem .6rem; padding-left: .3rem; border-left: 1px solid var(--line); }
+.contents a[aria-current], .contents .unit > ol > li > a[aria-current] { color: var(--accent); background: var(--note-bg); border-radius: 6px; font-weight: 600; }
+.onpage .whole { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.onpage .whole:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.newtab { margin-left: .35em; vertical-align: -1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onpage ol { border-left: 1px solid var(--line); }
+.onpage a { margin-left: -1px; border-left: 1px solid transparent; padding-left: .9rem; }
+.onpage li.sub a { padding-left: 1.8rem; }
+.onpage a.here { color: var(--accent); border-left-color: var(--accent); }
+h1[id], h2[id], h3[id], blockquote[id] { scroll-margin-top: 4.25rem; }
+.layout.plain { display: block; max-width: 68rem; }
+
+/* The first page: a heading, a button to start, and a card for each unit. */
+.hero {
+  max-width: 46rem; min-height: calc(100vh - 3.25rem); margin: 0 auto; padding: 3rem 0 5rem;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+}
+.from { margin: 3rem auto 0; max-width: 34rem; font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); }
+.hero h1 { margin: .8rem 0 1.2rem; font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.1; }
+.kicker { margin: 0; font-family: system-ui, sans-serif; color: var(--accent); }
+.lede { margin: 0 auto; max-width: 38rem; font-size: 1.35rem; font-style: italic; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 2rem 0 0; font-family: system-ui, sans-serif; }
+.button {
+  padding: .65rem 1.3rem; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none;
+}
+.button.quiet { background: none; color: var(--text); border-color: var(--line); }
+.button:hover { filter: brightness(1.1); }
+.cards { padding-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.2rem; scroll-margin-top: 4.25rem; }
+.card { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 10px; font-family: system-ui, sans-serif; }
+.card h2 { margin: .3rem 0 .2rem; font-size: 1.3rem; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card .question { margin: 0 0 1rem; color: var(--muted); font-size: .95rem; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: .92rem; line-height: 1.4; }
+.card li { padding: .55rem 0; border-top: 1px solid var(--line); }
+.card li span { display: block; font-size: .8rem; color: var(--muted); }
+.card li span a { color: inherit; }
+.plain footer { max-width: 46rem; }
+
+/* Narrower: drop the right column, then put the readings behind the Contents button. */
+@media screen and (max-width: 80rem) {
+  .layout { grid-template-columns: 16rem minmax(0, 46rem); }
+  .onpage { display: none; }
+}
+@media screen and (max-width: 56rem) {
+  .layout { display: block; padding: 0 1rem; }
+  .top { padding: 0 1rem; }
+  .course { display: none; }
+  .menu:not([hidden]) { display: inline-block; }
+  .contents {
+    position: static; max-height: none; padding: 1rem 0; border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .js .contents { display: none; }
+  .js .contents.open { display: block; }
+}
+@media screen and (min-width: 56.01rem) { .menu { display: none; } }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; border: 0; }
+.pager a {
+  flex: 0 1 48%; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 6px;
+  text-decoration: none; font-weight: 600;
+}
+.pager a:hover { border-color: var(--accent); }
+.pager a[rel="next"] { text-align: right; margin-left: auto; }
+.pager a span { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
+.footnotes-sep { margin-top: 3rem; border: 0; border-top: 1px solid var(--line); }
+.footnotes { font-size: .9rem; }
+blockquote { margin: 1.2em 0; padding-left: 1rem; border-left: 3px solid var(--line); }
+code, pre, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+code { font-size: .88em; overflow-wrap: break-word; }
+math[display="block"] { margin: 1.2em 0; overflow-x: auto; }
+figure { margin: 1.5em 0; text-align: center; }
+figure img { max-width: 100%; background: #fff; padding: .5rem; }
+figcaption { font-size: .88rem; color: var(--muted); }
+
+/* Examples */
+.example { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.example pre { margin: 0; padding: .8rem 1rem; overflow-x: auto; background: var(--code-bg); line-height: 1.5; }
+.example pre code { font-size: .875rem; overflow-wrap: normal; }
+.tabs { display: none; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.js .tabs { display: flex; }
+.tabs button {
+  flex: none; padding: .4rem .8rem; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.label, .only, .source, .copy { margin: 0; padding: .3rem 1rem; font-size: .78rem; color: var(--muted); }
+.label, .only { font-weight: 600; border-bottom: 1px solid var(--line); }
+.copy button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+html:not(.js) .copy { display: none; }
+.note { padding: .6rem 1rem; background: var(--note-bg); border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.5; }
+.note p { margin: .2rem 0; }
+
+/* On screen, show one language. Without JavaScript, every version appears in order. */
+@media screen {
+  .js .label { display: none; }
+  .js .panel { display: none; }
+  .js[data-lang="scheme"] .panel[data-lang="scheme"],
+  .js[data-lang="elixir"] .panel[data-lang="elixir"],
+  .js[data-lang="python"] .panel[data-lang="python"],
+  .js[data-lang="csharp"] .panel[data-lang="csharp"],
+  .js[data-lang="c"] .panel[data-lang="c"] { display: block; }
+}
+
+/* Fit all five tabs on a phone. */
+@media screen and (max-width: 30rem) {
+  .tabs button { flex: 1 0 auto; padding: .4rem .45rem; }
+}
+
+/* On paper, show Scheme, Elixir and the selected language. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --text: #000; --muted: #444; --line: #aaa; --code-bg: #fff; --accent: #000;
+    --note-bg: #fff; --kw: #000; --str: #000; --num: #000; --fn: #000;
+  }
+  body { font-size: 10.5pt; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .middle { padding: 0; }
+  .top, nav, .js .tabs, .copy { display: none; }
+  .panel { display: none; break-inside: avoid; }
+  .panel[data-lang="scheme"], .panel[data-lang="elixir"],
+  [data-lang="python"] .panel[data-lang="python"],
+  [data-lang="csharp"] .panel[data-lang="csharp"],
+  [data-lang="c"] .panel[data-lang="c"] { display: block; }
+  .panel + .panel { border-top: 1px solid var(--line); }
+  .example pre { white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  figure { break-inside: avoid; }
+}
+
+/* Syntax colors (Pygments class names) */
+.k, .kd, .kn, .kr, .kt, .kc, .ow { color: var(--kw); }
+.s, .s1, .s2, .se, .sc { color: var(--str); }
+.mi, .mf, .m { color: var(--num); }
+.nf, .nc { color: var(--fn); }
+.c, .c1, .cm, .ch { color: var(--muted); }
+
+footer { margin-top: 4rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+footer h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
+
+</style>
+<script>
+(function () {
+  var root = document.documentElement, theme = null;
+  root.classList.add('js');
+  try { theme = localStorage.getItem('cse382-theme'); } catch (e) {}
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  root.dataset.theme = theme;
+})();
+</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="../index.html">CSE 382<span class="course">: The Principles of Programming Languages</span></a>
+<div class="tools">
+<button type="button" class="menu" aria-expanded="false" aria-controls="contents" hidden>Contents</button>
+<button type="button" class="theme" hidden></button>
+<img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgdmlld0JveD0iMCAwIDIyNTQuMzA2NiAxNDU0LjYiCiAgIGhlaWdodD0iMTQ1NC42IgogICB3aWR0aD0iMjI1NC4zMDY2IgogICB4bWw6c3BhY2U9InByZXNlcnZlIgogICBpZD0ic3ZnMiIKICAgdmVyc2lvbj0iMS4xIj48bWV0YWRhdGEKICAgICBpZD0ibWV0YWRhdGE4Ij48cmRmOlJERj48Y2M6V29yawogICAgICAgICByZGY6YWJvdXQ9IiI+PGRjOmZvcm1hdD5pbWFnZS9zdmcreG1sPC9kYzpmb3JtYXQ+PGRjOnR5cGUKICAgICAgICAgICByZGY6cmVzb3VyY2U9Imh0dHA6Ly9wdXJsLm9yZy9kYy9kY21pdHlwZS9TdGlsbEltYWdlIiAvPjwvY2M6V29yaz48L3JkZjpSREY+PC9tZXRhZGF0YT48ZGVmcwogICAgIGlkPSJkZWZzNiI+PGNsaXBQYXRoCiAgICAgICBpZD0iY2xpcFBhdGgxOCIKICAgICAgIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aAogICAgICAgICBpZD0icGF0aDE2IgogICAgICAgICBkPSJNIDAsMTA5MC45NDcgSCAxNjkwLjcyOCBWIDAgSCAwIFoiIC8+PC9jbGlwUGF0aD48L2RlZnM+PGcKICAgICB0cmFuc2Zvcm09Im1hdHJpeCgxLjMzMzMzMzMsMCwwLC0xLjMzMzMzMzMsMCwxNDU0LjYpIgogICAgIGlkPSJnMTAiPjxnCiAgICAgICBpZD0iZzEyIj48ZwogICAgICAgICBjbGlwLXBhdGg9InVybCgjY2xpcFBhdGgxOCkiCiAgICAgICAgIGlkPSJnMTQiPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTM0LjExOTEsOTk5LjU0MDUpIgogICAgICAgICAgIGlkPSJnMjAiPjxwYXRoCiAgICAgICAgICAgICBpZD0icGF0aDIyIgogICAgICAgICAgICAgc3R5bGU9ImZpbGw6I2ZmZmZmZjtmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZSIKICAgICAgICAgICAgIGQ9Im0gMCwwIC0wLjA2NSwtMzU3LjczMyBjIDAsLTExLjU5MiAwLjY5MiwtMTUuNzE2IC03LjUyOSwtMjAuODMxIC04LjA1MSwtNC45ODcgLTE2LjI4NiwtNS44MSAtMjkuNTMsLTguMDcxIDAsMCAtMC4xNCwtMC4wMSAtMC4yNCwtMC4wMzEgLTEuMzIyLC0wLjMzNSAtMS4wODIsLTUuMzMzIDAuMjQsLTUuMzMzIGggMjg5LjM4MSBjIDEyMi4wNTksMCAxNzMuMzkyLDQ4LjQ0MiAxNzMuMzkyLDEyMy45ODcgMCw1NS44NjkgLTI2LjAxMSw5MC4wMTIgLTc3LjUxNSwxMDIuODQ4IC0wLjg2NywwLjIxOSAtMC45MTgsMS4zNzQgMCwxLjY1MSAzMi44MTcsMTAuMjMzIDYyLjk5LDMzLjk5IDYyLjk5LDkyLjEzOSAwLDc4Ljg2MyAtNTMuMjg1LDEwNS41NjkgLTE2OS41MDcsMTA1LjU2OSBsIC0yNzguNjQ0LDAuMDAzIGMgLTEuMzE5LDAgLTEuNTksLTQuOTg3IC0wLjI2MSwtNS4zMiAwLjEwMywtMC4wMiAwLjIzOSwtMC4wNDggMC4yMzksLTAuMDQ4IDEzLjI1NSwtMi4yNTQgMjEuNDkzLC0zLjA3NiAyOS41MzMsLTguMDY3IEMgMC42OTUsMTUuNjY1IDAsMTEuNTk5IDAsMCBtIDEzNS43ODIsLTMwMC4zMjIgdiA4NS45MzkgYyAwLDUuNzYyIC0wLjY5OSwxMC4wMyAtMC42OTksMTAuMDMgMCwwIDUuMDM2LC0wLjY5OSAxMC4wNTQsLTAuNjk5IGggNDcuMzY3IGMgMzcuNzcxLDAgODMuOTk2LDAgODMuOTk2LC01Mi4zMTYgMCwtMzguNjkzIC0zMy4wOTUsLTUyLjI3NiAtNzcuNjQyLC01Mi4yNzYgaCAtNTMuNzMxIGMgLTUuMDcsMCAtOS45MTMsLTAuNzUgLTkuOTEzLC0wLjc1IDAsMCAwLjU2OCw1LjE1NiAwLjU2OCwxMC4wNzIgbSAwLDE3MC40ODcgdiA3NC4yNzggYyAwLDUuNzQ1IC0wLjgyOSwxMC4xOTggLTAuODI5LDEwLjE5OCAwLDAgNS4xODYsLTAuODI5IDEwLjIyMiwtMC44MjkgaCA1NS45OTUgYyA0Mi42MjksMCA2Ny42MzcsLTYuNjE1IDY3LjYzNywtNDUuMzQ5IDAsLTI1LjE3OCAtMTUuNTI5LC00Ny42NDcgLTY1Ljg5OSwtNDcuNjQ3IGggLTU3LjczMyBjIC01LjAzOSwwIC0xMC4wNDQsLTAuNjQ0IC0xMC4wNDQsLTAuNjQ0IDAsMCAwLjY1MSw0Ljg1OCAwLjY1MSw5Ljk5MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTkyLjE3MzEsOTk5LjUzKSIKICAgICAgICAgICBpZD0iZzI0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgyNiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIDAsMTEuNjAzIC0wLjY1MSwxNS42NzYgNy41NSwyMC43NzMgOC4wNjMsNC45OTEgMTYuMjk5LDUuODE0IDI5LjU0OSw4LjA2OCAwLDAgMC4xMjMsMC4wMjcgMC4yNDcsMC4wNDggMS4zMywwLjMzMiAxLjA3NSw1LjMxNiAtMC4yNDcsNS4zMTYgbCAtMjEzLjQ2NSwwLjAxMSBjIC0xLjMyMiwwIC0xLjU4MiwtNC45ODkgLTAuMjQsLTUuMzE3IDAuMDk2LC0wLjAyNyAwLjIzMywtMC4wNTIgMC4yMzMsLTAuMDUyIDEzLjQ3LC0xLjY5MiAxOS43NjYsLTMuMDY5IDI3Ljc4OSwtOC4wNjQgOC4yMTQsLTUuMDkgNy41MTYsLTkuMjAxIDcuNTE2LC0yMC43OTMgdiAtMjE0Ljk4NiBjIDAsLTQ5LjAwOCAtMjguMDU2LC04Ni43IC04My44MTIsLTg2LjcgLTU1Ljc1NSwwIC04My44MzIsMzcuNjkyIC04My44MzIsODYuNyBsIDAuMDA3LDIxNC45NDUgYyAwLDExLjU5MiAtMC42NzgsMTUuNzI3IDcuNTI5LDIwLjgyMSA4LjA1MSw0Ljk4NCAxNC43NDQsNi4yMjggMjcuNzc1LDguMDcxIDAsMCAwLjE1OCwwLjAyNyAwLjI0NywwLjA0OCAxLjM0MywwLjMyOSAxLjA4Myw1LjMxNiAtMC4yNTMsNS4zMTYgbCAtMjAxLjQyOCwtMC4wMSBjIC0xLjUxNCwwIC0xLjE5OSwtNS4wMTUgMC4wMzUsLTUuMjg2IDAuMTQ0LC0wLjAzMSAwLjI2NywtMC4wNjIgMC4yNjcsLTAuMDYyIDcuMzc4LC0wLjQ1NSAxMi40MjEsLTAuODc3IDE2LjkzNiwtNC43MzQgNi43MjIsLTUuNzA0IDcuODE3LC0xMi41MTQgNy44MTcsLTI0LjExMyBsIC0wLjAxMywtMjExLjMyMSBjIDAsLTEwMS44OTUgNTUuNzQyLC0xODguMzg1IDIyNC45MTMsLTE4OC4zODUgMTY5LjE1OCwwIDIyNC44OCw4Ni40OSAyMjQuODgsMTg4LjM4NSB6IiAvPjwvZz48ZwogICAgICAgICAgIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0NS4zNjQ1LDYwNy41NDE2KSIKICAgICAgICAgICBpZD0iZzI4Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgzMCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJNIDAsMCBDIDEuMzQzLDAgMS42MTcsNC45OTggMC4zMTUsNS4zMjMgMC4xNzEsNS4zNTQgMC4wMjcsNS4zNTQgMC4wMjcsNS4zNTQgYyAtMTMuMjA5LDIuMjYxIC0yMS40NDQsMy4wODMgLTI5LjUxNSw4LjA3MSAtOC4yLDUuMTI0IC03LjUyMyw5LjIzOSAtNy41MjMsMjAuODMxIHYgMTM1Ljc1OCBsIDE0Ny42MDQsMjE5LjE3MiBjIDguMDg1LDEyLjAyMSAxMy4yMzcsMTguMjk3IDE5Ljg5NiwyMy44ODQgMS4xMjQsMC45NTkgMy44MzcsMi43NTEgNS40ODksMy44MDIgNi4wOSwzLjA1MyA4LjQzMywzLjc1OCAxNS45NywzLjk4NSAwLDAgMC4xMSwwLjA0IDAuMjI2LDAuMDQ0IDEuMzU2LDAuMTc0IDEuNzQ3LDUuMjg1IDAuMjEyLDUuMjg1IGwgLTE5OS4wNzEsMC4wMTggYyAtMS42MTYsMCAtMS4zMDEsLTUuMjA0IDAuMDk2LC01LjM0NCAwLjA4MywtMC4wMDMgMC4yMzMsLTAuMDUyIDAuMjMzLC0wLjA1MiA5LjY1NCwwIDIxLjU1NSwtMC4wODkgMTkuNjM2LC0xMy45NTIgLTEuMTIzLC0xMy40MzkgLTU4LjQ2OSwtOTYuNDIyIC03OC45MiwtMTI3LjkzNCAtMi45MjUsLTQuNTA1IC01LjIsLTkuMTcgLTYuMiwtMTQuODM2IC0wLjcyNiw1LjU3MyAtNC4yMiwxMS4yNjMgLTYuNjAxLDE0Ljc4MSAtMjguNDg3LDQyLjQwOSAtNzcuMjExLDExMS4xNzkgLTc4LjYxOSwxMjguMDE2IC0xLjE3MSwxNC4zODUgOS45NjksMTMuOTc0IDE5LjYyNiwxMy45NzQgMCwwIDAuMTMzLDAuMDQ0IDAuMjYsMC4wNTQgMS4zNzQsMC4xMyAxLjg4NSw1LjI5MyAwLjI1Myw1LjI5MyBsIC0yMDkuMDQ1LC0wLjAxMSBjIC0xLjI1NCwwIC0xLjEwNywtNC44MTIgMC4xMiwtNS4yODIgMC4wOTksLTAuMDQxIDAuMjU3LC0wLjA1MSAwLjI1NywtMC4wNTEgOC45MjYsLTAuOTExIDEzLjc5NSwtMC4yODEgMjQuMjQ2LC01LjM4NSAxLjIzLC0wLjU5MyA0LjE1MiwtMi41MzIgNS4yNzYsLTMuNDg4IDYuNjQ2LC01LjU5NyAxMC43MTEsLTEwLjc2IDE4LjgxNywtMjIuNzg0IGwgMTQ3LjM4OCwtMjE4LjI1MyAwLjAxLC0xMzYuNjg0IGMgMCwtMTEuNTkyIDAuNjg1LC0xNS43MTcgLTcuNTMzLC0yMC44MzEgLTguMDM3LC00Ljk5OCAtMTYuMjc1LC01LjgyIC0yOS41MDgsLTguMDgxIDAsMCAtMC4xNTgsMCAtMC4yNTcsLTAuMDMxIEMgLTIyOC40ODYsNC45OTggLTIyOC4yMzMsMCAtMjI2Ljg5LDAgWiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MTIuNzMzMSw0MDAuODc2NSkiCiAgICAgICAgICAgaWQ9ImczMiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzQiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMjQuODE1LDAgLTM1LjE1NCwtMy4zMzcgLTM4LjA0OCwtNy4wNjQgLTIuNDc4LC0zLjI3NSAtNi4xOTEsLTIxLjUwNiAtNi4xOTEsLTgxLjg1OSB2IC02MS42MTQgYyAwLC01Mi45NjcgMy43MTMsLTczLjU5NiA5LjA4NSwtNzkuNDA1IDcuNDY0LC03Ljg0NSAxNi45NTQsLTEwLjczNyAzOC40NzcsLTEwLjczNyA4MS4wMzcsMCAxMTguMjYzLDM4LjQ1IDExOC4yNjMsMTE2LjE5OCBDIDEyMS41ODYsLTYxLjIxNiA3OC45NzEsMCAwLDAgTSAxMTYuNjIyLC0yMTMuNDA0IEMgODguMTA0LC0yNDEuOTI1IDU2LjY3LC0yNTQuMzEzIDMuNzQ0LC0yNTQuMzEzIGMgLTE4LjIyMSwwIC00Ny41NzIsMC44MjkgLTYyLjg3NywwLjgyOSAtMTUuMzIzLDAgLTM0LjMyMiwtMC44MjkgLTUyLjUxNiwtMC44MjkgLTEuMjUsMCAtMS42NjEsNC45MTkgMC40MTEsNS4zNzIgMTYuMTA4LDEuNjQ0IDIzLjE2OCw0LjExIDI4LjEwOCw3LjAxNiA1LjQxNiwyLjg5MSA4LjY3NCw5LjkzNCA4LjY3NCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjI1OCw4OC45MDkgLTguNjc0LDkxLjQxNyAtNC45NCwyLjg5MSAtMTIsNS4zMyAtMjguMTA4LDcuMDI5IC0yLjA3MiwwLjM5OCAtMS42NjEsNS4zNjUgLTAuNDExLDUuMzY1IDE4LjE5NCwwIDM3LjE5MywtMC44MyA1Mi41MTYsLTAuODMgMTUuMzA1LDAgNTMuMzQ3LDAuODMgNzEuOTU1LDAuODMgODMuMTIsMCAxNDMuMDY4LC01NS44MTcgMTQzLjA2OCwtMTMwLjY3NSAwLC0zNS45ODMgLTE0LjQ1NiwtNzEuMTI5IC0zOS4yNjgsLTk2LjM2MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NTAuMTcyMiwzNjMuNjI1OSkiCiAgICAgICAgICAgaWQ9ImczNiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzgiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgLTM2LjM5NywtOTkuNjUyIGggNzMuMTk1IHogbSA1MS4yNjQsLTIxNy4wNjIgYyAtMS4yMTksMCAtMS42MzcsNC45MTkgMCw1LjM3MiAxMi43OTIsMS4yMzIgMjAuNjg0LDMuNzA2IDIwLjY4NCw5LjkwNiAwLDcuMDQ0IC01LjM3NSwyNS42MzEgLTI4Ljk2NCw4NS4yMTYgaCAtODUuNTU1IGMgLTE5LjQ2LC01My4zNzggLTI0LjAwMywtNzMuNjM3IC0yNC4wMDMsLTgyLjMyNCAwLC03LjQzNCA1Ljc4MiwtMTEuMTU1IDIzLjU4OSwtMTIuNzk4IDEuNjM0LC0wLjQ1MyAxLjIxNiwtNS4zNzIgMCwtNS4zNzIgaCAtODQuNzk1IGMgLTEuMjUsMCAtMi4wNjYsNC45MTkgMCw1LjM3MiAxMi40MjEsMS4yMzIgMTkuODQxLDMuNzA2IDI2LjAyOCw3LjgyMyA0LjE2MiwzLjMzIDExLjU4Miw5LjEyNyA0MS4zNTUsOTAuNTgxIGwgMjEuOTMsNjAuMzYgYyAxMi44MjMsMzQuNzM2IDI2LjQ4Myw3MC43MzMgMzYuODE5LDEwMi45ODEgMC44MTksMi44NzEgMTMuMjIzLDIuODcxIDE0LjA0MiwwIDEyLjQxNCwtMzUuOTg5IDIzLjE3NCwtNjUuMzM0IDM3LjY1MSwtMTAyLjk4MSBsIDIzLjU1MSwtNjAuMzYgYyAzMi4yNDIsLTgxLjQ1NCAzNy42NDEsLTg3LjY2MiA0My40MSwtOTEuMzg5IDcuMDQzLC00LjU3IDEzLjI2NCwtNS43ODMgMjQuODQyLC03LjAxNSAxLjYwMywtMC40NTMgMS4yNDEsLTUuMzcyIDAsLTUuMzcyIHoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEzOS4zMTA4LDE0Ni41NjM2KSIKICAgICAgICAgICBpZD0iZzQwIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0MiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjY4NiwwIC0xLjY4Niw0LjkxOSAwLjQxMSw1LjM3MiAxNi4xLDEuNjQ0IDIzLjE1Nyw0LjExIDI4LjEwNCw3LjAxNiA0Ljk2LDIuODkxIDguNjUzLDkuOTM0IDguNjUzLDkxLjM4OCB2IDI1LjY0NSBoIC0xNTYuMzA1IHYgLTI1LjY0NSBjIDAsLTgxLjQ1NCAzLjc2MSwtODguNDk3IDguNzA4LC05MS4zODggNC45NiwtMi45MDYgMTEuOTYyLC01LjM3MiAyOC4xMTcsLTcuMDE2IEMgLTgwLjIyOSw0LjkxOSAtODAuMjI5LDAgLTgxLjQ3NSwwIGggLTEwNS4wNTEgYyAtMS4yNTQsMCAtMS42NTEsNC45MTkgMC40MzIsNS4zNzIgMTYuMSwxLjY0NCAyMy4xNyw0LjExIDI4LjEwMyw3LjAxNiA1LjM1OCwyLjg5MSA4LjY4OCw5LjkzNCA4LjY4OCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjMzLDg4LjkwOSAtOC42ODgsOTEuNDE3IC00LjkzMywyLjg5MSAtMTIuMDAzLDUuMzMgLTI4LjEwMyw3LjAyOSAtMi4wODMsMC4zOTcgLTEuNjg2LDUuMzY1IC0wLjQzMiw1LjM2NSBoIDEwNS4wNTEgYyAxLjI0NiwwIDEuMjQ2LC00Ljk2OCAtMC44MzcsLTUuMzY1IC0xNi4xNTUsLTEuNjk5IC0yMy4xNTcsLTQuMTM4IC0yOC4xMTcsLTcuMDI5IC00Ljk0NywtMi41MDggLTguNzA4LC05Ljk0OSAtOC43MDgsLTkxLjQxNyB2IC0xOS40MSBIIDM3LjE2OCB2IDE5LjQxIGMgMCw4MS40NjggLTMuNjkzLDg4LjkwOSAtOC42NTMsOTEuNDE3IC00Ljk0NywyLjg5MSAtMTIuMDA0LDUuMzMgLTI4LjEwNCw3LjAyOSAtMi4wOTcsMC4zOTcgLTIuMDk3LDUuMzY1IC0wLjQxMSw1LjM2NSBoIDEwNC42MTkgYyAxLjY0NCwwIDEuNjQ0LC00Ljk2OCAtMC40MDUsLTUuMzY1IC0xNi4xNzUsLTEuNjk5IC0yMy4xOTgsLTQuMTM4IC0yOC4xNzksLTcuMDI5IC00LjkzMywtMi41MDggLTguNjg3LC05Ljk0OSAtOC42ODcsLTkxLjQxNyB2IC02MC4zNiBjIDAsLTgxLjQ1NCAzLjc1NCwtODguNDk3IDguNjg3LC05MS4zODggQyA4MS4wMTYsOS40ODIgODguMDM5LDcuMDE2IDEwNC4yMTQsNS4zNzIgMTA2LjI2Myw0LjkxOSAxMDYuMjYzLDAgMTA0LjYxOSwwIFoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQ2My40NzEzLDQwMS42OTgxKSIKICAgICAgICAgICBpZD0iZzQ0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0NiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC03My45OTMsMCAtOTguMzk4LC01OS4xNDcgLTk4LjM5OCwtMTEyLjQ5MSAwLC02Ny40MTYgNDIuNTc0LC0xMjkuODMxIDEwOC43MTYsLTEyOS44MzEgNzMuNjUyLDAgOTguMDI4LDU5LjE0IDk4LjAyOCwxMTIuNDk4IEMgMTA4LjM0NiwtNjIuNDcgNjYuMTc2LDAgMCwwIG0gMi4wODMsLTI1Ny42NDkgYyAtNzguNTU3LDAgLTEzNC44MTksNTguMzE4IC0xMzQuODE5LDEzMy4xNzYgMCw3MS4xMjIgNTYuMjYyLDEzOS43NjUgMTQwLjY0MywxMzkuNzY1IDc4LjkzMywwIDEzNC43NzgsLTU4LjI5NyAxMzQuNzc4LC0xMzMuMTU0IDAsLTcxLjEzIC01NS44NDUsLTEzOS43ODcgLTE0MC42MDIsLTEzOS43ODciIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYuMjY1OSw1MTQuNjU1MSkiCiAgICAgICAgICAgaWQ9Imc0OCI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoNTAiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMS45MDgsMCAtMy40NjYsLTEuNTUyIC0zLjQ2NiwtMy40NDYgMCwtMS45MjkgMS41NTgsLTMuNDkgMy40NjYsLTMuNDkgaCAxNDg2LjkxMSBjIDEuOTI1LDAgMy40OCwxLjU2MSAzLjQ4LDMuNDkgMCwxLjg5NCAtMS41NTUsMy40NDYgLTMuNDgsMy40NDYgeiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NS45NTA5LDE0Ni42MTgzKSIKICAgICAgICAgICBpZD0iZzUyIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg1NCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjIzNywwIC0xLjIzNyw0Ljk0IDAuNDM1LDUuMzc4IDE2LjEwNCwxLjY1OSAyNi44NzcsNC4xMDQgMzEuODQxLDcuMDMgNC45NjQsMi44ODQgOC42NzcsOS45MDcgOC42NzcsOTEuMzU1IHYgNjAuMzYgYyAwLDgxLjQyNyAtMy43MTMsODguODc0IC04LjY3Nyw5MS4zNzUgLTQuOTY0LDIuODkxIC0xNS43MzcsNS4zNDQgLTMxLjg0MSw3LjAzIC0xLjY3MiwwLjQxMSAtMS42NzIsNS4zNzEgLTAuNDM1LDUuMzcxIGggMTExLjYzMSBjIDEuMjQsMCAxLjY1MiwtNC45NiAtMC40MTEsLTUuMzcxIC0xNi4xMDcsLTEuNjg2IC0yNi40NiwtNC4xMzkgLTMxLjQwMywtNy4wMyAtNS4zNzgsLTIuNTAxIC05LjExOSwtOS45NDggLTkuMTE5LC05MS4zNzUgdiAtNjAuMzYgYyAwLC04MS40NDggMy43NDEsLTg4LjQ3MSA5LjExOSwtOTEuMzU1IEMgODQuNzYsOS40ODIgOTUuMTEzLDcuMDM3IDExMS4yMiw1LjM3OCAxMTMuMjgzLDQuOTQgMTEyLjg3MSwwIDExMS42MzEsMCBaIiAvPjwvZz48L2c+PC9nPjwvZz48L3N2Zz4=" alt="BYU-Idaho">
+</div>
+</header>
+<div class="layout">
+<nav class="contents" id="contents" aria-label="Readings"><ol><li><details class="unit"><summary>Unit 1: Elements of Programs</summary><ol><li><a href="../unit-1/sicp-1.html">1 Building Abstractions with Procedures</a></li><li><a href="../unit-1/sicp-1.1.html">1.1 The Elements of Programming</a><ol><li><a href="../unit-1/sicp-1.1.2.html">1.1.2 Naming and the Environment</a></li><li><a href="../unit-1/sicp-1.1.3.html">1.1.3 Evaluating Combinations</a></li><li><a href="../unit-1/sicp-1.1.4.html">1.1.4 Compound Procedures</a></li><li><a href="../unit-1/sicp-1.1.5.html">1.1.5 The Substitution Model for Procedure Application</a></li><li><a href="../unit-1/sicp-1.1.6.html">1.1.6 Conditional Expressions and Predicates</a></li><li><a href="../unit-1/sicp-1.1.7.html">1.1.7 Example: Square Roots by Newton’s Method</a></li><li><a href="../unit-1/sicp-1.1.8.html">1.1.8 Procedures as Black-Box Abstractions</a></li><li><a href="../unit-1/sicp-1.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-1/sicp-1.2.html">1.2 Procedures and the Processes They Generate</a><ol><li><a href="../unit-1/sicp-1.2.2.html">1.2.2 Tree Recursion</a></li><li><a href="../unit-1/sicp-1.2.3.html">1.2.3 Orders of Growth</a></li><li><a href="../unit-1/sicp-1.2.4.html">1.2.4 Exponentiation</a></li><li><a href="../unit-1/sicp-1.2.5.html">1.2.5 Greatest Common Divisors</a></li><li><a href="../unit-1/sicp-1.2.6.html">1.2.6 Example: Testing for Primality</a></li><li><a href="../unit-1/sicp-1.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit" open><summary>Unit 2: Parts and Wholes</summary><ol><li><a href="../unit-2/sicp-1.3.html">1.3 Formulating Abstractions with Higher-Order Procedures</a><ol><li><a href="../unit-2/sicp-1.3.2.html" aria-current="page">1.3.2 Constructing Procedures Using Lambda</a></li><li><a href="../unit-2/sicp-1.3.3.html">1.3.3 Procedures as General Methods</a></li><li><a href="../unit-2/sicp-1.3.4.html">1.3.4 Procedures as Returned Values</a></li><li><a href="../unit-2/sicp-1.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.html">2 Building Abstractions with Data</a></li><li><a href="../unit-2/sicp-2.1.html">2.1 Introduction to Data Abstraction</a><ol><li><a href="../unit-2/sicp-2.1.2.html">2.1.2 Abstraction Barriers</a></li><li><a href="../unit-2/sicp-2.1.3.html">2.1.3 What Is Meant by Data?</a></li><li><a href="../unit-2/sicp-2.1.4.html">2.1.4 Extended Exercise: Interval Arithmetic</a></li><li><a href="../unit-2/sicp-2.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.2.html">2.2 Hierarchical Data and the Closure Property</a><ol><li><a href="../unit-2/sicp-2.2.2.html">2.2.2 Hierarchical Structures</a></li><li><a href="../unit-2/sicp-2.2.3.html">2.2.3 Sequences as Conventional Interfaces</a></li><li><a href="../unit-2/sicp-2.2.3-nested-mappings.html">2.2.3, continued: Nested Mappings</a></li><li><a href="../unit-2/sicp-2.2.4.html">2.2.4 Example: A Picture Language</a></li><li><a href="../unit-2/sicp-2.2.4-painters.html">2.2.4, continued: Painters</a></li><li><a href="../unit-2/sicp-2.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 3: State and Change</summary><ol><li><a href="../unit-3/sicp-3.html">3 Modularity, Objects, and State</a></li><li><a href="../unit-3/sicp-3.1.html">3.1 Assignment and Local State</a><ol><li><a href="../unit-3/sicp-3.1.2.html">3.1.2 The Benefits of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1.3.html">3.1.3 The Costs of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.2.html">3.2 The Environment Model of Evaluation</a><ol><li><a href="../unit-3/sicp-3.2.2.html">3.2.2 Applying Simple Procedures</a></li><li><a href="../unit-3/sicp-3.2.3.html">3.2.3 Frames as the Repository of Local State</a></li><li><a href="../unit-3/sicp-3.2.4.html">3.2.4 Internal Definitions</a></li><li><a href="../unit-3/sicp-3.2-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.3.html">3.3 Modeling with Mutable Data</a><ol><li><a href="../unit-3/sicp-3.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.4.html">3.4 Concurrency: Time Is of the Essence</a><ol><li><a href="../unit-3/sicp-3.4.2.html">3.4.2 Mechanisms for Controlling Concurrency</a></li><li><a href="../unit-3/sicp-3.4.2-implementing-serializers.html">3.4.2, continued: Implementing serializers</a></li><li><a href="../unit-3/sicp-3.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 4: Dispatch and Design</summary><ol><li><a href="../unit-4/cse382-properties.html">Specifying a Program with Properties</a><ol></ol></li><li><a href="../unit-4/sicp-2.4.html">2.4 Multiple Representations for Abstract Data</a><ol><li><a href="../unit-4/sicp-2.4.1.html">2.4.1 Representations for Complex Numbers</a></li><li><a href="../unit-4/sicp-2.4.2.html">2.4.2 Tagged data</a></li><li><a href="../unit-4/sicp-2.4.3.html">2.4.3 Data-Directed Programming and Additivity</a></li><li><a href="../unit-4/sicp-2.4.3-message-passing.html">2.4.3, continued: Message passing</a></li><li><a href="../unit-4/sicp-2.4-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-4/sicp-2.5.html">2.5 Systems with Generic Operations</a><ol><li><a href="../unit-4/sicp-2.5.2.html">2.5.2 Combining Data of Different Types</a></li><li><a href="../unit-4/sicp-2.5.2-hierarchies-of-types.html">2.5.2, continued: Hierarchies of types</a></li><li><a href="../unit-4/sicp-2.5-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 5: Languages as Programs</summary><ol><li><a href="../unit-5/sicp-4.html">4 Metalinguistic Abstraction</a></li><li><a href="../unit-5/sicp-4.1.html">4.1 The Metacircular Evaluator</a><ol><li><a href="../unit-5/sicp-4.1.2.html">4.1.2 Representing Expressions</a></li><li><a href="../unit-5/sicp-4.1.3.html">4.1.3 Evaluator Data Structures</a></li><li><a href="../unit-5/sicp-4.1.4.html">4.1.4 Running the Evaluator as a Program</a></li><li><a href="../unit-5/sicp-4.1.5.html">4.1.5 Data as Programs</a></li><li><a href="../unit-5/sicp-4.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-5/cse382-computability.html">What Can Be Computed, and What Cannot</a><ol></ol></li><li><a href="../unit-5/sicp-4.2.html">4.2 Variations on a Scheme — Lazy Evaluation</a><ol><li><a href="../unit-5/sicp-4.2.2.html">4.2.2 An Interpreter with Lazy Evaluation</a></li><li><a href="../unit-5/sicp-4.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 6: Beyond the Paradigm</summary><ol><li><a href="../unit-6/cse382-extending-a-language.html">Extending a Language</a><ol></ol></li><li><a href="../unit-6/sicp-2.3.html">2.3 Symbolic Data</a><ol><li><a href="../unit-6/sicp-2.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.3.html">4.3 Variations on a Scheme — Nondeterministic Computing</a><ol><li><a href="../unit-6/sicp-4.3.1.html">4.3.1 Amb and Search</a></li><li><a href="../unit-6/sicp-4.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.4.html">4.4 Logic Programming</a><ol><li><a href="../unit-6/sicp-4.4.1.html">4.4.1 Deductive Information Retrieval</a></li><li><a href="../unit-6/sicp-4.4.1-rules.html">4.4.1, continued: Rules</a></li><li><a href="../unit-6/sicp-4.4.2.html">4.4.2 How the Query System Works</a></li><li><a href="../unit-6/sicp-4.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li></ol></nav>
+<div class="middle">
+<main>
+<h2 id="s1.3.2">1.3.2 Constructing Procedures Using Lambda</h2>
+<p>In using <code>sum</code> as in 1.3.1, it seems terribly awkward to have to define trivial procedures such as <code>pi-term</code> and <code>pi-next</code> just so we can use them as arguments to our higher-order procedure. Rather than define <code>pi-next</code> and <code>pi-term</code>, it would be more convenient to have a way to directly specify “the procedure that returns its input incremented by 4” and “the procedure that returns the reciprocal of its input times its input plus 2.” We can do this by introducing the special form <code>lambda</code>, which creates procedures. Using <code>lambda</code> we can describe what we want as</p>
+<div class="example tabbed" id="example-lambda-plus-4"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="lambda-plus-4-scheme-tab" data-lang="scheme" aria-controls="lambda-plus-4-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="lambda-plus-4-elixir-tab" data-lang="elixir" aria-controls="lambda-plus-4-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="lambda-plus-4-python-tab" data-lang="python" aria-controls="lambda-plus-4-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="lambda-plus-4-csharp-tab" data-lang="csharp" aria-controls="lambda-plus-4-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="lambda-plus-4-scheme" data-lang="scheme" aria-labelledby="lambda-plus-4-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="mi">4</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="lambda-plus-4-elixir" data-lang="elixir" aria-labelledby="lambda-plus-4-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="k">end</span></code></pre></div><div class="panel" role="tabpanel" id="lambda-plus-4-python" data-lang="python" aria-labelledby="lambda-plus-4-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span> <span class="o">+</span> <span class="mi">4</span></code></pre></div><div class="panel" role="tabpanel" id="lambda-plus-4-csharp" data-lang="csharp" aria-labelledby="lambda-plus-4-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span></code></pre></div></div>
+<p>and</p>
+<div class="example tabbed" id="example-lambda-pi-term"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="lambda-pi-term-scheme-tab" data-lang="scheme" aria-controls="lambda-pi-term-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="lambda-pi-term-elixir-tab" data-lang="elixir" aria-controls="lambda-pi-term-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="lambda-pi-term-python-tab" data-lang="python" aria-controls="lambda-pi-term-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="lambda-pi-term-csharp-tab" data-lang="csharp" aria-controls="lambda-pi-term-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="lambda-pi-term-scheme" data-lang="scheme" aria-labelledby="lambda-pi-term-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="mi">2</span><span class="p">))))</span></code></pre></div><div class="panel" role="tabpanel" id="lambda-pi-term-elixir" data-lang="elixir" aria-labelledby="lambda-pi-term-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">))</span><span class="w"> </span><span class="k">end</span></code></pre></div><div class="panel" role="tabpanel" id="lambda-pi-term-python" data-lang="python" aria-labelledby="lambda-pi-term-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="mi">2</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="lambda-pi-term-csharp" data-lang="csharp" aria-labelledby="lambda-pi-term-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">))</span></code></pre></div></div>
+<p>Then our <code>pi-sum</code> procedure can be expressed without defining any auxiliary procedures as</p>
+<div class="example tabbed" id="example-pi-sum-lambda"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="pi-sum-lambda-scheme-tab" data-lang="scheme" aria-controls="pi-sum-lambda-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="pi-sum-lambda-elixir-tab" data-lang="elixir" aria-controls="pi-sum-lambda-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="pi-sum-lambda-python-tab" data-lang="python" aria-controls="pi-sum-lambda-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="pi-sum-lambda-csharp-tab" data-lang="csharp" aria-controls="pi-sum-lambda-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="pi-sum-lambda-scheme" data-lang="scheme" aria-labelledby="pi-sum-lambda-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">pi-sum</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">sum</span><span class="w"> </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="mi">2</span><span class="p">))))</span>
+<span class="w">       </span><span class="nv">a</span>
+<span class="w">       </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="mi">4</span><span class="p">))</span>
+<span class="w">       </span><span class="nv">b</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="pi-sum-lambda-elixir" data-lang="elixir" aria-labelledby="pi-sum-lambda-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Pi</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kn">import</span><span class="w"> </span><span class="nc">Series</span>
+
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">pi_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="n">sum</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">))</span><span class="w"> </span><span class="k">end</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="k">end</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Series do
+  def sum(term, a, next, b) do
+    if a &gt; b, do: 0, else: term.(a) + sum(term, next.(a), next, b)
+  end
+end
+
+defmodule Pi do
+  import Series
+
+  def pi_sum(a, b) do
+    sum(fn x -&gt; 1.0 / (x * (x + 2)) end, a, fn x -&gt; x + 4 end, b)
+  end
+end
+
+IO.inspect(8 * Pi.pi_sum(1, 1000))  # 3.139592655589783
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>fn x -&gt; x + 4 end</code> is Elixir's <code>lambda</code>: a function with no name. The short form <code>&amp;(&amp;1 + 4)</code> means the same.</p>
+</div></div><div class="panel" role="tabpanel" id="pi-sum-lambda-python" data-lang="python" aria-labelledby="pi-sum-lambda-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">pi_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)),</span> <span class="n">a</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span> <span class="o">+</span> <span class="mi">4</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def sum(term, a, next, b):
+    if a &gt; b:
+        return 0
+    return term(a) + sum(term, next(a), next, b)
+
+def pi_sum(a, b):
+    return sum(lambda x: 1.0 / (x * (x + 2)), a, lambda x: x + 4, b)
+
+print(8 * pi_sum(1, 1000))  # 3.139592655589783
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Python uses the same word as Scheme. The body of a Python <code>lambda</code> must be a single expression.</p>
+</div></div><div class="panel" role="tabpanel" id="pi-sum-lambda-csharp" data-lang="csharp" aria-labelledby="pi-sum-lambda-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">PiSum</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">Sum</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">)),</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Sum(Func&lt;double, double&gt; term, double a, Func&lt;double, double&gt; next, double b) =&gt;
+    a &gt; b ? 0 : term(a) + Sum(term, next(a), next, b);
+
+static double PiSum(double a, double b) =&gt;
+    Sum(x =&gt; 1.0 / (x * (x + 2)), a, x =&gt; x + 4, b);
+
+Console.WriteLine(8 * PiSum(1, 1000));  // 3.139592655589783
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>x =&gt; x + 4</code> is C#'s <code>lambda</code>. The types of <code>x</code> and the result come from the parameter it is passed to, here <code>Func&lt;double, double&gt;</code>.</p>
+</div></div></div>
+<p>Again using <code>lambda</code>, we can write the <code>integral</code> procedure without having to define the auxiliary procedure <code>add-dx</code>:</p>
+<div class="example tabbed" id="example-integral-lambda"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="integral-lambda-scheme-tab" data-lang="scheme" aria-controls="integral-lambda-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="integral-lambda-elixir-tab" data-lang="elixir" aria-controls="integral-lambda-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="integral-lambda-python-tab" data-lang="python" aria-controls="integral-lambda-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="integral-lambda-csharp-tab" data-lang="csharp" aria-controls="integral-lambda-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="integral-lambda-scheme" data-lang="scheme" aria-labelledby="integral-lambda-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">integral</span><span class="w"> </span><span class="nv">f</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="nv">dx</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="p">(</span><span class="nf">sum</span><span class="w"> </span><span class="nv">f</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="nv">dx</span><span class="w"> </span><span class="mf">2.0</span><span class="p">))</span>
+<span class="w">            </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">dx</span><span class="p">))</span>
+<span class="w">            </span><span class="nv">b</span><span class="p">)</span>
+<span class="w">     </span><span class="nv">dx</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="integral-lambda-elixir" data-lang="elixir" aria-labelledby="integral-lambda-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">integral</span><span class="p">(</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">dx</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">sum</span><span class="p">(</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dx</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dx</span><span class="w"> </span><span class="k">end</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dx</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Calculus do
+  def sum(term, a, next, b) do
+    if a &gt; b do
+      0
+    else
+      term.(a) + sum(term, next.(a), next, b)
+    end
+  end
+
+  def cube(x), do: x * x * x
+
+  def integral(f, a, b, dx) do
+    sum(f, a + dx / 2.0, fn x -&gt; x + dx end, b) * dx
+  end
+end
+
+IO.inspect(Calculus.integral(&amp;Calculus.cube/1, 0, 1, 0.01))  # 0.24998750000000042
+</textarea></div></div><div class="panel" role="tabpanel" id="integral-lambda-python" data-lang="python" aria-labelledby="integral-lambda-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">integral</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">dx</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">a</span> <span class="o">+</span> <span class="n">dx</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span> <span class="o">+</span> <span class="n">dx</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="o">*</span> <span class="n">dx</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def sum(term, a, next, b):
+    if a &gt; b:
+        return 0
+    else:
+        return term(a) + sum(term, next(a), next, b)
+
+def cube(x):
+    return x * x * x
+
+def integral(f, a, b, dx):
+    return sum(f, a + dx / 2.0, lambda x: x + dx, b) * dx
+
+print(integral(cube, 0, 1, 0.01))  # 0.24998750000000042
+</textarea></div></div><div class="panel" role="tabpanel" id="integral-lambda-csharp" data-lang="csharp" aria-labelledby="integral-lambda-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">Integral</span><span class="p">(</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">dx</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">Sum</span><span class="p">(</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dx</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dx</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dx</span><span class="p">;</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Sum(Func&lt;double, double&gt; term, double a, Func&lt;double, double&gt; next, double b) =&gt;
+    a &gt; b ? 0 : term(a) + Sum(term, next(a), next, b);
+
+static double Cube(double x) =&gt; x * x * x;
+
+static double Integral(Func&lt;double, double&gt; f, double a, double b, double dx) =&gt;
+    Sum(f, a + dx / 2.0, x =&gt; x + dx, b) * dx;
+
+Console.WriteLine(Integral(Cube, 0, 1, 0.01));  // 0.24998750000000042
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>The function with no name uses <code>dx</code>, which belongs to <code>integral</code>. It can, in all four languages, because it is written inside <code>integral</code>.</p>
+</div></div>
+<p>In general, <code>lambda</code> is used to create procedures in the same way as <code>define</code>, except that no name is specified for the procedure:</p>
+<div class="example tabbed" id="example-lambda-form"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="lambda-form-scheme-tab" data-lang="scheme" aria-controls="lambda-form-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="lambda-form-elixir-tab" data-lang="elixir" aria-controls="lambda-form-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="lambda-form-python-tab" data-lang="python" aria-controls="lambda-form-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="lambda-form-csharp-tab" data-lang="csharp" aria-controls="lambda-form-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="lambda-form-scheme" data-lang="scheme" aria-labelledby="lambda-form-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code>(lambda (⟨formal-parameters⟩) ⟨body⟩)</code></pre></div><div class="panel" role="tabpanel" id="lambda-form-elixir" data-lang="elixir" aria-labelledby="lambda-form-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code>fn ⟨formal-parameters⟩ -&gt; ⟨body⟩ end</code></pre></div><div class="panel" role="tabpanel" id="lambda-form-python" data-lang="python" aria-labelledby="lambda-form-python-tab"><p class="label">Python</p><pre tabindex="0"><code>lambda ⟨formal-parameters⟩: ⟨body⟩</code></pre><div class="note"><strong>CSE 382 note</strong><p>The body of a Python <code>lambda</code> is one expression. A function that needs statements is written with <code>def</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="lambda-form-csharp" data-lang="csharp" aria-labelledby="lambda-form-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code>(⟨formal-parameters⟩) =&gt; ⟨body⟩</code></pre><div class="note"><strong>CSE 382 note</strong><p>The body may be one expression, or statements between <code>{</code> and <code>}</code>.</p>
+</div></div></div>
+<p>The resulting procedure is just as much a procedure as one that is created using <code>define</code>. The only difference is that it has not been associated with any name in the environment. In fact,</p>
+<div class="example tabbed" id="example-plus4-define"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="plus4-define-scheme-tab" data-lang="scheme" aria-controls="plus4-define-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="plus4-define-elixir-tab" data-lang="elixir" aria-controls="plus4-define-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="plus4-define-python-tab" data-lang="python" aria-controls="plus4-define-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="plus4-define-csharp-tab" data-lang="csharp" aria-controls="plus4-define-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="plus4-define-scheme" data-lang="scheme" aria-labelledby="plus4-define-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">plus4</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="mi">4</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="plus4-define-elixir" data-lang="elixir" aria-labelledby="plus4-define-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Named</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">plus4</span><span class="p">(</span><span class="n">x</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Named do
+  def plus4(x), do: x + 4
+end
+
+IO.inspect(Named.plus4(1))  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="plus4-define-python" data-lang="python" aria-labelledby="plus4-define-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">plus4</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">x</span> <span class="o">+</span> <span class="mi">4</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def plus4(x):
+    return x + 4
+
+print(plus4(1))  # 5
+</textarea></div></div><div class="panel" role="tabpanel" id="plus4-define-csharp" data-lang="csharp" aria-labelledby="plus4-define-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">Plus4</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static int Plus4(int x) =&gt; x + 4;
+
+Console.WriteLine(Plus4(1));  // 5
+</textarea></div></div></div>
+<p>is equivalent to</p>
+<div class="example tabbed" id="example-plus4-lambda"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="plus4-lambda-scheme-tab" data-lang="scheme" aria-controls="plus4-lambda-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="plus4-lambda-elixir-tab" data-lang="elixir" aria-controls="plus4-lambda-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="plus4-lambda-python-tab" data-lang="python" aria-controls="plus4-lambda-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="plus4-lambda-csharp-tab" data-lang="csharp" aria-controls="plus4-lambda-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="plus4-lambda-scheme" data-lang="scheme" aria-labelledby="plus4-lambda-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">plus4</span><span class="w"> </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="mi">4</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="plus4-lambda-elixir" data-lang="elixir" aria-labelledby="plus4-lambda-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">plus4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>plus4 = fn x -&gt; x + 4 end
+
+IO.inspect(plus4.(1))  # 5
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The two are not equivalent. A function named with <code>def</code> lives in a module and is called as <code>plus4(1)</code>. A function held in a variable is called with a dot, <code>plus4.(1)</code>; without the dot, Elixir reports <code>undefined function plus4/1</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="plus4-lambda-python" data-lang="python" aria-labelledby="plus4-lambda-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">plus4</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span> <span class="o">+</span> <span class="mi">4</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>plus4 = lambda x: x + 4
+
+print(plus4(1))  # 5
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The two are equivalent, as in Scheme: <code>def</code> makes a function and gives it a name, and both forms are called as <code>plus4(1)</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="plus4-lambda-csharp" data-lang="csharp" aria-labelledby="plus4-lambda-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">Func</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">plus4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>Func&lt;int, int&gt; plus4 = x =&gt; x + 4;
+
+Console.WriteLine(plus4(1));  // 5
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Both forms are called as <code>plus4(1)</code>. The variable needs a type, <code>Func&lt;int, int&gt;</code>, which says what the function takes and what it gives back.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>In Scheme the two definitions of <code>plus4</code> are equivalent. Whether that holds is a rule of each language.</p>
+</div></div>
+<p>We can read a <code>lambda</code> expression as follows:</p>
+<div class="example plain"><pre tabindex="0"><code>(lambda                     (x)     (+   x     4))
+    |                        |       |   |     |
+the procedure of an argument x that adds x and 4</code></pre></div>
+<p>Like any expression that has a procedure as its value, a <code>lambda</code> expression can be used as the operator in a combination such as</p>
+<div class="example tabbed" id="example-lambda-applied"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="lambda-applied-scheme-tab" data-lang="scheme" aria-controls="lambda-applied-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="lambda-applied-elixir-tab" data-lang="elixir" aria-controls="lambda-applied-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="lambda-applied-python-tab" data-lang="python" aria-controls="lambda-applied-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="lambda-applied-csharp-tab" data-lang="csharp" aria-controls="lambda-applied-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="lambda-applied-scheme" data-lang="scheme" aria-labelledby="lambda-applied-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">((</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="nv">z</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="p">(</span><span class="nf">square</span><span class="w"> </span><span class="nv">z</span><span class="p">)))</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span>
+<span class="c1">;=&gt; 12</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="lambda-applied-elixir" data-lang="elixir" aria-labelledby="lambda-applied-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">square</span><span class="o">.</span><span class="p">(</span><span class="n">z</span><span class="p">)</span><span class="w"> </span><span class="k">end</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span>
+<span class="c1">#=&gt; 12</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>square = fn x -&gt; x * x end
+
+IO.inspect((fn x, y, z -&gt; x + y + square.(z) end).(1, 2, 3))  # 12
+</textarea></div></div><div class="panel" role="tabpanel" id="lambda-applied-python" data-lang="python" aria-labelledby="lambda-applied-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">:</span> <span class="n">x</span> <span class="o">+</span> <span class="n">y</span> <span class="o">+</span> <span class="n">square</span><span class="p">(</span><span class="n">z</span><span class="p">))(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="c1">#=&gt; 12</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def square(x):
+    return x * x
+
+print((lambda x, y, z: x + y + square(z))(1, 2, 3))  # 12
+</textarea></div></div><div class="panel" role="tabpanel" id="lambda-applied-csharp" data-lang="csharp" aria-labelledby="lambda-applied-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="p">((</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="o">&gt;</span><span class="p">)((</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Square</span><span class="p">(</span><span class="n">z</span><span class="p">)))(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span>
+<span class="c1">//=&gt; 12</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static int Square(int x) =&gt; x * x;
+
+Console.WriteLine(((Func&lt;int, int, int, int&gt;)((x, y, z) =&gt; x + y + Square(z)))(1, 2, 3));  // 12
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A <code>lambda</code> cannot be called where it is written until it has a type. <code>((x, y, z) =&gt; x + y + Square(z))(1, 2, 3)</code> does not compile (error CS0149, &quot;Method name expected&quot;). The cast to <code>Func&lt;int, int, int, int&gt;</code> gives it one.</p>
+</div></div></div>
+<p>or, more generally, in any context where we would normally use a procedure name.<sup class="footnote-ref"><a href="#fn5" id="fnref5">[5]</a></sup></p>
+<h3 id="using-let-to-create-local-variables">Using let to create local variables</h3>
+<p>Another use of <code>lambda</code> is in creating local variables. We often need local variables in our procedures other than those that have been bound as formal parameters. For example, suppose we wish to compute the function</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>x</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002B;</mo><mi>x</mi><mi>y</mi><msup><mrow><mo stretchy="false">&#x00029;</mo></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x0002B;</mo><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002B;</mo><mi>x</mi><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mrow></math>
+</div>
+<p>which we could also express as</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mi>a</mi><mi>&</mi><mo>&#x0003D;</mo><mi>&</mi><mn>1</mn><mo>&#x0002B;</mo><mi>x</mi><mi>y</mi><mo>&#x0002C;</mo><mspace linebreak="newline" /><mi>b</mi><mi>&</mi><mo>&#x0003D;</mo><mi>&</mi><mn>1</mn><mo>&#x02212;</mo><mi>y</mi><mo>&#x0002C;</mo><mspace linebreak="newline" /><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mi>&</mi><mo>&#x0003D;</mo><mi>&</mi><mi>x</mi><msup><mrow><mi>a</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x0002B;</mo><mi>y</mi><mi>b</mi><mo>&#x0002B;</mo><mi>a</mi><mi>b</mi><mo>&#x0002E;</mo></mrow></mrow></math>
+</div>
+<p>In writing a procedure to compute <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span>, we would like to include as local variables not only <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span> but also the names of intermediate quantities like <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi></mrow></math></span>. One way to accomplish this is to use an auxiliary procedure to bind the local variables:</p>
+<div class="example tabbed" id="example-f-helper"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="f-helper-scheme-tab" data-lang="scheme" aria-controls="f-helper-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="f-helper-elixir-tab" data-lang="elixir" aria-controls="f-helper-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="f-helper-python-tab" data-lang="python" aria-controls="f-helper-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="f-helper-csharp-tab" data-lang="csharp" aria-controls="f-helper-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="f-helper-scheme" data-lang="scheme" aria-labelledby="f-helper-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">f-helper</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nf">square</span><span class="w"> </span><span class="nv">a</span><span class="p">))</span>
+<span class="w">       </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<span class="w">       </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)))</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">f-helper</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">))</span>
+<span class="w">            </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="nv">y</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="f-helper-elixir" data-lang="elixir" aria-labelledby="f-helper-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">f_helper</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="k">end</span>
+<span class="w">  </span><span class="n">f_helper</span><span class="o">.</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Local do
+  def square(x), do: x * x
+
+  def f(x, y) do
+    f_helper = fn a, b -&gt; x * square(a) + y * b + a * b end
+    f_helper.(1 + x * y, 1 - y)
+  end
+end
+
+IO.inspect(Local.f(1, 2))  # 4
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Elixir has no named function inside a function, so the helper is a function with no name, held in a variable. This is already close to the next form in the text.</p>
+</div></div><div class="panel" role="tabpanel" id="f-helper-python" data-lang="python" aria-labelledby="f-helper-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">f_helper</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">x</span> <span class="o">*</span> <span class="n">square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">y</span> <span class="o">*</span> <span class="n">b</span> <span class="o">+</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span>
+    <span class="k">return</span> <span class="n">f_helper</span><span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">x</span> <span class="o">*</span> <span class="n">y</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def square(x):
+    return x * x
+
+def f(x, y):
+    def f_helper(a, b):
+        return x * square(a) + y * b + a * b
+    return f_helper(1 + x * y, 1 - y)
+
+print(f(1, 2))  # 4
+</textarea></div></div><div class="panel" role="tabpanel" id="f-helper-csharp" data-lang="csharp" aria-labelledby="f-helper-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">F</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">y</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="nf">FHelper</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">Square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">FHelper</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Square(double x) =&gt; x * x;
+
+static double F(double x, double y)
+{
+    double FHelper(double a, double b) =&gt; x * Square(a) + y * b + a * b;
+    return FHelper(1 + x * y, 1 - y);
+}
+
+Console.WriteLine(F(1, 2));  // 4
+</textarea></div></div></div>
+<p>Of course, we could use a <code>lambda</code> expression to specify an anonymous procedure for binding our local variables. The body of <code>f</code> then becomes a single call to that procedure:</p>
+<div class="example tabbed" id="example-f-lambda"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="f-lambda-scheme-tab" data-lang="scheme" aria-controls="f-lambda-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="f-lambda-elixir-tab" data-lang="elixir" aria-controls="f-lambda-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="f-lambda-python-tab" data-lang="python" aria-controls="f-lambda-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="f-lambda-csharp-tab" data-lang="csharp" aria-controls="f-lambda-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="f-lambda-scheme" data-lang="scheme" aria-labelledby="f-lambda-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span>
+<span class="w">  </span><span class="p">((</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<span class="w">     </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nf">square</span><span class="w"> </span><span class="nv">a</span><span class="p">))</span>
+<span class="w">        </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<span class="w">        </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)))</span>
+<span class="w">   </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">))</span>
+<span class="w">   </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="nv">y</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="f-lambda-elixir" data-lang="elixir" aria-labelledby="f-lambda-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="k">end</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Local do
+  def square(x), do: x * x
+
+  def f(x, y) do
+    (fn a, b -&gt; x * square(a) + y * b + a * b end).(1 + x * y, 1 - y)
+  end
+end
+
+IO.inspect(Local.f(1, 2))  # 4
+</textarea></div></div><div class="panel" role="tabpanel" id="f-lambda-python" data-lang="python" aria-labelledby="f-lambda-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">x</span> <span class="o">*</span> <span class="n">square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">y</span> <span class="o">*</span> <span class="n">b</span> <span class="o">+</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span><span class="p">)(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">x</span> <span class="o">*</span> <span class="n">y</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def square(x):
+    return x * x
+
+def f(x, y):
+    return (lambda a, b: x * square(a) + y * b + a * b)(1 + x * y, 1 - y)
+
+print(f(1, 2))  # 4
+</textarea></div></div><div class="panel" role="tabpanel" id="f-lambda-csharp" data-lang="csharp" aria-labelledby="f-lambda-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">F</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="p">((</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="p">)((</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">Square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">))(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Square(double x) =&gt; x * x;
+
+static double F(double x, double y) =&gt;
+    ((Func&lt;double, double, double&gt;)((a, b) =&gt; x * Square(a) + y * b + a * b))(1 + x * y, 1 - y);
+
+Console.WriteLine(F(1, 2));  // 4
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The <code>lambda</code> needs a cast to a type before it can be called where it is written.</p>
+</div></div></div>
+<p>This construct is so useful that there is a special form called <code>let</code> to make its use more convenient. Using <code>let</code>, the <code>f</code> procedure could be written as</p>
+<div class="example tabbed" id="example-f-let"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="f-let-scheme-tab" data-lang="scheme" aria-controls="f-let-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="f-let-elixir-tab" data-lang="elixir" aria-controls="f-let-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="f-let-python-tab" data-lang="python" aria-controls="f-let-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="f-let-csharp-tab" data-lang="csharp" aria-controls="f-let-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="f-let-scheme" data-lang="scheme" aria-labelledby="f-let-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">a</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">)))</span>
+<span class="w">        </span><span class="p">(</span><span class="nf">b</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="nv">y</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nf">square</span><span class="w"> </span><span class="nv">a</span><span class="p">))</span>
+<span class="w">       </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<span class="w">       </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">))))</span></code></pre></div><div class="panel" role="tabpanel" id="f-let-elixir" data-lang="elixir" aria-labelledby="f-let-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span>
+<span class="w">  </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y</span>
+<span class="w">  </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Local do
+  def square(x), do: x * x
+
+  def f(x, y) do
+    a = 1 + x * y
+    b = 1 - y
+    x * square(a) + y * b + a * b
+  end
+end
+
+IO.inspect(Local.f(1, 2))  # 4
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>=</code> binds a name. The same name can be bound again later, which makes a new binding and changes no value.</p>
+</div></div><div class="panel" role="tabpanel" id="f-let-python" data-lang="python" aria-labelledby="f-let-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">x</span> <span class="o">*</span> <span class="n">y</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">y</span>
+    <span class="k">return</span> <span class="n">x</span> <span class="o">*</span> <span class="n">square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">y</span> <span class="o">*</span> <span class="n">b</span> <span class="o">+</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def square(x):
+    return x * x
+
+def f(x, y):
+    a = 1 + x * y
+    b = 1 - y
+    return x * square(a) + y * b + a * b
+
+print(f(1, 2))  # 4
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>=</code> assigns to a name, and the name can be assigned again later.</p>
+</div></div><div class="panel" role="tabpanel" id="f-let-csharp" data-lang="csharp" aria-labelledby="f-let-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">F</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">y</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">Square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Square(double x) =&gt; x * x;
+
+static double F(double x, double y)
+{
+    double a = 1 + x * y;
+    double b = 1 - y;
+    return x * Square(a) + y * b + a * b;
+}
+
+Console.WriteLine(F(1, 2));  // 4
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A local variable needs a type, or the word <code>var</code>, where it is first given a value.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>None of these three languages has <code>let</code> as an expression. Each binds a local name with a statement, and the name lasts to the end of the function. One rule differs from <code>let</code>: here the second binding may use the first (<code>b = a + 1</code> would work), because the lines run in order. In a Scheme <code>let</code>, no binding can see another.</p>
+</div></div>
+<p>The general form of a <code>let</code> expression is</p>
+<div class="example plain"><pre tabindex="0"><code>(let ((⟨var₁⟩ ⟨exp₁⟩)
+      (⟨var₂⟩ ⟨exp₂⟩)
+      …
+      (⟨varₙ⟩ ⟨expₙ⟩))
+  ⟨body⟩)</code></pre></div>
+<p>which can be thought of as saying</p>
+<div class="example plain"><pre tabindex="0"><code>let ⟨var₁⟩ have the value ⟨exp₁⟩ and
+    ⟨var₂⟩ have the value ⟨exp₂⟩ and
+    …
+    ⟨varₙ⟩ have the value ⟨expₙ⟩
+  in ⟨body⟩</code></pre></div>
+<p>The first part of the <code>let</code> expression is a list of name-expression pairs. When the <code>let</code> is evaluated, each name is associated with the value of the corresponding expression. The body of the <code>let</code> is evaluated with these names bound as local variables. The way this happens is that the <code>let</code> expression is interpreted as an alternate syntax for</p>
+<div class="example plain"><pre tabindex="0"><code>((lambda (⟨var₁⟩ … ⟨varₙ⟩)
+   ⟨body⟩)
+ ⟨exp₁⟩
+ …
+ ⟨expₙ⟩)</code></pre></div>
+<p>No new mechanism is required in the interpreter in order to provide local variables. A <code>let</code> expression is simply syntactic sugar for the underlying <code>lambda</code> application.</p>
+<p>We can see from this equivalence that the scope of a variable specified by a <code>let</code> expression is the body of the <code>let</code>. This implies that:</p>
+<ul>
+<li><code>Let</code> allows one to bind variables as locally as possible to where they are to be used.  For example, if the value of <code>x</code> is 5, the value of the expression <code>scheme (+ (let ((x 3)) (+ x (* x 10))) x) </code> is 38. Here, the <code>x</code> in the body of the <code>let</code> is 3, so the value of the <code>let</code> expression is 33. On the other hand, the <code>x</code> that is the second argument to the outermost <code>+</code> is still 5.</li>
+<li>The variables’ values are computed outside the <code>let</code>.  This matters when the expressions that provide the values for the local variables depend upon variables having the same names as the local variables themselves.  For example, if the value of <code>x</code> is 2, the expression <code>scheme (let ((x 3) (y (+ x 2))) (* x y)) </code> will have the value 12 because, inside the body of the <code>let</code>, <code>x</code> will be 3 and <code>y</code> will be 4 (which is the outer <code>x</code> plus 2).</li>
+</ul>
+<p>Sometimes we can use internal definitions to get the same effect as with <code>let</code>. For example, we could have defined the procedure <code>f</code> above as</p>
+<div class="example tabbed" id="example-f-define"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="f-define-scheme-tab" data-lang="scheme" aria-controls="f-define-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="f-define-elixir-tab" data-lang="elixir" aria-controls="f-define-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="f-define-python-tab" data-lang="python" aria-controls="f-define-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="f-define-csharp-tab" data-lang="csharp" aria-controls="f-define-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="f-define-scheme" data-lang="scheme" aria-labelledby="f-define-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">a</span>
+<span class="w">    </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">)))</span>
+<span class="w">  </span><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="nv">y</span><span class="p">))</span>
+<span class="w">  </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nf">square</span><span class="w"> </span><span class="nv">a</span><span class="p">))</span>
+<span class="w">     </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+<span class="w">     </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="f-define-elixir" data-lang="elixir" aria-labelledby="f-define-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span>
+<span class="w">  </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y</span>
+<span class="w">  </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Local do
+  def square(x), do: x * x
+
+  def f(x, y) do
+    a = 1 + x * y
+    b = 1 - y
+    x * square(a) + y * b + a * b
+  end
+end
+
+IO.inspect(Local.f(1, 2))  # 4
+</textarea></div></div><div class="panel" role="tabpanel" id="f-define-python" data-lang="python" aria-labelledby="f-define-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">x</span> <span class="o">*</span> <span class="n">y</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">y</span>
+    <span class="k">return</span> <span class="n">x</span> <span class="o">*</span> <span class="n">square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">y</span> <span class="o">*</span> <span class="n">b</span> <span class="o">+</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def square(x):
+    return x * x
+
+def f(x, y):
+    a = 1 + x * y
+    b = 1 - y
+    return x * square(a) + y * b + a * b
+
+print(f(1, 2))  # 4
+</textarea></div></div><div class="panel" role="tabpanel" id="f-define-csharp" data-lang="csharp" aria-labelledby="f-define-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">F</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">y</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">Square</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Square(double x) =&gt; x * x;
+
+static double F(double x, double y)
+{
+    double a = 1 + x * y;
+    double b = 1 - y;
+    return x * Square(a) + y * b + a * b;
+}
+
+Console.WriteLine(F(1, 2));  // 4
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>In these three languages this is the same program as the <code>let</code> version: a local name is always made by a statement inside the function.</p>
+</div></div>
+<p>We prefer, however, to use <code>let</code> in situations like this and to use internal <code>define</code> only for internal procedures.<sup class="footnote-ref"><a href="#fn6" id="fnref6">[6]</a></sup></p>
+<blockquote id="exercise-1.34">
+<p><strong>Exercise 1.34:</strong> Suppose we define the procedure</p>
+<div class="example tabbed" id="example-exercise-1-34"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-1-34-scheme-tab" data-lang="scheme" aria-controls="exercise-1-34-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-1-34-elixir-tab" data-lang="elixir" aria-controls="exercise-1-34-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-1-34-python-tab" data-lang="python" aria-controls="exercise-1-34-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-1-34-csharp-tab" data-lang="csharp" aria-controls="exercise-1-34-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-1-34-scheme" data-lang="scheme" aria-labelledby="exercise-1-34-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="nv">g</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">g</span><span class="w"> </span><span class="mi">2</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-34-elixir" data-lang="elixir" aria-labelledby="exercise-1-34-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">g</span><span class="o">.</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Exercise do
+  def square(x), do: x * x
+
+  def f(g) do
+    g.(2)
+  end
+end
+
+IO.inspect(Exercise.f(&amp;Exercise.square/1))  # 4
+</textarea></div></div><div class="panel" role="tabpanel" id="exercise-1-34-python" data-lang="python" aria-labelledby="exercise-1-34-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">g</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">g</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def square(x):
+    return x * x
+
+def f(g):
+    return g(2)
+
+print(f(square))  # 4
+</textarea></div></div><div class="panel" role="tabpanel" id="exercise-1-34-csharp" data-lang="csharp" aria-labelledby="exercise-1-34-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">F</span><span class="p">(</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Square(double x) =&gt; x * x;
+
+static double F(Func&lt;double, double&gt; g) =&gt; g(2);
+
+Console.WriteLine(F(Square));  // 4
+</textarea></div></div></div>
+<p>Then we have</p>
+<div class="example tabbed" id="example-exercise-1-34-use"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-1-34-use-scheme-tab" data-lang="scheme" aria-controls="exercise-1-34-use-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-1-34-use-elixir-tab" data-lang="elixir" aria-controls="exercise-1-34-use-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-1-34-use-python-tab" data-lang="python" aria-controls="exercise-1-34-use-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-1-34-use-csharp-tab" data-lang="csharp" aria-controls="exercise-1-34-use-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-1-34-use-scheme" data-lang="scheme" aria-labelledby="exercise-1-34-use-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="nv">square</span><span class="p">)</span>
+<span class="c1">;=&gt; 4</span>
+
+<span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">z</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">z</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">z</span><span class="w"> </span><span class="mi">1</span><span class="p">))))</span>
+<span class="c1">;=&gt; 6</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="exercise-1-34-use-elixir" data-lang="elixir" aria-labelledby="exercise-1-34-use-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="nc">Exercise</span><span class="o">.</span><span class="n">f</span><span class="p">(</span><span class="o">&amp;</span><span class="nc">Exercise</span><span class="o">.</span><span class="n">square</span><span class="o">/</span><span class="mi">1</span><span class="p">)</span>
+<span class="c1">#=&gt; 4</span>
+<span class="nc">Exercise</span><span class="o">.</span><span class="n">f</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">z</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">end</span><span class="p">)</span>
+<span class="c1">#=&gt; 6</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Exercise do
+  def square(x), do: x * x
+
+  def f(g) do
+    g.(2)
+  end
+end
+
+IO.inspect(Exercise.f(&amp;Exercise.square/1))  # 4
+IO.inspect(Exercise.f(fn z -&gt; z * (z + 1) end))  # 6
+</textarea></div></div><div class="panel" role="tabpanel" id="exercise-1-34-use-python" data-lang="python" aria-labelledby="exercise-1-34-use-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">f</span><span class="p">(</span><span class="n">square</span><span class="p">)</span>
+<span class="c1">#=&gt; 4</span>
+<span class="n">f</span><span class="p">(</span><span class="k">lambda</span> <span class="n">z</span><span class="p">:</span> <span class="n">z</span> <span class="o">*</span> <span class="p">(</span><span class="n">z</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+<span class="c1">#=&gt; 6</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def square(x):
+    return x * x
+
+def f(g):
+    return g(2)
+
+print(f(square))  # 4
+print(f(lambda z: z * (z + 1)))  # 6
+</textarea></div></div><div class="panel" role="tabpanel" id="exercise-1-34-use-csharp" data-lang="csharp" aria-labelledby="exercise-1-34-use-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">F</span><span class="p">(</span><span class="n">Square</span><span class="p">)</span>
+<span class="c1">//=&gt; 4</span>
+<span class="n">F</span><span class="p">(</span><span class="n">z</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">z</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+<span class="c1">//=&gt; 6</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Square(double x) =&gt; x * x;
+
+static double F(Func&lt;double, double&gt; g) =&gt; g(2);
+
+Console.WriteLine(F(Square));  // 4
+Console.WriteLine(F(z =&gt; z * (z + 1)));  // 6
+</textarea></div></div></div>
+<p>What happens if we (perversely) ask the interpreter to evaluate the combination <code>(f f)</code>? Explain.</p>
+</blockquote>
+<hr class="footnotes-sep" />
+<section class="footnotes">
+<ol class="footnotes-list">
+<li value="5" id="fn5" class="footnote-item"><p>It would be clearer and less intimidating to people learning Lisp if a name more obvious than <code>lambda</code>, such as <code>make-procedure</code>, were used. But the convention is firmly entrenched. The notation is adopted from the λ-calculus, a mathematical formalism introduced by the mathematical logician Alonzo Church (1941). Church developed the λ-calculus to provide a rigorous foundation for studying the notions of function and function application. The λ-calculus has become a basic tool for mathematical investigations of the semantics of programming languages. <a href="#fnref5" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="6" id="fn6" class="footnote-item"><p>Understanding internal definitions well enough to be sure a program means what we intend it to mean requires a more elaborate model of the evaluation process than we have presented in this chapter. The subtleties do not arise with internal definitions of procedures, however. We will return to this issue in 4.1.6, after we learn more about evaluation. <a href="#fnref6" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+</section>
+
+</main>
+<nav class="pager" aria-label="Pages"><a rel="prev" href="sicp-1.3.html"><span>Previous</span> 1.3 Formulating Abstractions with Higher-Order Procedures</a><a rel="next" href="sicp-1.3.3.html"><span>Next</span> 1.3.3 Procedures as General Methods</a></nav>
+<footer>
+<h2>Source, changes and license</h2>
+<p>Source: Harold Abelson and Gerald Jay Sussman with Julie Sussman,
+&quot;Structure and Interpretation of Computer Programs&quot;, 2nd ed. (MIT Press, 1996).
+Text from the HTML5 edition by Andres Raba (github.com/sarabander/sicp, commit bda03f7),
+licensed CC BY-SA 4.0. Converted to Markdown by tools/sicp2md.py.
+Changes from the source: navigation removed; interpreter responses, set in
+italics in the book, are marked &quot;;=&gt;&quot;; math rewritten as TeX ($...$).
+Edits made for CSE 382: a &quot;Further reading&quot; section was added at the end; it is
+not from the book. List further edits here. This file is CC BY-SA 4.0.</p>
+<p>This page is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</footer>
+</div>
+<nav class="onpage" aria-label="On this page"><p class="title">On this page</p><ol><li><a href="#s1.3.2">1.3.2 Constructing Procedures Using Lambda</a></li><li class="sub"><a href="#using-let-to-create-local-variables">Using let to create local variables</a></li><li class="sub"><a href="#exercise-1.34">Exercise 1.34</a></li></ol><p class="whole"><a href="sicp-1.3-whole.html" target="_blank" rel="noopener">Section 1.3 on one page<svg class="newtab" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg><span class="sr"> (opens in a new tab)</span></a></p></nav>
+</div>
+<script>
+(function () {
+  var KEY = 'cse382-language';
+  var root = document.documentElement;
+  var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+  function select(lang) {
+    root.dataset.lang = lang;
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.lang === lang;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  // Examples above this one can change height, so keep this tab where it was.
+  function choose(tab) {
+    var before = tab.getBoundingClientRect().top;
+    select(tab.dataset.lang);
+    tab.focus({ preventScroll: true });
+    window.scrollBy({ top: tab.getBoundingClientRect().top - before, behavior: 'instant' });
+    // Some browsers block storage, for example in frames or local files.
+    try { localStorage.setItem(KEY, tab.dataset.lang); } catch (e) {}
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { choose(tab); });
+    tab.addEventListener('keydown', function (event) {
+      var group = Array.from(tab.parentElement.children);
+      var i = group.indexOf(tab);
+      var next = {
+        ArrowRight: (i + 1) % group.length,
+        ArrowLeft: (i + group.length - 1) % group.length,
+        Home: 0,
+        End: group.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      choose(group[next]);
+    });
+  });
+
+  document.querySelectorAll('.copy button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var source = button.nextElementSibling;
+      function done() {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy full program'; }, 1500);
+      }
+      function fallback() {
+        source.hidden = false;
+        source.select();
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        // If copying is blocked, leave the program selected so it can be copied by hand.
+        if (copied) { source.hidden = true; done(); }
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(source.value).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (tabs.some(function (tab) { return tab.dataset.lang === saved; })) select(saved);
+
+  // The button in the heading changes between light and dark, and the choice is kept.
+  var theme = document.querySelector('.theme');
+  if (theme) {
+    function label() {
+      var dark = root.dataset.theme === 'dark';
+      theme.textContent = dark ? 'Light' : 'Dark';
+      theme.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
+    }
+    theme.hidden = false;
+    label();
+    theme.addEventListener('click', function () {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      label();
+      try { localStorage.setItem('cse382-theme', root.dataset.theme); } catch (e) {}
+    });
+  }
+
+  // The Contents button shows the list of readings on a small screen.
+  var menu = document.querySelector('.menu');
+  var contents = document.getElementById('contents');
+  if (menu && contents) {
+    menu.hidden = false;
+    menu.addEventListener('click', function () {
+      var open = contents.classList.toggle('open');
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    // Bring this page's entry into view without moving the page.
+    var current = contents.querySelector('[aria-current]');
+    if (current) contents.scrollTop = current.offsetTop - contents.clientHeight / 2;
+  }
+
+  // Mark the heading being read in the list of headings on this page.
+  var links = Array.from(document.querySelectorAll('.onpage ol a'));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    });
+    var waiting = false;
+    function mark() {
+      waiting = false;
+      var here = 0;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 120) here = i; });
+      var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (end) here = links.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('here', i === here); });
+    }
+    window.addEventListener('scroll', function () {
+      if (!waiting) { waiting = true; requestAnimationFrame(mark); }
+    }, { passive: true });
+    mark();
+  }
+})();
+
+</script>
+</body>
+</html>

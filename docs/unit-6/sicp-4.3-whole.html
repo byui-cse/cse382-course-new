@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en" data-lang="scheme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.3 Variations on a Scheme — Nondeterministic Computing</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1d2329; --muted: #57606a; --line: #cfd5db;
+  --code-bg: #f5f7f9; --accent: #006eb6; --note-bg: #eef5fb;
+  --kw: #8a2462; --str: #1a6334; --num: #8a4600; --fn: #1f4fa3;
+  --byui-blue: #006eb6;
+}
+/* Dark colors: when the reader's system asks for them, or the button in the heading chooses them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+    --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+    --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+  --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+  --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 1.0625rem/1.65 Charter, Georgia, serif;
+}
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; margin: 2.2em 0 .6em; }
+h1 { font-size: 1.9rem; margin-top: 1em; } h2 { font-size: 1.4rem; } h3 { font-size: 1.15rem; }
+footer, .pager, .contents, .onpage, .tabs, .label, .only, .source, .copy, .note, figcaption {
+  font-family: system-ui, sans-serif;
+}
+
+/* Three columns: the readings, the text, and the headings on this page. */
+.top {
+  position: sticky; top: 0; z-index: 2; height: 3.25rem; padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--byui-blue); color: #fff;
+  font-family: system-ui, sans-serif;
+}
+/* The heading follows the BYU-Idaho course sites: a blue bar, the course in white, the logo at the right. */
+.brand {
+  color: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
+  font-family: "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem;
+}
+.tools { display: flex; align-items: center; gap: .6rem; }
+.logo { display: block; height: 2.1rem; width: auto; margin-left: .4rem; }
+.menu, .theme {
+  font: inherit; font-size: .85rem; padding: .3rem .7rem; cursor: pointer;
+  color: inherit; background: none; border: 1px solid rgba(255, 255, 255, .55); border-radius: 6px;
+}
+.menu:hover, .theme:hover { background: rgba(255, 255, 255, .15); }
+.top :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 46rem) 15rem; gap: 0 2.5rem;
+  justify-content: center; max-width: 90rem; margin: 0 auto; padding: 0 1.5rem;
+}
+.middle { grid-column: 2; min-width: 0; padding: 1rem 0 4rem; }
+.contents, .onpage {
+  position: sticky; top: 3.25rem; align-self: start; max-height: calc(100vh - 3.25rem);
+  overflow-y: auto; padding: 1.5rem 0 2rem; font-size: .875rem; line-height: 1.4;
+}
+.contents { grid-column: 1; padding-right: 1rem; border-right: 1px solid var(--line); }
+.onpage { grid-column: 3; }
+.contents ol, .onpage ol { list-style: none; margin: 0; padding: 0; }
+.contents a, .onpage a { display: block; padding: .3rem .6rem; color: var(--muted); text-decoration: none; }
+.contents a:hover, .onpage a:hover { color: var(--text); }
+.onpage .title, .contents .unit > summary, .kicker {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text);
+}
+.onpage .title { margin: 0 0 .5rem; padding: 0 .6rem; }
+/* Each unit opens and closes; the arrow points down when open. */
+.contents summary { list-style: none; display: flex; align-items: center; cursor: pointer; border-radius: 6px; }
+.contents summary::-webkit-details-marker { display: none; }
+.contents summary::after {
+  content: ""; flex: none; width: .4rem; height: .4rem; margin: 0 .7rem .1rem .5rem;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.contents details[open] > summary::after { transform: rotate(45deg); }
+.contents summary:hover::after { border-color: var(--text); }
+.contents .unit > summary { padding: .5rem .6rem; }
+.contents .unit > summary::after { margin-left: auto; }
+.contents .unit > ol { margin-bottom: .75rem; }
+.contents .unit > ol > li > a { color: var(--text); font-weight: 600; }
+.contents .unit ol ol { margin: .1rem 0 .5rem .6rem; padding-left: .3rem; border-left: 1px solid var(--line); }
+.contents a[aria-current], .contents .unit > ol > li > a[aria-current] { color: var(--accent); background: var(--note-bg); border-radius: 6px; font-weight: 600; }
+.onpage .whole { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.onpage .whole:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.newtab { margin-left: .35em; vertical-align: -1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onpage ol { border-left: 1px solid var(--line); }
+.onpage a { margin-left: -1px; border-left: 1px solid transparent; padding-left: .9rem; }
+.onpage li.sub a { padding-left: 1.8rem; }
+.onpage a.here { color: var(--accent); border-left-color: var(--accent); }
+h1[id], h2[id], h3[id], blockquote[id] { scroll-margin-top: 4.25rem; }
+.layout.plain { display: block; max-width: 68rem; }
+
+/* The first page: a heading, a button to start, and a card for each unit. */
+.hero {
+  max-width: 46rem; min-height: calc(100vh - 3.25rem); margin: 0 auto; padding: 3rem 0 5rem;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+}
+.from { margin: 3rem auto 0; max-width: 34rem; font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); }
+.hero h1 { margin: .8rem 0 1.2rem; font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.1; }
+.kicker { margin: 0; font-family: system-ui, sans-serif; color: var(--accent); }
+.lede { margin: 0 auto; max-width: 38rem; font-size: 1.35rem; font-style: italic; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 2rem 0 0; font-family: system-ui, sans-serif; }
+.button {
+  padding: .65rem 1.3rem; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none;
+}
+.button.quiet { background: none; color: var(--text); border-color: var(--line); }
+.button:hover { filter: brightness(1.1); }
+.cards { padding-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.2rem; scroll-margin-top: 4.25rem; }
+.card { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 10px; font-family: system-ui, sans-serif; }
+.card h2 { margin: .3rem 0 .2rem; font-size: 1.3rem; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card .question { margin: 0 0 1rem; color: var(--muted); font-size: .95rem; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: .92rem; line-height: 1.4; }
+.card li { padding: .55rem 0; border-top: 1px solid var(--line); }
+.card li span { display: block; font-size: .8rem; color: var(--muted); }
+.card li span a { color: inherit; }
+.plain footer { max-width: 46rem; }
+
+/* Narrower: drop the right column, then put the readings behind the Contents button. */
+@media screen and (max-width: 80rem) {
+  .layout { grid-template-columns: 16rem minmax(0, 46rem); }
+  .onpage { display: none; }
+}
+@media screen and (max-width: 56rem) {
+  .layout { display: block; padding: 0 1rem; }
+  .top { padding: 0 1rem; }
+  .course { display: none; }
+  .menu:not([hidden]) { display: inline-block; }
+  .contents {
+    position: static; max-height: none; padding: 1rem 0; border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .js .contents { display: none; }
+  .js .contents.open { display: block; }
+}
+@media screen and (min-width: 56.01rem) { .menu { display: none; } }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; border: 0; }
+.pager a {
+  flex: 0 1 48%; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 6px;
+  text-decoration: none; font-weight: 600;
+}
+.pager a:hover { border-color: var(--accent); }
+.pager a[rel="next"] { text-align: right; margin-left: auto; }
+.pager a span { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
+.footnotes-sep { margin-top: 3rem; border: 0; border-top: 1px solid var(--line); }
+.footnotes { font-size: .9rem; }
+blockquote { margin: 1.2em 0; padding-left: 1rem; border-left: 3px solid var(--line); }
+code, pre, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+code { font-size: .88em; overflow-wrap: break-word; }
+math[display="block"] { margin: 1.2em 0; overflow-x: auto; }
+figure { margin: 1.5em 0; text-align: center; }
+figure img { max-width: 100%; background: #fff; padding: .5rem; }
+figcaption { font-size: .88rem; color: var(--muted); }
+
+/* Examples */
+.example { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.example pre { margin: 0; padding: .8rem 1rem; overflow-x: auto; background: var(--code-bg); line-height: 1.5; }
+.example pre code { font-size: .875rem; overflow-wrap: normal; }
+.tabs { display: none; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.js .tabs { display: flex; }
+.tabs button {
+  flex: none; padding: .4rem .8rem; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.label, .only, .source, .copy { margin: 0; padding: .3rem 1rem; font-size: .78rem; color: var(--muted); }
+.label, .only { font-weight: 600; border-bottom: 1px solid var(--line); }
+.copy button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+html:not(.js) .copy { display: none; }
+.note { padding: .6rem 1rem; background: var(--note-bg); border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.5; }
+.note p { margin: .2rem 0; }
+
+/* On screen, show one language. Without JavaScript, every version appears in order. */
+@media screen {
+  .js .label { display: none; }
+  .js .panel { display: none; }
+  .js[data-lang="scheme"] .panel[data-lang="scheme"],
+  .js[data-lang="elixir"] .panel[data-lang="elixir"],
+  .js[data-lang="python"] .panel[data-lang="python"],
+  .js[data-lang="csharp"] .panel[data-lang="csharp"],
+  .js[data-lang="c"] .panel[data-lang="c"] { display: block; }
+}
+
+/* Fit all five tabs on a phone. */
+@media screen and (max-width: 30rem) {
+  .tabs button { flex: 1 0 auto; padding: .4rem .45rem; }
+}
+
+/* On paper, show Scheme, Elixir and the selected language. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --text: #000; --muted: #444; --line: #aaa; --code-bg: #fff; --accent: #000;
+    --note-bg: #fff; --kw: #000; --str: #000; --num: #000; --fn: #000;
+  }
+  body { font-size: 10.5pt; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .middle { padding: 0; }
+  .top, nav, .js .tabs, .copy { display: none; }
+  .panel { display: none; break-inside: avoid; }
+  .panel[data-lang="scheme"], .panel[data-lang="elixir"],
+  [data-lang="python"] .panel[data-lang="python"],
+  [data-lang="csharp"] .panel[data-lang="csharp"],
+  [data-lang="c"] .panel[data-lang="c"] { display: block; }
+  .panel + .panel { border-top: 1px solid var(--line); }
+  .example pre { white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  figure { break-inside: avoid; }
+}
+
+/* Syntax colors (Pygments class names) */
+.k, .kd, .kn, .kr, .kt, .kc, .ow { color: var(--kw); }
+.s, .s1, .s2, .se, .sc { color: var(--str); }
+.mi, .mf, .m { color: var(--num); }
+.nf, .nc { color: var(--fn); }
+.c, .c1, .cm, .ch { color: var(--muted); }
+
+footer { margin-top: 4rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+footer h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
+
+</style>
+<script>
+(function () {
+  var root = document.documentElement, theme = null;
+  root.classList.add('js');
+  try { theme = localStorage.getItem('cse382-theme'); } catch (e) {}
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  root.dataset.theme = theme;
+})();
+</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="../index.html">CSE 382<span class="course">: The Principles of Programming Languages</span></a>
+<div class="tools">
+<button type="button" class="menu" aria-expanded="false" aria-controls="contents" hidden>Contents</button>
+<button type="button" class="theme" hidden></button>
+<img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgdmlld0JveD0iMCAwIDIyNTQuMzA2NiAxNDU0LjYiCiAgIGhlaWdodD0iMTQ1NC42IgogICB3aWR0aD0iMjI1NC4zMDY2IgogICB4bWw6c3BhY2U9InByZXNlcnZlIgogICBpZD0ic3ZnMiIKICAgdmVyc2lvbj0iMS4xIj48bWV0YWRhdGEKICAgICBpZD0ibWV0YWRhdGE4Ij48cmRmOlJERj48Y2M6V29yawogICAgICAgICByZGY6YWJvdXQ9IiI+PGRjOmZvcm1hdD5pbWFnZS9zdmcreG1sPC9kYzpmb3JtYXQ+PGRjOnR5cGUKICAgICAgICAgICByZGY6cmVzb3VyY2U9Imh0dHA6Ly9wdXJsLm9yZy9kYy9kY21pdHlwZS9TdGlsbEltYWdlIiAvPjwvY2M6V29yaz48L3JkZjpSREY+PC9tZXRhZGF0YT48ZGVmcwogICAgIGlkPSJkZWZzNiI+PGNsaXBQYXRoCiAgICAgICBpZD0iY2xpcFBhdGgxOCIKICAgICAgIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aAogICAgICAgICBpZD0icGF0aDE2IgogICAgICAgICBkPSJNIDAsMTA5MC45NDcgSCAxNjkwLjcyOCBWIDAgSCAwIFoiIC8+PC9jbGlwUGF0aD48L2RlZnM+PGcKICAgICB0cmFuc2Zvcm09Im1hdHJpeCgxLjMzMzMzMzMsMCwwLC0xLjMzMzMzMzMsMCwxNDU0LjYpIgogICAgIGlkPSJnMTAiPjxnCiAgICAgICBpZD0iZzEyIj48ZwogICAgICAgICBjbGlwLXBhdGg9InVybCgjY2xpcFBhdGgxOCkiCiAgICAgICAgIGlkPSJnMTQiPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTM0LjExOTEsOTk5LjU0MDUpIgogICAgICAgICAgIGlkPSJnMjAiPjxwYXRoCiAgICAgICAgICAgICBpZD0icGF0aDIyIgogICAgICAgICAgICAgc3R5bGU9ImZpbGw6I2ZmZmZmZjtmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZSIKICAgICAgICAgICAgIGQ9Im0gMCwwIC0wLjA2NSwtMzU3LjczMyBjIDAsLTExLjU5MiAwLjY5MiwtMTUuNzE2IC03LjUyOSwtMjAuODMxIC04LjA1MSwtNC45ODcgLTE2LjI4NiwtNS44MSAtMjkuNTMsLTguMDcxIDAsMCAtMC4xNCwtMC4wMSAtMC4yNCwtMC4wMzEgLTEuMzIyLC0wLjMzNSAtMS4wODIsLTUuMzMzIDAuMjQsLTUuMzMzIGggMjg5LjM4MSBjIDEyMi4wNTksMCAxNzMuMzkyLDQ4LjQ0MiAxNzMuMzkyLDEyMy45ODcgMCw1NS44NjkgLTI2LjAxMSw5MC4wMTIgLTc3LjUxNSwxMDIuODQ4IC0wLjg2NywwLjIxOSAtMC45MTgsMS4zNzQgMCwxLjY1MSAzMi44MTcsMTAuMjMzIDYyLjk5LDMzLjk5IDYyLjk5LDkyLjEzOSAwLDc4Ljg2MyAtNTMuMjg1LDEwNS41NjkgLTE2OS41MDcsMTA1LjU2OSBsIC0yNzguNjQ0LDAuMDAzIGMgLTEuMzE5LDAgLTEuNTksLTQuOTg3IC0wLjI2MSwtNS4zMiAwLjEwMywtMC4wMiAwLjIzOSwtMC4wNDggMC4yMzksLTAuMDQ4IDEzLjI1NSwtMi4yNTQgMjEuNDkzLC0zLjA3NiAyOS41MzMsLTguMDY3IEMgMC42OTUsMTUuNjY1IDAsMTEuNTk5IDAsMCBtIDEzNS43ODIsLTMwMC4zMjIgdiA4NS45MzkgYyAwLDUuNzYyIC0wLjY5OSwxMC4wMyAtMC42OTksMTAuMDMgMCwwIDUuMDM2LC0wLjY5OSAxMC4wNTQsLTAuNjk5IGggNDcuMzY3IGMgMzcuNzcxLDAgODMuOTk2LDAgODMuOTk2LC01Mi4zMTYgMCwtMzguNjkzIC0zMy4wOTUsLTUyLjI3NiAtNzcuNjQyLC01Mi4yNzYgaCAtNTMuNzMxIGMgLTUuMDcsMCAtOS45MTMsLTAuNzUgLTkuOTEzLC0wLjc1IDAsMCAwLjU2OCw1LjE1NiAwLjU2OCwxMC4wNzIgbSAwLDE3MC40ODcgdiA3NC4yNzggYyAwLDUuNzQ1IC0wLjgyOSwxMC4xOTggLTAuODI5LDEwLjE5OCAwLDAgNS4xODYsLTAuODI5IDEwLjIyMiwtMC44MjkgaCA1NS45OTUgYyA0Mi42MjksMCA2Ny42MzcsLTYuNjE1IDY3LjYzNywtNDUuMzQ5IDAsLTI1LjE3OCAtMTUuNTI5LC00Ny42NDcgLTY1Ljg5OSwtNDcuNjQ3IGggLTU3LjczMyBjIC01LjAzOSwwIC0xMC4wNDQsLTAuNjQ0IC0xMC4wNDQsLTAuNjQ0IDAsMCAwLjY1MSw0Ljg1OCAwLjY1MSw5Ljk5MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTkyLjE3MzEsOTk5LjUzKSIKICAgICAgICAgICBpZD0iZzI0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgyNiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIDAsMTEuNjAzIC0wLjY1MSwxNS42NzYgNy41NSwyMC43NzMgOC4wNjMsNC45OTEgMTYuMjk5LDUuODE0IDI5LjU0OSw4LjA2OCAwLDAgMC4xMjMsMC4wMjcgMC4yNDcsMC4wNDggMS4zMywwLjMzMiAxLjA3NSw1LjMxNiAtMC4yNDcsNS4zMTYgbCAtMjEzLjQ2NSwwLjAxMSBjIC0xLjMyMiwwIC0xLjU4MiwtNC45ODkgLTAuMjQsLTUuMzE3IDAuMDk2LC0wLjAyNyAwLjIzMywtMC4wNTIgMC4yMzMsLTAuMDUyIDEzLjQ3LC0xLjY5MiAxOS43NjYsLTMuMDY5IDI3Ljc4OSwtOC4wNjQgOC4yMTQsLTUuMDkgNy41MTYsLTkuMjAxIDcuNTE2LC0yMC43OTMgdiAtMjE0Ljk4NiBjIDAsLTQ5LjAwOCAtMjguMDU2LC04Ni43IC04My44MTIsLTg2LjcgLTU1Ljc1NSwwIC04My44MzIsMzcuNjkyIC04My44MzIsODYuNyBsIDAuMDA3LDIxNC45NDUgYyAwLDExLjU5MiAtMC42NzgsMTUuNzI3IDcuNTI5LDIwLjgyMSA4LjA1MSw0Ljk4NCAxNC43NDQsNi4yMjggMjcuNzc1LDguMDcxIDAsMCAwLjE1OCwwLjAyNyAwLjI0NywwLjA0OCAxLjM0MywwLjMyOSAxLjA4Myw1LjMxNiAtMC4yNTMsNS4zMTYgbCAtMjAxLjQyOCwtMC4wMSBjIC0xLjUxNCwwIC0xLjE5OSwtNS4wMTUgMC4wMzUsLTUuMjg2IDAuMTQ0LC0wLjAzMSAwLjI2NywtMC4wNjIgMC4yNjcsLTAuMDYyIDcuMzc4LC0wLjQ1NSAxMi40MjEsLTAuODc3IDE2LjkzNiwtNC43MzQgNi43MjIsLTUuNzA0IDcuODE3LC0xMi41MTQgNy44MTcsLTI0LjExMyBsIC0wLjAxMywtMjExLjMyMSBjIDAsLTEwMS44OTUgNTUuNzQyLC0xODguMzg1IDIyNC45MTMsLTE4OC4zODUgMTY5LjE1OCwwIDIyNC44OCw4Ni40OSAyMjQuODgsMTg4LjM4NSB6IiAvPjwvZz48ZwogICAgICAgICAgIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0NS4zNjQ1LDYwNy41NDE2KSIKICAgICAgICAgICBpZD0iZzI4Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgzMCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJNIDAsMCBDIDEuMzQzLDAgMS42MTcsNC45OTggMC4zMTUsNS4zMjMgMC4xNzEsNS4zNTQgMC4wMjcsNS4zNTQgMC4wMjcsNS4zNTQgYyAtMTMuMjA5LDIuMjYxIC0yMS40NDQsMy4wODMgLTI5LjUxNSw4LjA3MSAtOC4yLDUuMTI0IC03LjUyMyw5LjIzOSAtNy41MjMsMjAuODMxIHYgMTM1Ljc1OCBsIDE0Ny42MDQsMjE5LjE3MiBjIDguMDg1LDEyLjAyMSAxMy4yMzcsMTguMjk3IDE5Ljg5NiwyMy44ODQgMS4xMjQsMC45NTkgMy44MzcsMi43NTEgNS40ODksMy44MDIgNi4wOSwzLjA1MyA4LjQzMywzLjc1OCAxNS45NywzLjk4NSAwLDAgMC4xMSwwLjA0IDAuMjI2LDAuMDQ0IDEuMzU2LDAuMTc0IDEuNzQ3LDUuMjg1IDAuMjEyLDUuMjg1IGwgLTE5OS4wNzEsMC4wMTggYyAtMS42MTYsMCAtMS4zMDEsLTUuMjA0IDAuMDk2LC01LjM0NCAwLjA4MywtMC4wMDMgMC4yMzMsLTAuMDUyIDAuMjMzLC0wLjA1MiA5LjY1NCwwIDIxLjU1NSwtMC4wODkgMTkuNjM2LC0xMy45NTIgLTEuMTIzLC0xMy40MzkgLTU4LjQ2OSwtOTYuNDIyIC03OC45MiwtMTI3LjkzNCAtMi45MjUsLTQuNTA1IC01LjIsLTkuMTcgLTYuMiwtMTQuODM2IC0wLjcyNiw1LjU3MyAtNC4yMiwxMS4yNjMgLTYuNjAxLDE0Ljc4MSAtMjguNDg3LDQyLjQwOSAtNzcuMjExLDExMS4xNzkgLTc4LjYxOSwxMjguMDE2IC0xLjE3MSwxNC4zODUgOS45NjksMTMuOTc0IDE5LjYyNiwxMy45NzQgMCwwIDAuMTMzLDAuMDQ0IDAuMjYsMC4wNTQgMS4zNzQsMC4xMyAxLjg4NSw1LjI5MyAwLjI1Myw1LjI5MyBsIC0yMDkuMDQ1LC0wLjAxMSBjIC0xLjI1NCwwIC0xLjEwNywtNC44MTIgMC4xMiwtNS4yODIgMC4wOTksLTAuMDQxIDAuMjU3LC0wLjA1MSAwLjI1NywtMC4wNTEgOC45MjYsLTAuOTExIDEzLjc5NSwtMC4yODEgMjQuMjQ2LC01LjM4NSAxLjIzLC0wLjU5MyA0LjE1MiwtMi41MzIgNS4yNzYsLTMuNDg4IDYuNjQ2LC01LjU5NyAxMC43MTEsLTEwLjc2IDE4LjgxNywtMjIuNzg0IGwgMTQ3LjM4OCwtMjE4LjI1MyAwLjAxLC0xMzYuNjg0IGMgMCwtMTEuNTkyIDAuNjg1LC0xNS43MTcgLTcuNTMzLC0yMC44MzEgLTguMDM3LC00Ljk5OCAtMTYuMjc1LC01LjgyIC0yOS41MDgsLTguMDgxIDAsMCAtMC4xNTgsMCAtMC4yNTcsLTAuMDMxIEMgLTIyOC40ODYsNC45OTggLTIyOC4yMzMsMCAtMjI2Ljg5LDAgWiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MTIuNzMzMSw0MDAuODc2NSkiCiAgICAgICAgICAgaWQ9ImczMiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzQiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMjQuODE1LDAgLTM1LjE1NCwtMy4zMzcgLTM4LjA0OCwtNy4wNjQgLTIuNDc4LC0zLjI3NSAtNi4xOTEsLTIxLjUwNiAtNi4xOTEsLTgxLjg1OSB2IC02MS42MTQgYyAwLC01Mi45NjcgMy43MTMsLTczLjU5NiA5LjA4NSwtNzkuNDA1IDcuNDY0LC03Ljg0NSAxNi45NTQsLTEwLjczNyAzOC40NzcsLTEwLjczNyA4MS4wMzcsMCAxMTguMjYzLDM4LjQ1IDExOC4yNjMsMTE2LjE5OCBDIDEyMS41ODYsLTYxLjIxNiA3OC45NzEsMCAwLDAgTSAxMTYuNjIyLC0yMTMuNDA0IEMgODguMTA0LC0yNDEuOTI1IDU2LjY3LC0yNTQuMzEzIDMuNzQ0LC0yNTQuMzEzIGMgLTE4LjIyMSwwIC00Ny41NzIsMC44MjkgLTYyLjg3NywwLjgyOSAtMTUuMzIzLDAgLTM0LjMyMiwtMC44MjkgLTUyLjUxNiwtMC44MjkgLTEuMjUsMCAtMS42NjEsNC45MTkgMC40MTEsNS4zNzIgMTYuMTA4LDEuNjQ0IDIzLjE2OCw0LjExIDI4LjEwOCw3LjAxNiA1LjQxNiwyLjg5MSA4LjY3NCw5LjkzNCA4LjY3NCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjI1OCw4OC45MDkgLTguNjc0LDkxLjQxNyAtNC45NCwyLjg5MSAtMTIsNS4zMyAtMjguMTA4LDcuMDI5IC0yLjA3MiwwLjM5OCAtMS42NjEsNS4zNjUgLTAuNDExLDUuMzY1IDE4LjE5NCwwIDM3LjE5MywtMC44MyA1Mi41MTYsLTAuODMgMTUuMzA1LDAgNTMuMzQ3LDAuODMgNzEuOTU1LDAuODMgODMuMTIsMCAxNDMuMDY4LC01NS44MTcgMTQzLjA2OCwtMTMwLjY3NSAwLC0zNS45ODMgLTE0LjQ1NiwtNzEuMTI5IC0zOS4yNjgsLTk2LjM2MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NTAuMTcyMiwzNjMuNjI1OSkiCiAgICAgICAgICAgaWQ9ImczNiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzgiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgLTM2LjM5NywtOTkuNjUyIGggNzMuMTk1IHogbSA1MS4yNjQsLTIxNy4wNjIgYyAtMS4yMTksMCAtMS42MzcsNC45MTkgMCw1LjM3MiAxMi43OTIsMS4yMzIgMjAuNjg0LDMuNzA2IDIwLjY4NCw5LjkwNiAwLDcuMDQ0IC01LjM3NSwyNS42MzEgLTI4Ljk2NCw4NS4yMTYgaCAtODUuNTU1IGMgLTE5LjQ2LC01My4zNzggLTI0LjAwMywtNzMuNjM3IC0yNC4wMDMsLTgyLjMyNCAwLC03LjQzNCA1Ljc4MiwtMTEuMTU1IDIzLjU4OSwtMTIuNzk4IDEuNjM0LC0wLjQ1MyAxLjIxNiwtNS4zNzIgMCwtNS4zNzIgaCAtODQuNzk1IGMgLTEuMjUsMCAtMi4wNjYsNC45MTkgMCw1LjM3MiAxMi40MjEsMS4yMzIgMTkuODQxLDMuNzA2IDI2LjAyOCw3LjgyMyA0LjE2MiwzLjMzIDExLjU4Miw5LjEyNyA0MS4zNTUsOTAuNTgxIGwgMjEuOTMsNjAuMzYgYyAxMi44MjMsMzQuNzM2IDI2LjQ4Myw3MC43MzMgMzYuODE5LDEwMi45ODEgMC44MTksMi44NzEgMTMuMjIzLDIuODcxIDE0LjA0MiwwIDEyLjQxNCwtMzUuOTg5IDIzLjE3NCwtNjUuMzM0IDM3LjY1MSwtMTAyLjk4MSBsIDIzLjU1MSwtNjAuMzYgYyAzMi4yNDIsLTgxLjQ1NCAzNy42NDEsLTg3LjY2MiA0My40MSwtOTEuMzg5IDcuMDQzLC00LjU3IDEzLjI2NCwtNS43ODMgMjQuODQyLC03LjAxNSAxLjYwMywtMC40NTMgMS4yNDEsLTUuMzcyIDAsLTUuMzcyIHoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEzOS4zMTA4LDE0Ni41NjM2KSIKICAgICAgICAgICBpZD0iZzQwIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0MiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjY4NiwwIC0xLjY4Niw0LjkxOSAwLjQxMSw1LjM3MiAxNi4xLDEuNjQ0IDIzLjE1Nyw0LjExIDI4LjEwNCw3LjAxNiA0Ljk2LDIuODkxIDguNjUzLDkuOTM0IDguNjUzLDkxLjM4OCB2IDI1LjY0NSBoIC0xNTYuMzA1IHYgLTI1LjY0NSBjIDAsLTgxLjQ1NCAzLjc2MSwtODguNDk3IDguNzA4LC05MS4zODggNC45NiwtMi45MDYgMTEuOTYyLC01LjM3MiAyOC4xMTcsLTcuMDE2IEMgLTgwLjIyOSw0LjkxOSAtODAuMjI5LDAgLTgxLjQ3NSwwIGggLTEwNS4wNTEgYyAtMS4yNTQsMCAtMS42NTEsNC45MTkgMC40MzIsNS4zNzIgMTYuMSwxLjY0NCAyMy4xNyw0LjExIDI4LjEwMyw3LjAxNiA1LjM1OCwyLjg5MSA4LjY4OCw5LjkzNCA4LjY4OCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjMzLDg4LjkwOSAtOC42ODgsOTEuNDE3IC00LjkzMywyLjg5MSAtMTIuMDAzLDUuMzMgLTI4LjEwMyw3LjAyOSAtMi4wODMsMC4zOTcgLTEuNjg2LDUuMzY1IC0wLjQzMiw1LjM2NSBoIDEwNS4wNTEgYyAxLjI0NiwwIDEuMjQ2LC00Ljk2OCAtMC44MzcsLTUuMzY1IC0xNi4xNTUsLTEuNjk5IC0yMy4xNTcsLTQuMTM4IC0yOC4xMTcsLTcuMDI5IC00Ljk0NywtMi41MDggLTguNzA4LC05Ljk0OSAtOC43MDgsLTkxLjQxNyB2IC0xOS40MSBIIDM3LjE2OCB2IDE5LjQxIGMgMCw4MS40NjggLTMuNjkzLDg4LjkwOSAtOC42NTMsOTEuNDE3IC00Ljk0NywyLjg5MSAtMTIuMDA0LDUuMzMgLTI4LjEwNCw3LjAyOSAtMi4wOTcsMC4zOTcgLTIuMDk3LDUuMzY1IC0wLjQxMSw1LjM2NSBoIDEwNC42MTkgYyAxLjY0NCwwIDEuNjQ0LC00Ljk2OCAtMC40MDUsLTUuMzY1IC0xNi4xNzUsLTEuNjk5IC0yMy4xOTgsLTQuMTM4IC0yOC4xNzksLTcuMDI5IC00LjkzMywtMi41MDggLTguNjg3LC05Ljk0OSAtOC42ODcsLTkxLjQxNyB2IC02MC4zNiBjIDAsLTgxLjQ1NCAzLjc1NCwtODguNDk3IDguNjg3LC05MS4zODggQyA4MS4wMTYsOS40ODIgODguMDM5LDcuMDE2IDEwNC4yMTQsNS4zNzIgMTA2LjI2Myw0LjkxOSAxMDYuMjYzLDAgMTA0LjYxOSwwIFoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQ2My40NzEzLDQwMS42OTgxKSIKICAgICAgICAgICBpZD0iZzQ0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0NiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC03My45OTMsMCAtOTguMzk4LC01OS4xNDcgLTk4LjM5OCwtMTEyLjQ5MSAwLC02Ny40MTYgNDIuNTc0LC0xMjkuODMxIDEwOC43MTYsLTEyOS44MzEgNzMuNjUyLDAgOTguMDI4LDU5LjE0IDk4LjAyOCwxMTIuNDk4IEMgMTA4LjM0NiwtNjIuNDcgNjYuMTc2LDAgMCwwIG0gMi4wODMsLTI1Ny42NDkgYyAtNzguNTU3LDAgLTEzNC44MTksNTguMzE4IC0xMzQuODE5LDEzMy4xNzYgMCw3MS4xMjIgNTYuMjYyLDEzOS43NjUgMTQwLjY0MywxMzkuNzY1IDc4LjkzMywwIDEzNC43NzgsLTU4LjI5NyAxMzQuNzc4LC0xMzMuMTU0IDAsLTcxLjEzIC01NS44NDUsLTEzOS43ODcgLTE0MC42MDIsLTEzOS43ODciIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYuMjY1OSw1MTQuNjU1MSkiCiAgICAgICAgICAgaWQ9Imc0OCI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoNTAiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMS45MDgsMCAtMy40NjYsLTEuNTUyIC0zLjQ2NiwtMy40NDYgMCwtMS45MjkgMS41NTgsLTMuNDkgMy40NjYsLTMuNDkgaCAxNDg2LjkxMSBjIDEuOTI1LDAgMy40OCwxLjU2MSAzLjQ4LDMuNDkgMCwxLjg5NCAtMS41NTUsMy40NDYgLTMuNDgsMy40NDYgeiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NS45NTA5LDE0Ni42MTgzKSIKICAgICAgICAgICBpZD0iZzUyIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg1NCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjIzNywwIC0xLjIzNyw0Ljk0IDAuNDM1LDUuMzc4IDE2LjEwNCwxLjY1OSAyNi44NzcsNC4xMDQgMzEuODQxLDcuMDMgNC45NjQsMi44ODQgOC42NzcsOS45MDcgOC42NzcsOTEuMzU1IHYgNjAuMzYgYyAwLDgxLjQyNyAtMy43MTMsODguODc0IC04LjY3Nyw5MS4zNzUgLTQuOTY0LDIuODkxIC0xNS43MzcsNS4zNDQgLTMxLjg0MSw3LjAzIC0xLjY3MiwwLjQxMSAtMS42NzIsNS4zNzEgLTAuNDM1LDUuMzcxIGggMTExLjYzMSBjIDEuMjQsMCAxLjY1MiwtNC45NiAtMC40MTEsLTUuMzcxIC0xNi4xMDcsLTEuNjg2IC0yNi40NiwtNC4xMzkgLTMxLjQwMywtNy4wMyAtNS4zNzgsLTIuNTAxIC05LjExOSwtOS45NDggLTkuMTE5LC05MS4zNzUgdiAtNjAuMzYgYyAwLC04MS40NDggMy43NDEsLTg4LjQ3MSA5LjExOSwtOTEuMzU1IEMgODQuNzYsOS40ODIgOTUuMTEzLDcuMDM3IDExMS4yMiw1LjM3OCAxMTMuMjgzLDQuOTQgMTEyLjg3MSwwIDExMS42MzEsMCBaIiAvPjwvZz48L2c+PC9nPjwvZz48L3N2Zz4=" alt="BYU-Idaho">
+</div>
+</header>
+<div class="layout">
+<nav class="contents" id="contents" aria-label="Readings"><ol><li><details class="unit"><summary>Unit 1: Elements of Programs</summary><ol><li><a href="../unit-1/sicp-1.html">1 Building Abstractions with Procedures</a></li><li><a href="../unit-1/sicp-1.1.html">1.1 The Elements of Programming</a><ol><li><a href="../unit-1/sicp-1.1.2.html">1.1.2 Naming and the Environment</a></li><li><a href="../unit-1/sicp-1.1.3.html">1.1.3 Evaluating Combinations</a></li><li><a href="../unit-1/sicp-1.1.4.html">1.1.4 Compound Procedures</a></li><li><a href="../unit-1/sicp-1.1.5.html">1.1.5 The Substitution Model for Procedure Application</a></li><li><a href="../unit-1/sicp-1.1.6.html">1.1.6 Conditional Expressions and Predicates</a></li><li><a href="../unit-1/sicp-1.1.7.html">1.1.7 Example: Square Roots by Newton’s Method</a></li><li><a href="../unit-1/sicp-1.1.8.html">1.1.8 Procedures as Black-Box Abstractions</a></li><li><a href="../unit-1/sicp-1.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-1/sicp-1.2.html">1.2 Procedures and the Processes They Generate</a><ol><li><a href="../unit-1/sicp-1.2.2.html">1.2.2 Tree Recursion</a></li><li><a href="../unit-1/sicp-1.2.3.html">1.2.3 Orders of Growth</a></li><li><a href="../unit-1/sicp-1.2.4.html">1.2.4 Exponentiation</a></li><li><a href="../unit-1/sicp-1.2.5.html">1.2.5 Greatest Common Divisors</a></li><li><a href="../unit-1/sicp-1.2.6.html">1.2.6 Example: Testing for Primality</a></li><li><a href="../unit-1/sicp-1.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 2: Parts and Wholes</summary><ol><li><a href="../unit-2/sicp-1.3.html">1.3 Formulating Abstractions with Higher-Order Procedures</a><ol><li><a href="../unit-2/sicp-1.3.2.html">1.3.2 Constructing Procedures Using Lambda</a></li><li><a href="../unit-2/sicp-1.3.3.html">1.3.3 Procedures as General Methods</a></li><li><a href="../unit-2/sicp-1.3.4.html">1.3.4 Procedures as Returned Values</a></li><li><a href="../unit-2/sicp-1.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.html">2 Building Abstractions with Data</a></li><li><a href="../unit-2/sicp-2.1.html">2.1 Introduction to Data Abstraction</a><ol><li><a href="../unit-2/sicp-2.1.2.html">2.1.2 Abstraction Barriers</a></li><li><a href="../unit-2/sicp-2.1.3.html">2.1.3 What Is Meant by Data?</a></li><li><a href="../unit-2/sicp-2.1.4.html">2.1.4 Extended Exercise: Interval Arithmetic</a></li><li><a href="../unit-2/sicp-2.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.2.html">2.2 Hierarchical Data and the Closure Property</a><ol><li><a href="../unit-2/sicp-2.2.2.html">2.2.2 Hierarchical Structures</a></li><li><a href="../unit-2/sicp-2.2.3.html">2.2.3 Sequences as Conventional Interfaces</a></li><li><a href="../unit-2/sicp-2.2.3-nested-mappings.html">2.2.3, continued: Nested Mappings</a></li><li><a href="../unit-2/sicp-2.2.4.html">2.2.4 Example: A Picture Language</a></li><li><a href="../unit-2/sicp-2.2.4-painters.html">2.2.4, continued: Painters</a></li><li><a href="../unit-2/sicp-2.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 3: State and Change</summary><ol><li><a href="../unit-3/sicp-3.html">3 Modularity, Objects, and State</a></li><li><a href="../unit-3/sicp-3.1.html">3.1 Assignment and Local State</a><ol><li><a href="../unit-3/sicp-3.1.2.html">3.1.2 The Benefits of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1.3.html">3.1.3 The Costs of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.2.html">3.2 The Environment Model of Evaluation</a><ol><li><a href="../unit-3/sicp-3.2.2.html">3.2.2 Applying Simple Procedures</a></li><li><a href="../unit-3/sicp-3.2.3.html">3.2.3 Frames as the Repository of Local State</a></li><li><a href="../unit-3/sicp-3.2.4.html">3.2.4 Internal Definitions</a></li><li><a href="../unit-3/sicp-3.2-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.3.html">3.3 Modeling with Mutable Data</a><ol><li><a href="../unit-3/sicp-3.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.4.html">3.4 Concurrency: Time Is of the Essence</a><ol><li><a href="../unit-3/sicp-3.4.2.html">3.4.2 Mechanisms for Controlling Concurrency</a></li><li><a href="../unit-3/sicp-3.4.2-implementing-serializers.html">3.4.2, continued: Implementing serializers</a></li><li><a href="../unit-3/sicp-3.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 4: Dispatch and Design</summary><ol><li><a href="../unit-4/cse382-properties.html">Specifying a Program with Properties</a><ol></ol></li><li><a href="../unit-4/sicp-2.4.html">2.4 Multiple Representations for Abstract Data</a><ol><li><a href="../unit-4/sicp-2.4.1.html">2.4.1 Representations for Complex Numbers</a></li><li><a href="../unit-4/sicp-2.4.2.html">2.4.2 Tagged data</a></li><li><a href="../unit-4/sicp-2.4.3.html">2.4.3 Data-Directed Programming and Additivity</a></li><li><a href="../unit-4/sicp-2.4.3-message-passing.html">2.4.3, continued: Message passing</a></li><li><a href="../unit-4/sicp-2.4-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-4/sicp-2.5.html">2.5 Systems with Generic Operations</a><ol><li><a href="../unit-4/sicp-2.5.2.html">2.5.2 Combining Data of Different Types</a></li><li><a href="../unit-4/sicp-2.5.2-hierarchies-of-types.html">2.5.2, continued: Hierarchies of types</a></li><li><a href="../unit-4/sicp-2.5-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 5: Languages as Programs</summary><ol><li><a href="../unit-5/sicp-4.html">4 Metalinguistic Abstraction</a></li><li><a href="../unit-5/sicp-4.1.html">4.1 The Metacircular Evaluator</a><ol><li><a href="../unit-5/sicp-4.1.2.html">4.1.2 Representing Expressions</a></li><li><a href="../unit-5/sicp-4.1.3.html">4.1.3 Evaluator Data Structures</a></li><li><a href="../unit-5/sicp-4.1.4.html">4.1.4 Running the Evaluator as a Program</a></li><li><a href="../unit-5/sicp-4.1.5.html">4.1.5 Data as Programs</a></li><li><a href="../unit-5/sicp-4.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-5/cse382-computability.html">What Can Be Computed, and What Cannot</a><ol></ol></li><li><a href="../unit-5/sicp-4.2.html">4.2 Variations on a Scheme — Lazy Evaluation</a><ol><li><a href="../unit-5/sicp-4.2.2.html">4.2.2 An Interpreter with Lazy Evaluation</a></li><li><a href="../unit-5/sicp-4.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit" open><summary>Unit 6: Beyond the Paradigm</summary><ol><li><a href="../unit-6/cse382-extending-a-language.html">Extending a Language</a><ol></ol></li><li><a href="../unit-6/sicp-2.3.html">2.3 Symbolic Data</a><ol><li><a href="../unit-6/sicp-2.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.3.html">4.3 Variations on a Scheme — Nondeterministic Computing</a><ol><li><a href="../unit-6/sicp-4.3.1.html">4.3.1 Amb and Search</a></li><li><a href="../unit-6/sicp-4.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.4.html">4.4 Logic Programming</a><ol><li><a href="../unit-6/sicp-4.4.1.html">4.4.1 Deductive Information Retrieval</a></li><li><a href="../unit-6/sicp-4.4.1-rules.html">4.4.1, continued: Rules</a></li><li><a href="../unit-6/sicp-4.4.2.html">4.4.2 How the Query System Works</a></li><li><a href="../unit-6/sicp-4.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li></ol></nav>
+<div class="middle">
+<main>
+<h1 id="s4.3">4.3 Variations on a Scheme — Nondeterministic Computing</h1>
+<p>In this section, we extend the Scheme evaluator to support a programming paradigm called <em>nondeterministic computing</em> by building into the evaluator a facility to support automatic search. This is a much more profound change to the language than the introduction of lazy evaluation in 4.2.</p>
+<p>Nondeterministic computing, like stream processing, is useful for “generate and test” applications. Consider the task of starting with two lists of positive integers and finding a pair of integers—one from the first list and one from the second list—whose sum is prime. We saw how to handle this with finite sequence operations in 2.2.3 and with infinite streams in 3.5.3. Our approach was to generate the sequence of all possible pairs and filter these to select the pairs whose sum is prime. Whether we actually generate the entire sequence of pairs first as in Chapter 2, or interleave the generating and filtering as in Chapter 3, is immaterial to the essential image of how the computation is organized.</p>
+<p>The nondeterministic approach evokes a different image. Imagine simply that we choose (in some way) a number from the first list and a number from the second list and require (using some mechanism) that their sum be prime. This is expressed by following procedure:</p>
+<div class="example tabbed" id="example-prime-sum-pair"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="prime-sum-pair-scheme-tab" data-lang="scheme" aria-controls="prime-sum-pair-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="prime-sum-pair-elixir-tab" data-lang="elixir" aria-controls="prime-sum-pair-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="prime-sum-pair-python-tab" data-lang="python" aria-controls="prime-sum-pair-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="prime-sum-pair-csharp-tab" data-lang="csharp" aria-controls="prime-sum-pair-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="prime-sum-pair-scheme" data-lang="scheme" aria-labelledby="prime-sum-pair-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">prime-sum-pair</span><span class="w"> </span><span class="nv">list1</span><span class="w"> </span><span class="nv">list2</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">a</span><span class="w"> </span><span class="p">(</span><span class="nf">an-element-of</span><span class="w"> </span><span class="nv">list1</span><span class="p">))</span>
+<span class="w">        </span><span class="p">(</span><span class="nf">b</span><span class="w"> </span><span class="p">(</span><span class="nf">an-element-of</span><span class="w"> </span><span class="nv">list2</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">(</span><span class="nf">require</span><span class="w"> </span><span class="p">(</span><span class="nf">prime?</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="prime-sum-pair-elixir" data-lang="elixir" aria-labelledby="prime-sum-pair-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Search</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">prime?</span><span class="p">(</span><span class="n">n</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="nc">Enum</span><span class="o">.</span><span class="n">all?</span><span class="p">(</span><span class="mi">2</span><span class="o">..</span><span class="n">n</span><span class="o">//</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">rem</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">end</span><span class="p">)</span>
+
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">prime_sum_pairs</span><span class="p">(</span><span class="n">list1</span><span class="p">,</span><span class="w"> </span><span class="n">list2</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="nc">Stream</span><span class="o">.</span><span class="n">flat_map</span><span class="p">(</span><span class="n">list1</span><span class="p">,</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">      </span><span class="nc">Stream</span><span class="o">.</span><span class="n">flat_map</span><span class="p">(</span><span class="n">list2</span><span class="p">,</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="n">prime?</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">}],</span><span class="w"> </span><span class="ss">else</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">      </span><span class="k">end</span><span class="p">)</span>
+<span class="w">    </span><span class="k">end</span><span class="p">)</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">pairs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Search</span><span class="o">.</span><span class="n">prime_sum_pairs</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">35</span><span class="p">,</span><span class="w"> </span><span class="mi">110</span><span class="p">])</span>
+
+<span class="nc">Enum</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="c1">#=&gt; {3, 20}</span>
+<span class="nc">Enum</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="c1">#=&gt; {3, 110}</span>
+<span class="nc">Enum</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+<span class="c1">#=&gt; {8, 35}</span>
+<span class="nc">Enum</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span>
+<span class="c1">#=&gt; nil</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Search do
+  def prime?(n), do: n &gt; 1 and Enum.all?(2..n//1, fn d -&gt; d == n or rem(n, d) != 0 end)
+
+  def prime_sum_pairs(list1, list2) do
+    Stream.flat_map(list1, fn a -&gt;
+      Stream.flat_map(list2, fn b -&gt;
+        if prime?(a + b), do: [{a, b}], else: []
+      end)
+    end)
+  end
+end
+
+pairs = Search.prime_sum_pairs([1, 3, 5, 8], [20, 35, 110])
+
+IO.inspect(Enum.at(pairs, 0))  # {3, 20}
+IO.inspect(Enum.at(pairs, 1))  # {3, 110}
+IO.inspect(Enum.at(pairs, 2))  # {8, 35}
+IO.inspect(Enum.at(pairs, 3))  # nil
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A <code>Stream</code> is a list whose elements are computed when they are needed. <code>Enum.at(pairs, 2)</code> starts the search again from the beginning each time, so it is not quite <code>try-again</code>, which carries on from where it stopped. The pairs are tuples here. A list of two small integers such as <code>[8, 35]</code> is printed by Elixir as <code>~c&quot;\b#&quot;</code>, because a list of character codes is how Erlang writes text.</p>
+</div></div><div class="panel" role="tabpanel" id="prime-sum-pair-python" data-lang="python" aria-labelledby="prime-sum-pair-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">is_prime</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">n</span> <span class="o">%</span> <span class="n">d</span> <span class="o">!=</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">prime_sum_pairs</span><span class="p">(</span><span class="n">list1</span><span class="p">,</span> <span class="n">list2</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">list1</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">list2</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">is_prime</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span><span class="p">):</span>
+                <span class="k">yield</span> <span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">]</span>
+
+<span class="n">pairs</span> <span class="o">=</span> <span class="n">prime_sum_pairs</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span> <span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">35</span><span class="p">,</span> <span class="mi">110</span><span class="p">])</span>
+
+<span class="nb">next</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span>
+<span class="c1">#=&gt; [3, 20]</span>
+<span class="nb">next</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span>
+<span class="c1">#=&gt; [3, 110]</span>
+<span class="nb">next</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span>
+<span class="c1">#=&gt; [8, 35]</span>
+<span class="nb">next</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="s2">"no more values"</span><span class="p">)</span>
+<span class="c1">#=&gt; no more values</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def is_prime(n):
+    return n &gt; 1 and all(n % d != 0 for d in range(2, n))
+
+def prime_sum_pairs(list1, list2):
+    for a in list1:
+        for b in list2:
+            if is_prime(a + b):
+                yield [a, b]
+
+pairs = prime_sum_pairs([1, 3, 5, 8], [20, 35, 110])
+
+print(next(pairs))  # [3, 20]
+print(next(pairs))  # [3, 110]
+print(next(pairs))  # [8, 35]
+print(next(pairs, &quot;no more values&quot;))  # no more values
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A function with <code>yield</code> in it is a generator. <code>next(pairs)</code> runs it as far as the next <code>yield</code> and stops there, with its loops half finished. This is the nearest of the four to <code>try-again</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="prime-sum-pair-csharp" data-lang="csharp" aria-labelledby="prime-sum-pair-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">bool</span><span class="w"> </span><span class="nf">IsPrime</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">Enumerable</span><span class="p">.</span><span class="n">Range</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="p">).</span><span class="n">All</span><span class="p">(</span><span class="n">d</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="n">IEnumerable</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="n">PrimeSumPairs</span><span class="p">(</span><span class="kt">int</span><span class="p">[]</span><span class="w"> </span><span class="n">list1</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">[]</span><span class="w"> </span><span class="n">list2</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">list1</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">list2</span>
+<span class="w">    </span><span class="k">where</span><span class="w"> </span><span class="nf">IsPrime</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">)</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="s">$"({a} {b})"</span><span class="p">;</span>
+
+<span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">pairs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PrimeSumPairs</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">35</span><span class="p">,</span><span class="w"> </span><span class="mi">110</span><span class="p">]).</span><span class="n">GetEnumerator</span><span class="p">();</span>
+
+<span class="n">pairs</span><span class="p">.</span><span class="n">MoveNext</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">pairs</span><span class="p">.</span><span class="n">Current</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"no more values"</span>
+<span class="c1">//=&gt; (3 20)</span>
+<span class="n">pairs</span><span class="p">.</span><span class="n">MoveNext</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">pairs</span><span class="p">.</span><span class="n">Current</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"no more values"</span>
+<span class="c1">//=&gt; (3 110)</span>
+<span class="n">pairs</span><span class="p">.</span><span class="n">MoveNext</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">pairs</span><span class="p">.</span><span class="n">Current</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"no more values"</span>
+<span class="c1">//=&gt; (8 35)</span>
+<span class="n">pairs</span><span class="p">.</span><span class="n">MoveNext</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">pairs</span><span class="p">.</span><span class="n">Current</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"no more values"</span>
+<span class="c1">//=&gt; no more values</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>bool IsPrime(int n) =&gt; n &gt; 1 &amp;&amp; Enumerable.Range(2, n - 2).All(d =&gt; n % d != 0);
+
+IEnumerable&lt;string&gt; PrimeSumPairs(int[] list1, int[] list2) =&gt;
+    from a in list1
+    from b in list2
+    where IsPrime(a + b)
+    select $&quot;({a} {b})&quot;;
+
+using var pairs = PrimeSumPairs([1, 3, 5, 8], [20, 35, 110]).GetEnumerator();
+
+Console.WriteLine(pairs.MoveNext() ? pairs.Current : &quot;no more values&quot;);  // (3 20)
+Console.WriteLine(pairs.MoveNext() ? pairs.Current : &quot;no more values&quot;);  // (3 110)
+Console.WriteLine(pairs.MoveNext() ? pairs.Current : &quot;no more values&quot;);  // (8 35)
+Console.WriteLine(pairs.MoveNext() ? pairs.Current : &quot;no more values&quot;);  // no more values
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A LINQ query is not run when it is written. <code>MoveNext</code> runs it as far as the next result.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>Each version gives the pairs one at a time and only does the work for a pair when it is asked for it, as <code>try-again</code> does. The order is the same as the book's: <code>(3 20)</code>, <code>(3 110)</code>, <code>(8 35)</code>, and then no more.</p>
+<p>The Scheme procedure reads as if it made one choice of <code>a</code> and one of <code>b</code> and then checked them. Each of these programs says plainly that it goes through all the choices.</p>
+</div></div>
+<p>It might seem as if this procedure merely restates the problem, rather than specifying a way to solve it. Nevertheless, this is a legitimate nondeterministic program.<sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup></p>
+<p>The key idea here is that expressions in a nondeterministic language can have more than one possible value. For instance, <code>an-element-of</code> might return any element of the given list. Our nondeterministic program evaluator will work by automatically choosing a possible value and keeping track of the choice. If a subsequent requirement is not met, the evaluator will try a different choice, and it will keep trying new choices until the evaluation succeeds, or until we run out of choices. Just as the lazy evaluator freed the programmer from the details of how values are delayed and forced, the nondeterministic program evaluator will free the programmer from the details of how choices are made.</p>
+<p>It is instructive to contrast the different images of time evoked by nondeterministic evaluation and stream processing. Stream processing uses lazy evaluation to decouple the time when the stream of possible answers is assembled from the time when the actual stream elements are produced. The evaluator supports the illusion that all the possible answers are laid out before us in a timeless sequence. With nondeterministic evaluation, an expression represents the exploration of a set of possible worlds, each determined by a set of choices. Some of the possible worlds lead to dead ends, while others have useful values. The nondeterministic program evaluator supports the illusion that time branches, and that our programs have different possible execution histories. When we reach a dead end, we can revisit a previous choice point and proceed along a different branch.</p>
+<p>The nondeterministic program evaluator implemented below is called the <code>amb</code> evaluator because it is based on a new special form called <code>amb</code>. We can type the above definition of <code>prime-sum-pair</code> at the <code>amb</code> evaluator driver loop (along with definitions of <code>prime?</code>, <code>an-element-of</code>, and <code>require</code>) and run the procedure as follows:</p>
+<div class="example plain"><pre tabindex="0"><code>;=&gt; ;;; Amb-Eval input:
+(prime-sum-pair '(1 3 5 8) '(20 35 110))
+
+;=&gt; ;;; Starting a new problem
+;=&gt; ;;; Amb-Eval value:
+;=&gt; (3 20)</code></pre></div>
+<p>The value returned was obtained after the evaluator repeatedly chose elements from each of the lists, until a successful choice was made.</p>
+<p>Section 4.3.1 introduces <code>amb</code> and explains how it supports nondeterminism through the evaluator’s automatic search mechanism. 4.3.2 presents examples of nondeterministic programs, and 4.3.3 gives the details of how to implement the <code>amb</code> evaluator by modifying the ordinary Scheme evaluator.</p>
+<h2 id="s4.3.1">4.3.1 Amb and Search</h2>
+<p>To extend Scheme to support nondeterminism, we introduce a new special form called <code>amb</code>.<sup class="footnote-ref"><a href="#fn2" id="fnref2">[2]</a></sup> The expression</p>
+<div class="example plain"><pre tabindex="0"><code>(amb ⟨e₁⟩ ⟨e₂⟩ … ⟨eₙ⟩)</code></pre></div>
+<p>returns the value of one of the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> expressions <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>⟨</mi><mspace width="0.167em" /><msub><mrow><mi>e</mi></mrow><mrow><mi>i</mi></mrow></msub><mi>⟩</mi></mrow></math></span> “ambiguously.” For example, the expression</p>
+<div class="example tabbed" id="example-amb"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="amb-scheme-tab" data-lang="scheme" aria-controls="amb-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="amb-elixir-tab" data-lang="elixir" aria-controls="amb-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="amb-python-tab" data-lang="python" aria-controls="amb-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="amb-csharp-tab" data-lang="csharp" aria-controls="amb-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="amb-scheme" data-lang="scheme" aria-labelledby="amb-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="p">(</span><span class="nf">amb</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">amb</span><span class="w"> </span><span class="ss">'a</span><span class="w"> </span><span class="ss">'b</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="amb-elixir" data-lang="elixir" aria-labelledby="amb-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="k">for</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="p">[</span><span class="ss">:a</span><span class="p">,</span><span class="w"> </span><span class="ss">:b</span><span class="p">],</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">]</span>
+<span class="c1">#=&gt; [[1, :a], [1, :b], [2, :a], [2, :b], [3, :a], [3, :b]]</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>IO.inspect(for x &lt;- [1, 2, 3], y &lt;- [:a, :b], do: [x, y])  # [[1, :a], [1, :b], [2, :a], [2, :b], [3, :a], [3, :b]]
+</textarea></div></div><div class="panel" role="tabpanel" id="amb-python" data-lang="python" aria-labelledby="amb-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="p">[[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">]]</span>
+<span class="c1">#=&gt; [[1, 'a'], [1, 'b'], [2, 'a'], [2, 'b'], [3, 'a'], [3, 'b']]</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>print([[x, y] for x in [1, 2, 3] for y in [&quot;a&quot;, &quot;b&quot;]])  # [[1, &#x27;a&#x27;], [1, &#x27;b&#x27;], [2, &#x27;a&#x27;], [2, &#x27;b&#x27;], [3, &#x27;a&#x27;], [3, &#x27;b&#x27;]]
+</textarea></div></div><div class="panel" role="tabpanel" id="amb-csharp" data-lang="csharp" aria-labelledby="amb-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="kt">var</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">new</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">new</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="s">"b"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="s">$"({x} {y})"</span><span class="p">;</span>
+
+<span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">" "</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">)</span>
+<span class="c1">//=&gt; (1 a) (1 b) (2 a) (2 b) (3 a) (3 b)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>var values =
+    from x in new[] { 1, 2, 3 }
+    from y in new[] { &quot;a&quot;, &quot;b&quot; }
+    select $&quot;({x} {y})&quot;;
+
+Console.WriteLine(string.Join(&quot; &quot;, values));  // (1 a) (1 b) (2 a) (2 b) (3 a) (3 b)
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>None of the four languages has <code>amb</code>. Each can list every combination, which is what a comprehension, a query or a pair of loops does. The difference is in who is in control. <code>(list (amb 1 2 3) (amb 'a 'b))</code> is an ordinary expression with one value at a time, and the evaluator goes back for another when asked. In these programs the programmer writes the search.</p>
+</div></div>
+<p>can have six possible values:</p>
+<div class="example plain"><pre tabindex="0"><code>(1 a) (1 b) (2 a) (2 b) (3 a) (3 b)</code></pre></div>
+<p><code>Amb</code> with a single choice produces an ordinary (single) value.</p>
+<p><code>Amb</code> with no choices—the expression <code>(amb)</code>—is an expression with no acceptable values. Operationally, we can think of <code>(amb)</code> as an expression that when evaluated causes the computation to “fail”: The computation aborts and no value is produced. Using this idea, we can express the requirement that a particular predicate expression <code>p</code> must be true as follows:</p>
+<div class="example tabbed" id="example-require"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="require-scheme-tab" data-lang="scheme" aria-controls="require-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="require-elixir-tab" data-lang="elixir" aria-controls="require-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="require-python-tab" data-lang="python" aria-controls="require-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="require-csharp-tab" data-lang="csharp" aria-controls="require-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="require-scheme" data-lang="scheme" aria-labelledby="require-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">require</span><span class="w"> </span><span class="nv">p</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">not</span><span class="w"> </span><span class="nv">p</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nf">amb</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="require-elixir" data-lang="elixir" aria-labelledby="require-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Amb</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="kn">require</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="p">[</span><span class="ss">:ok</span><span class="p">]</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">      </span><span class="p">[]</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">for</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="bp">_</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nc">Amb</span><span class="o">.</span><span class="kn">require</span><span class="p">(</span><span class="n">rem</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">x</span>
+<span class="c1">#=&gt; [2, 4]</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Amb do
+  def require(p) do
+    if p do
+      [:ok]
+    else
+      []
+    end
+  end
+end
+
+IO.inspect(for x &lt;- [1, 2, 3, 4], _ &lt;- Amb.require(rem(x, 2) == 0), do: x)  # [2, 4]
+
+IO.inspect(for x &lt;- [1, 2, 3, 4], rem(x, 2) == 0, do: x)  # [2, 4]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>require</code> is already a word of Elixir (it loads a module's macros), so this function is always called with its module's name: <code>Amb.require</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="require-python" data-lang="python" aria-labelledby="require-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">require</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">p</span><span class="p">:</span>
+        <span class="k">yield</span> <span class="s2">"ok"</span>
+
+<span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">require</span><span class="p">(</span><span class="n">x</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)]</span>
+<span class="c1">#=&gt; [2, 4]</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def require(p):
+    if p:
+        yield &quot;ok&quot;
+
+print([x for x in [1, 2, 3, 4] for _ in require(x % 2 == 0)])  # [2, 4]
+
+print([x for x in [1, 2, 3, 4] if x % 2 == 0])  # [2, 4]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A function with <code>yield</code> in it gives a generator. This one gives one value or none.</p>
+</div></div><div class="panel" role="tabpanel" id="require-csharp" data-lang="csharp" aria-labelledby="require-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Require</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">[</span><span class="k">true</span><span class="p">]</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="p">[];</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">evens</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">new</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nf">Require</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+
+<span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">" "</span><span class="p">,</span><span class="w"> </span><span class="n">evens</span><span class="p">)</span>
+<span class="c1">//=&gt; 2 4</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>IEnumerable&lt;bool&gt; Require(bool p) =&gt; p ? [true] : [];
+
+var evens =
+    from x in new[] { 1, 2, 3, 4 }
+    from ok in Require(x % 2 == 0)
+    select x;
+
+Console.WriteLine(string.Join(&quot; &quot;, evens));  // 2 4
+
+Console.WriteLine(string.Join(&quot; &quot;, from x in new[] { 1, 2, 3, 4 } where x % 2 == 0 select x));  // 2 4
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>In these programs a choice is a sequence of the values it could be, and going on means going through the sequence. <code>(amb)</code>, the choice with nothing to choose, is then the empty sequence: there is nothing to go on with. So <code>require</code> gives a sequence of one item when the test is true and of none when it is false. The item itself is never used.</p>
+<p>Each language also has the same test built into its notation, and that is what a programmer would write: a filter in Elixir's <code>for</code> (<code>for x &lt;- [1, 2, 3, 4], rem(x, 2) == 0, do: x</code>), an <code>if</code> in a Python comprehension, a <code>where</code> in a C# query. Each gave the same result as <code>require</code> here.</p>
+</div></div>
+<p>With <code>amb</code> and <code>require</code>, we can implement the <code>an-element-of</code> procedure used above:</p>
+<div class="example tabbed" id="example-an-element-of"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="an-element-of-scheme-tab" data-lang="scheme" aria-controls="an-element-of-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="an-element-of-elixir-tab" data-lang="elixir" aria-controls="an-element-of-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="an-element-of-python-tab" data-lang="python" aria-controls="an-element-of-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="an-element-of-csharp-tab" data-lang="csharp" aria-controls="an-element-of-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="an-element-of-scheme" data-lang="scheme" aria-labelledby="an-element-of-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">an-element-of</span><span class="w"> </span><span class="nv">items</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">require</span><span class="w"> </span><span class="p">(</span><span class="nb">not</span><span class="w"> </span><span class="p">(</span><span class="nb">null?</span><span class="w"> </span><span class="nv">items</span><span class="p">)))</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">amb</span><span class="w"> </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">items</span><span class="p">)</span>
+<span class="w">       </span><span class="p">(</span><span class="nf">an-element-of</span><span class="w"> </span><span class="p">(</span><span class="nb">cdr</span><span class="w"> </span><span class="nv">items</span><span class="p">))))</span></code></pre></div><div class="panel" role="tabpanel" id="an-element-of-elixir" data-lang="elixir" aria-labelledby="an-element-of-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">an_element_of</span><span class="p">(</span><span class="n">items</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nc">Stream</span><span class="o">.</span><span class="n">flat_map</span><span class="p">(</span><span class="nc">Amb</span><span class="o">.</span><span class="kn">require</span><span class="p">(</span><span class="n">items</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="p">[]),</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="bp">_</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">    </span><span class="nc">Stream</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">hd</span><span class="p">(</span><span class="n">items</span><span class="p">)],</span><span class="w"> </span><span class="n">an_element_of</span><span class="p">(</span><span class="n">tl</span><span class="p">(</span><span class="n">items</span><span class="p">)))</span>
+<span class="w">  </span><span class="k">end</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Amb do
+  def require(p) do
+    if p do
+      [:ok]
+    else
+      []
+    end
+  end
+
+  def an_element_of(items) do
+    Stream.flat_map(Amb.require(items != []), fn _ -&gt;
+      Stream.concat([hd(items)], an_element_of(tl(items)))
+    end)
+  end
+end
+
+IO.inspect(Enum.to_list(Amb.an_element_of([1, 3, 5, 8])))  # [1, 3, 5, 8]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>Stream.flat_map</code> and <code>Stream.concat</code> put the work off until an item is asked for.</p>
+</div></div><div class="panel" role="tabpanel" id="an-element-of-python" data-lang="python" aria-labelledby="an-element-of-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">an_element_of</span><span class="p">(</span><span class="n">items</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">require</span><span class="p">(</span><span class="n">items</span> <span class="o">!=</span> <span class="p">[]):</span>
+        <span class="k">yield</span> <span class="n">items</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">yield from</span> <span class="n">an_element_of</span><span class="p">(</span><span class="n">items</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def require(p):
+    if p:
+        yield &quot;ok&quot;
+
+def an_element_of(items):
+    for _ in require(items != []):
+        yield items[0]
+        yield from an_element_of(items[1:])
+
+print(list(an_element_of([1, 3, 5, 8])))  # [1, 3, 5, 8]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>yield from</code> hands on every value that another generator gives.</p>
+</div></div><div class="panel" role="tabpanel" id="an-element-of-csharp" data-lang="csharp" aria-labelledby="an-element-of-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">AnElementOf</span><span class="p">(</span><span class="kt">int</span><span class="p">[]</span><span class="w"> </span><span class="n">items</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">Require</span><span class="p">(</span><span class="n">items</span><span class="p">.</span><span class="n">Length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">yield</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">items</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">        </span><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">AnElementOf</span><span class="p">(</span><span class="n">items</span><span class="p">[</span><span class="mi">1</span><span class="p">..]))</span><span class="w"> </span><span class="k">yield</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">item</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>Console.WriteLine(string.Join(&quot; &quot;, AnElementOf([1, 3, 5, 8])));  // 1 3 5 8
+
+static IEnumerable&lt;bool&gt; Require(bool p) =&gt; p ? [true] : [];
+
+static IEnumerable&lt;int&gt; AnElementOf(int[] items)
+{
+    foreach (var ok in Require(items.Length &gt; 0))
+    {
+        yield return items[0];
+        foreach (var item in AnElementOf(items[1..])) yield return item;
+    }
+}
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A method with <code>yield return</code> in it is run only as far as the next value that is asked for.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>This follows the text line by line: require that the list is not empty, then offer the first item, then whatever the rest of the list offers. The result gives the items of the list, in order, one at a time.</p>
+<p>That is what a list already does in these languages, so a programmer would not write this function. <code>for a &lt;- list1</code> in Elixir, <code>for a in list1</code> in Python and <code>from a in list1</code> in C# each mean &quot;<code>a</code> is an element of <code>list1</code>&quot;, and each goes through the items in order.</p>
+</div></div>
+<p><code>An-element-of</code> fails if the list is empty. Otherwise it ambiguously returns either the first element of the list or an element chosen from the rest of the list.</p>
+<p>We can also express infinite ranges of choices. The following procedure potentially returns any integer greater than or equal to some given <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span>:</p>
+<div class="example tabbed" id="example-an-integer-starting-from"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="an-integer-starting-from-scheme-tab" data-lang="scheme" aria-controls="an-integer-starting-from-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="an-integer-starting-from-elixir-tab" data-lang="elixir" aria-controls="an-integer-starting-from-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="an-integer-starting-from-python-tab" data-lang="python" aria-controls="an-integer-starting-from-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="an-integer-starting-from-csharp-tab" data-lang="csharp" aria-controls="an-integer-starting-from-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="an-integer-starting-from-scheme" data-lang="scheme" aria-labelledby="an-integer-starting-from-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">an-integer-starting-from</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">amb</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="p">(</span><span class="nf">an-integer-starting-from</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="mi">1</span><span class="p">))))</span></code></pre></div><div class="panel" role="tabpanel" id="an-integer-starting-from-elixir" data-lang="elixir" aria-labelledby="an-integer-starting-from-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Amb</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">an_integer_starting_from</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="nc">Stream</span><span class="o">.</span><span class="n">iterate</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">end</span><span class="p">)</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Amb do
+  def an_integer_starting_from(n) do
+    Stream.iterate(n, fn m -&gt; m + 1 end)
+  end
+end
+
+IO.inspect(Enum.take(Amb.an_integer_starting_from(5), 3))  # [5, 6, 7]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>Written the book's way, with the recursive call as an argument (<code>Stream.concat([n], an_integer_starting_from(n + 1))</code>), the function never returned: it was still running after three seconds. Elixir evaluates an argument before the call, so the inner call is made first, and that call makes another. <code>amb</code> is a special form, and does not evaluate a choice until it is wanted. <code>Stream.iterate</code> is given a function, which puts the work off.</p>
+</div></div><div class="panel" role="tabpanel" id="an-integer-starting-from-python" data-lang="python" aria-labelledby="an-integer-starting-from-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">an_integer_starting_from</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="k">yield</span> <span class="n">n</span>
+    <span class="k">yield from</span> <span class="n">an_integer_starting_from</span><span class="p">(</span><span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def an_integer_starting_from(n):
+    yield n
+    yield from an_integer_starting_from(n + 1)
+
+from itertools import islice
+print(list(islice(an_integer_starting_from(5), 3)))  # [5, 6, 7]
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>yield</code> stops the function where it is, so the recursive call is not made until the next integer is asked for. Each integer adds one more generator inside the last: asking for 900 integers worked, and asking for 1,100 gave <code>RecursionError</code>. <code>itertools.count(n)</code> gives the same integers with no such limit.</p>
+</div></div><div class="panel" role="tabpanel" id="an-integer-starting-from-csharp" data-lang="csharp" aria-labelledby="an-integer-starting-from-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">AnIntegerStartingFrom</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">yield</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+<span class="w">    </span><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">AnIntegerStartingFrom</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="k">yield</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>Console.WriteLine(string.Join(&quot; &quot;, AnIntegerStartingFrom(5).Take(3)));  // 5 6 7
+
+static IEnumerable&lt;int&gt; AnIntegerStartingFrom(int n)
+{
+    yield return n;
+    foreach (var m in AnIntegerStartingFrom(n + 1)) yield return m;
+}
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>As in Python, the recursive call is not made until the next integer is asked for. Taking 20,000 integers gave no error.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>No program can hold all the integers. Each of these gives them one at a time, when asked, and a program that asks without end runs without end.</p>
+</div></div>
+<p>This is like the stream procedure <code>integers-starting-from</code> described in 3.5.2, but with an important difference: The stream procedure returns an object that represents the sequence of all integers beginning with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span>, whereas the <code>amb</code> procedure returns a single integer.<sup class="footnote-ref"><a href="#fn3" id="fnref3">[3]</a></sup></p>
+<p>Abstractly, we can imagine that evaluating an <code>amb</code> expression causes time to split into branches, where the computation continues on each branch with one of the possible values of the expression. We say that <code>amb</code> represents a <em>nondeterministic choice point</em>. If we had a machine with a sufficient number of processors that could be dynamically allocated, we could implement the search in a straightforward way. Execution would proceed as in a sequential machine, until an <code>amb</code> expression is encountered. At this point, more processors would be allocated and initialized to continue all of the parallel executions implied by the choice. Each processor would proceed sequentially as if it were the only choice, until it either terminates by encountering a failure, or it further subdivides, or it finishes.<sup class="footnote-ref"><a href="#fn4" id="fnref4">[4]</a></sup></p>
+<p>On the other hand, if we have a machine that can execute only one process (or a few concurrent processes), we must consider the alternatives sequentially. One could imagine modifying an evaluator to pick at random a branch to follow whenever it encounters a choice point. Random choice, however, can easily lead to failing values. We might try running the evaluator over and over, making random choices and hoping to find a non-failing value, but it is better to <em>systematically search</em> all possible execution paths. The <code>amb</code> evaluator that we will develop and work with in this section implements a systematic search as follows: When the evaluator encounters an application of <code>amb</code>, it initially selects the first alternative. This selection may itself lead to a further choice. The evaluator will always initially choose the first alternative at each choice point. If a choice results in a failure, then the evaluator automagically<sup class="footnote-ref"><a href="#fn5" id="fnref5">[5]</a></sup> <em>backtracks</em> to the most recent choice point and tries the next alternative. If it runs out of alternatives at any choice point, the evaluator will back up to the previous choice point and resume from there. This process leads to a search strategy known as <em>depth-first search</em> or <em>chronological backtracking</em>.<sup class="footnote-ref"><a href="#fn6" id="fnref6">[6]</a></sup></p>
+<h3 id="driver-loop">Driver loop</h3>
+<p>The driver loop for the <code>amb</code> evaluator has some unusual properties. It reads an expression and prints the value of the first non-failing execution, as in the <code>prime-sum-pair</code> example shown above. If we want to see the value of the next successful execution, we can ask the interpreter to backtrack and attempt to generate a second non-failing execution. This is signaled by typing the symbol <code>try-again</code>. If any expression except <code>try-again</code> is given, the interpreter will start a new problem, discarding the unexplored alternatives in the previous problem. Here is a sample interaction:</p>
+<div class="example plain"><pre tabindex="0"><code>;=&gt; ;;; Amb-Eval input:
+(prime-sum-pair '(1 3 5 8) '(20 35 110))
+
+;=&gt; ;;; Starting a new problem
+;=&gt; ;;; Amb-Eval value:
+;=&gt; (3 20)
+
+;=&gt; ;;; Amb-Eval input:
+try-again
+
+;=&gt; ;;; Amb-Eval value:
+;=&gt; (3 110)
+
+;=&gt; ;;; Amb-Eval input:
+try-again
+
+;=&gt; ;;; Amb-Eval value:
+;=&gt; (8 35)
+
+;=&gt; ;;; Amb-Eval input:
+try-again
+
+;=&gt; ;;; There are no more values of
+;=&gt; (prime-sum-pair
+;=&gt;  (quote (1 3 5 8))
+;=&gt;  (quote (20 35 110)))
+
+;=&gt; ;;; Amb-Eval input:
+(prime-sum-pair '(19 27 30) '(11 36 58))
+
+;=&gt; ;;; Starting a new problem
+;=&gt; ;;; Amb-Eval value:
+;=&gt; (30 11)</code></pre></div>
+<blockquote id="exercise-4.35">
+<p><strong>Exercise 4.35:</strong> Write a procedure <code>an-integer-between</code> that returns an integer between two given bounds. This can be used to implement a procedure that finds Pythagorean triples, i.e., triples of integers <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>i</mi><mo>&#x0002C;</mo><mi>j</mi><mo>&#x0002C;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> between the given bounds such that <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>i</mi><mo>&#x02264;</mo><mi>j</mi></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>i</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x0002B;</mo><msup><mrow><mi>j</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x0003D;</mo><msup><mrow><mi>k</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></math></span>, as follows:</p>
+<div class="example tabbed" id="example-exercise-4-35"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-4-35-scheme-tab" data-lang="scheme" aria-controls="exercise-4-35-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-4-35-elixir-tab" data-lang="elixir" aria-controls="exercise-4-35-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-4-35-python-tab" data-lang="python" aria-controls="exercise-4-35-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-4-35-csharp-tab" data-lang="csharp" aria-controls="exercise-4-35-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-4-35-scheme" data-lang="scheme" aria-labelledby="exercise-4-35-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">a-pythagorean-triple-between</span><span class="w"> </span><span class="nv">low</span><span class="w"> </span><span class="nv">high</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">i</span><span class="w"> </span><span class="p">(</span><span class="nf">an-integer-between</span><span class="w"> </span><span class="nv">low</span><span class="w"> </span><span class="nv">high</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">j</span><span class="w"> </span><span class="p">(</span><span class="nf">an-integer-between</span><span class="w"> </span><span class="nv">i</span><span class="w"> </span><span class="nv">high</span><span class="p">)))</span>
+<span class="w">      </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">k</span><span class="w"> </span><span class="p">(</span><span class="nf">an-integer-between</span><span class="w"> </span><span class="nv">j</span><span class="w"> </span><span class="nv">high</span><span class="p">)))</span>
+<span class="w">        </span><span class="p">(</span><span class="nf">require</span><span class="w"> </span><span class="p">(</span><span class="nb">=</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">i</span><span class="w"> </span><span class="nv">i</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">j</span><span class="w"> </span><span class="nv">j</span><span class="p">))</span>
+<span class="w">                    </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">k</span><span class="w"> </span><span class="nv">k</span><span class="p">)))</span>
+<span class="w">        </span><span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="nv">i</span><span class="w"> </span><span class="nv">j</span><span class="w"> </span><span class="nv">k</span><span class="p">)))))</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-4-35-elixir" data-lang="elixir" aria-labelledby="exercise-4-35-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">a_pythagorean_triple_between</span><span class="p">(</span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="n">an_integer_between</span><span class="p">(</span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">),</span>
+<span class="w">      </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="n">an_integer_between</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">),</span>
+<span class="w">      </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="n">an_integer_between</span><span class="p">(</span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">),</span>
+<span class="w">      </span><span class="bp">_</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nc">Amb</span><span class="o">.</span><span class="kn">require</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="p">{</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">}</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span></code></pre><div class="note"><strong>CSE 382 note</strong><p><code>for</code> gives every triple at once, as a list. The triples are tuples here.</p>
+</div></div><div class="panel" role="tabpanel" id="exercise-4-35-python" data-lang="python" aria-labelledby="exercise-4-35-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">a_pythagorean_triple_between</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">an_integer_between</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">an_integer_between</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">high</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">an_integer_between</span><span class="p">(</span><span class="n">j</span><span class="p">,</span> <span class="n">high</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">require</span><span class="p">(</span><span class="n">i</span> <span class="o">*</span> <span class="n">i</span> <span class="o">+</span> <span class="n">j</span> <span class="o">*</span> <span class="n">j</span> <span class="o">==</span> <span class="n">k</span> <span class="o">*</span> <span class="n">k</span><span class="p">):</span>
+                    <span class="k">yield</span> <span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span></code></pre><div class="note"><strong>CSE 382 note</strong><p>The function is a generator: <code>next</code> gives one triple at a time, as <code>try-again</code> does.</p>
+</div></div><div class="panel" role="tabpanel" id="exercise-4-35-csharp" data-lang="csharp" aria-labelledby="exercise-4-35-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">APythagoreanTripleBetween</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">high</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nf">AnIntegerBetween</span><span class="p">(</span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">)</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nf">AnIntegerBetween</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">)</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nf">AnIntegerBetween</span><span class="p">(</span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">)</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nf">Require</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="p">)</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">);</span></code></pre><div class="note"><strong>CSE 382 note</strong><p>The query is not run when it is written. Going through its results runs it, one triple at a time.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>These use <code>require</code> from above, and <code>an_integer_between</code>, which the exercise asks you to write. Write it in the language you are trying, in that language's way of giving a sequence of choices.</p>
+</div></div>
+</blockquote>
+<blockquote id="exercise-4.36">
+<p><strong>Exercise 4.36:</strong> Exercise 3.69 discussed how to generate the stream of <em>all</em> Pythagorean triples, with no upper bound on the size of the integers to be searched. Explain why simply replacing <code>an-integer-between</code> by <code>an-integer-starting-from</code> in the procedure in Exercise 4.35 is not an adequate way to generate arbitrary Pythagorean triples. Write a procedure that actually will accomplish this. (That is, write a procedure for which repeatedly typing <code>try-again</code> would in principle eventually generate all Pythagorean triples.)</p>
+</blockquote>
+<blockquote id="exercise-4.37">
+<p><strong>Exercise 4.37:</strong> Ben Bitdiddle claims that the following method for generating Pythagorean triples is more efficient than the one in Exercise 4.35. Is he correct? (Hint: Consider the number of possibilities that must be explored.)</p>
+<div class="example tabbed" id="example-exercise-4-37"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-4-37-scheme-tab" data-lang="scheme" aria-controls="exercise-4-37-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-4-37-elixir-tab" data-lang="elixir" aria-controls="exercise-4-37-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-4-37-python-tab" data-lang="python" aria-controls="exercise-4-37-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-4-37-csharp-tab" data-lang="csharp" aria-controls="exercise-4-37-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-4-37-scheme" data-lang="scheme" aria-labelledby="exercise-4-37-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">a-pythagorean-triple-between</span><span class="w"> </span><span class="nv">low</span><span class="w"> </span><span class="nv">high</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">i</span><span class="w"> </span><span class="p">(</span><span class="nf">an-integer-between</span><span class="w"> </span><span class="nv">low</span><span class="w"> </span><span class="nv">high</span><span class="p">))</span>
+<span class="w">        </span><span class="p">(</span><span class="nf">hsq</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">high</span><span class="w"> </span><span class="nv">high</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">j</span><span class="w"> </span><span class="p">(</span><span class="nf">an-integer-between</span><span class="w"> </span><span class="nv">i</span><span class="w"> </span><span class="nv">high</span><span class="p">)))</span>
+<span class="w">      </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">ksq</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">i</span><span class="w"> </span><span class="nv">i</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">j</span><span class="w"> </span><span class="nv">j</span><span class="p">))))</span>
+<span class="w">        </span><span class="p">(</span><span class="nf">require</span><span class="w"> </span><span class="p">(</span><span class="nb">&gt;=</span><span class="w"> </span><span class="nv">hsq</span><span class="w"> </span><span class="nv">ksq</span><span class="p">))</span>
+<span class="w">        </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nf">k</span><span class="w"> </span><span class="p">(</span><span class="nb">sqrt</span><span class="w"> </span><span class="nv">ksq</span><span class="p">)))</span>
+<span class="w">          </span><span class="p">(</span><span class="nf">require</span><span class="w"> </span><span class="p">(</span><span class="nb">integer?</span><span class="w"> </span><span class="nv">k</span><span class="p">))</span>
+<span class="w">          </span><span class="p">(</span><span class="nb">list</span><span class="w"> </span><span class="nv">i</span><span class="w"> </span><span class="nv">j</span><span class="w"> </span><span class="nv">k</span><span class="p">))))))</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-4-37-elixir" data-lang="elixir" aria-labelledby="exercise-4-37-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">a_pythagorean_triple_between</span><span class="p">(</span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">hsq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">high</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">high</span>
+
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="n">an_integer_between</span><span class="p">(</span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">),</span>
+<span class="w">      </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="n">an_integer_between</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">),</span>
+<span class="w">      </span><span class="n">ksq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">j</span><span class="p">,</span>
+<span class="w">      </span><span class="bp">_</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nc">Amb</span><span class="o">.</span><span class="kn">require</span><span class="p">(</span><span class="n">hsq</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">ksq</span><span class="p">),</span>
+<span class="w">      </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">ksq</span><span class="p">),</span>
+<span class="w">      </span><span class="bp">_</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nc">Amb</span><span class="o">.</span><span class="kn">require</span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">trunc</span><span class="p">(</span><span class="n">k</span><span class="p">))</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="p">{</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">}</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-4-37-python" data-lang="python" aria-labelledby="exercise-4-37-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">a_pythagorean_triple_between</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">):</span>
+    <span class="n">hsq</span> <span class="o">=</span> <span class="n">high</span> <span class="o">*</span> <span class="n">high</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">an_integer_between</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">an_integer_between</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">high</span><span class="p">):</span>
+            <span class="n">ksq</span> <span class="o">=</span> <span class="n">i</span> <span class="o">*</span> <span class="n">i</span> <span class="o">+</span> <span class="n">j</span> <span class="o">*</span> <span class="n">j</span>
+            <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">require</span><span class="p">(</span><span class="n">hsq</span> <span class="o">&gt;=</span> <span class="n">ksq</span><span class="p">):</span>
+                <span class="n">k</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">ksq</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">require</span><span class="p">(</span><span class="n">k</span><span class="o">.</span><span class="n">is_integer</span><span class="p">()):</span>
+                    <span class="k">yield</span> <span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span></code></pre><div class="note"><strong>CSE 382 note</strong><p>The program needs <code>import math</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="exercise-4-37-csharp" data-lang="csharp" aria-labelledby="exercise-4-37-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="n">APythagoreanTripleBetween</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">high</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nf">AnIntegerBetween</span><span class="p">(</span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">)</span>
+<span class="w">    </span><span class="k">let</span><span class="w"> </span><span class="n">hsq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">high</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">high</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nf">AnIntegerBetween</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">)</span>
+<span class="w">    </span><span class="k">let</span><span class="w"> </span><span class="n">ksq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">j</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nf">Require</span><span class="p">(</span><span class="n">hsq</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">ksq</span><span class="p">)</span>
+<span class="w">    </span><span class="k">let</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="n">Sqrt</span><span class="p">(</span><span class="n">ksq</span><span class="p">)</span>
+<span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">ok2</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nf">Require</span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="n">Floor</span><span class="p">(</span><span class="n">k</span><span class="p">))</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">);</span></code></pre></div><div class="note"><strong>CSE 382 note</strong><p>In all three, the square root is a number of the kind that can hold a fraction, even when it is whole. For the first triple between 1 and 20, Elixir and Python printed 3, 4 and 5.0; C# prints such a number as 5. In MIT/GNU Scheme <code>(sqrt 25)</code> gave the exact integer 5.</p>
+</div></div>
+</blockquote>
+<h2 id="further-reading">Further reading</h2>
+<p><em>Added for CSE 382; not part of the book. Nothing here is required. Each source goes deeper into one idea from this reading.</em></p>
+<p><strong>Nondeterministic programs</strong></p>
+<ul>
+<li>Floyd, R. W. (1967). Nondeterministic algorithms. <em>Journal of the ACM, 14</em>(4), 636–644. <a href="https://doi.org/10.1145/321420.321422">https://doi.org/10.1145/321420.321422</a><br />
+The paper that proposed writing a search as a program that chooses, and leaving the going back to the machine. Footnote 251 of this reading begins with it.</li>
+</ul>
+<p><strong>The same search without a new evaluator</strong></p>
+<ul>
+<li>Wadler, P. (1985). How to replace failure by a list of successes: A method for exception handling, backtracking, and pattern matching in lazy functional languages. In J.-P. Jouannaud (Ed.), <em>Functional programming languages and computer architecture</em> (pp. 113–128). Springer. <a href="https://doi.org/10.1007/3-540-15975-4_33">https://doi.org/10.1007/3-540-15975-4_33</a><br />
+Shows that a lazy list of all the answers does the work of <code>amb</code>: the first answer is the head of the list, and <code>try-again</code> is the tail. The streams and generators in this reading's examples follow this idea.</li>
+</ul>
+<hr class="footnotes-sep" />
+<section class="footnotes">
+<ol class="footnotes-list">
+<li value="1" id="fn1" class="footnote-item"><p>We assume that we have previously defined a procedure <code>prime?</code> that tests whether numbers are prime. Even with <code>prime?</code> defined, the <code>prime-sum-pair</code> procedure may look suspiciously like the unhelpful “pseudo-Lisp” attempt to define the square-root function, which we described at the beginning of 1.1.7. In fact, a square-root procedure along those lines can actually be formulated as a nondeterministic program. By incorporating a search mechanism into the evaluator, we are eroding the distinction between purely declarative descriptions and imperative specifications of how to compute answers. We’ll go even farther in this direction in 4.4. <a href="#fnref1" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+</section>
+<hr class="footnotes-sep" />
+<section class="footnotes">
+<ol class="footnotes-list">
+<li value="2" id="fn2" class="footnote-item"><p>The idea of <code>amb</code> for nondeterministic programming was first described in 1961 by John McCarthy (see McCarthy 1963). <a href="#fnref2" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="3" id="fn3" class="footnote-item"><p>In actuality, the distinction between nondeterministically returning a single choice and returning all choices depends somewhat on our point of view. From the perspective of the code that uses the value, the nondeterministic choice returns a single value. From the perspective of the programmer designing the code, the nondeterministic choice potentially returns all possible values, and the computation branches so that each value is investigated separately. <a href="#fnref3" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="4" id="fn4" class="footnote-item"><p>One might object that this is a hopelessly inefficient mechanism. It might require millions of processors to solve some easily stated problem this way, and most of the time most of those processors would be idle. This objection should be taken in the context of history. Memory used to be considered just such an expensive commodity. In 1964 a megabyte of RAM cost about $400,000. Now every personal computer has many megabytes of RAM, and most of the time most of that RAM is unused. It is hard to underestimate the cost of mass-produced electronics. <a href="#fnref4" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="5" id="fn5" class="footnote-item"><p>Automagically: “Automatically, but in a way which, for some reason (typically because it is too complicated, or too ugly, or perhaps even too trivial), the speaker doesn’t feel like explaining.” (Steele et al. 1983, Raymond 1993) <a href="#fnref5" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="6" id="fn6" class="footnote-item"><p>The integration of automatic search strategies into programming languages has had a long and checkered history. The first suggestions that nondeterministic algorithms might be elegantly encoded in a programming language with search and automatic backtracking came from Robert Floyd (1967). Carl Hewitt (1969) invented a programming language called Planner that explicitly supported automatic chronological backtracking, providing for a built-in depth-first search strategy. Sussman et al. (1971) implemented a subset of this language, called MicroPlanner, which was used to support work in problem solving and robot planning. Similar ideas, arising from logic and theorem proving, led to the genesis in Edinburgh and Marseille of the elegant language Prolog (which we will discuss in 4.4). After sufficient frustration with automatic search, McDermott and Sussman (1972) developed a language called Conniver, which included mechanisms for placing the search strategy under programmer control. This proved unwieldy, however, and Sussman and Stallman 1975 found a more tractable approach while investigating methods of symbolic analysis for electrical circuits. They developed a non-chronological backtracking scheme that was based on tracing out the logical dependencies connecting facts, a technique that has come to be known as <em>dependency-directed backtracking</em>. Although their method was complex, it produced reasonably efficient programs because it did little redundant search. Doyle (1979) and McAllester (1978; 1980) generalized and clarified the methods of Stallman and Sussman, developing a new paradigm for formulating search that is now called <em>truth maintenance</em>. Modern problem-solving systems all use some form of truth-maintenance system as a substrate. See Forbus and deKleer 1993 for a discussion of elegant ways to build truth-maintenance systems and applications using truth maintenance. Zabih et al. 1987 describes a nondeterministic extension to Scheme that is based on <code>amb</code>; it is similar to the interpreter described in this section, but more sophisticated, because it uses dependency-directed backtracking rather than chronological backtracking. Winston 1992 gives an introduction to both kinds of backtracking. <a href="#fnref6" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+</section>
+
+</main>
+
+<footer>
+<h2>Source, changes and license</h2>
+<p>Source: Harold Abelson and Gerald Jay Sussman with Julie Sussman,
+&quot;Structure and Interpretation of Computer Programs&quot;, 2nd ed. (MIT Press, 1996).
+Text from the HTML5 edition by Andres Raba (github.com/sarabander/sicp, commit bda03f7),
+licensed CC BY-SA 4.0. Converted to Markdown by tools/sicp2md.py.
+Changes from the source: navigation removed; interpreter responses, set in
+italics in the book, are marked &quot;;=&gt;&quot;; math rewritten as TeX ($...$).
+Edits made for CSE 382: only the opening of 4.3 and section 4.3.1 are included (4.3.2, 4.3.3 and their footnotes are left out); a &quot;Further reading&quot; section was added at the end; it is
+not from the book. List further edits here. This file is CC BY-SA 4.0.</p>
+<p>This page is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</footer>
+</div>
+<nav class="onpage" aria-label="On this page"><p class="title">On this page</p><ol><li><a href="#s4.3">4.3 Variations on a Scheme — Nondeterministic Computing</a></li><li class="sub"><a href="#s4.3.1">4.3.1 Amb and Search</a></li><li class="sub"><a href="#further-reading">Further reading</a></li></ol></nav>
+</div>
+<script>
+(function () {
+  var KEY = 'cse382-language';
+  var root = document.documentElement;
+  var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+  function select(lang) {
+    root.dataset.lang = lang;
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.lang === lang;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  // Examples above this one can change height, so keep this tab where it was.
+  function choose(tab) {
+    var before = tab.getBoundingClientRect().top;
+    select(tab.dataset.lang);
+    tab.focus({ preventScroll: true });
+    window.scrollBy({ top: tab.getBoundingClientRect().top - before, behavior: 'instant' });
+    // Some browsers block storage, for example in frames or local files.
+    try { localStorage.setItem(KEY, tab.dataset.lang); } catch (e) {}
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { choose(tab); });
+    tab.addEventListener('keydown', function (event) {
+      var group = Array.from(tab.parentElement.children);
+      var i = group.indexOf(tab);
+      var next = {
+        ArrowRight: (i + 1) % group.length,
+        ArrowLeft: (i + group.length - 1) % group.length,
+        Home: 0,
+        End: group.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      choose(group[next]);
+    });
+  });
+
+  document.querySelectorAll('.copy button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var source = button.nextElementSibling;
+      function done() {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy full program'; }, 1500);
+      }
+      function fallback() {
+        source.hidden = false;
+        source.select();
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        // If copying is blocked, leave the program selected so it can be copied by hand.
+        if (copied) { source.hidden = true; done(); }
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(source.value).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (tabs.some(function (tab) { return tab.dataset.lang === saved; })) select(saved);
+
+  // The button in the heading changes between light and dark, and the choice is kept.
+  var theme = document.querySelector('.theme');
+  if (theme) {
+    function label() {
+      var dark = root.dataset.theme === 'dark';
+      theme.textContent = dark ? 'Light' : 'Dark';
+      theme.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
+    }
+    theme.hidden = false;
+    label();
+    theme.addEventListener('click', function () {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      label();
+      try { localStorage.setItem('cse382-theme', root.dataset.theme); } catch (e) {}
+    });
+  }
+
+  // The Contents button shows the list of readings on a small screen.
+  var menu = document.querySelector('.menu');
+  var contents = document.getElementById('contents');
+  if (menu && contents) {
+    menu.hidden = false;
+    menu.addEventListener('click', function () {
+      var open = contents.classList.toggle('open');
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    // Bring this page's entry into view without moving the page.
+    var current = contents.querySelector('[aria-current]');
+    if (current) contents.scrollTop = current.offsetTop - contents.clientHeight / 2;
+  }
+
+  // Mark the heading being read in the list of headings on this page.
+  var links = Array.from(document.querySelectorAll('.onpage ol a'));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    });
+    var waiting = false;
+    function mark() {
+      waiting = false;
+      var here = 0;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 120) here = i; });
+      var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (end) here = links.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('here', i === here); });
+    }
+    window.addEventListener('scroll', function () {
+      if (!waiting) { waiting = true; requestAnimationFrame(mark); }
+    }, { passive: true });
+    mark();
+  }
+})();
+
+</script>
+</body>
+</html>

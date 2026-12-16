@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en" data-lang="scheme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.2.2 Tree Recursion</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1d2329; --muted: #57606a; --line: #cfd5db;
+  --code-bg: #f5f7f9; --accent: #006eb6; --note-bg: #eef5fb;
+  --kw: #8a2462; --str: #1a6334; --num: #8a4600; --fn: #1f4fa3;
+  --byui-blue: #006eb6;
+}
+/* Dark colors: when the reader's system asks for them, or the button in the heading chooses them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+    --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+    --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+  --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+  --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 1.0625rem/1.65 Charter, Georgia, serif;
+}
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; margin: 2.2em 0 .6em; }
+h1 { font-size: 1.9rem; margin-top: 1em; } h2 { font-size: 1.4rem; } h3 { font-size: 1.15rem; }
+footer, .pager, .contents, .onpage, .tabs, .label, .only, .source, .copy, .note, figcaption {
+  font-family: system-ui, sans-serif;
+}
+
+/* Three columns: the readings, the text, and the headings on this page. */
+.top {
+  position: sticky; top: 0; z-index: 2; height: 3.25rem; padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--byui-blue); color: #fff;
+  font-family: system-ui, sans-serif;
+}
+/* The heading follows the BYU-Idaho course sites: a blue bar, the course in white, the logo at the right. */
+.brand {
+  color: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
+  font-family: "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem;
+}
+.tools { display: flex; align-items: center; gap: .6rem; }
+.logo { display: block; height: 2.1rem; width: auto; margin-left: .4rem; }
+.menu, .theme {
+  font: inherit; font-size: .85rem; padding: .3rem .7rem; cursor: pointer;
+  color: inherit; background: none; border: 1px solid rgba(255, 255, 255, .55); border-radius: 6px;
+}
+.menu:hover, .theme:hover { background: rgba(255, 255, 255, .15); }
+.top :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 46rem) 15rem; gap: 0 2.5rem;
+  justify-content: center; max-width: 90rem; margin: 0 auto; padding: 0 1.5rem;
+}
+.middle { grid-column: 2; min-width: 0; padding: 1rem 0 4rem; }
+.contents, .onpage {
+  position: sticky; top: 3.25rem; align-self: start; max-height: calc(100vh - 3.25rem);
+  overflow-y: auto; padding: 1.5rem 0 2rem; font-size: .875rem; line-height: 1.4;
+}
+.contents { grid-column: 1; padding-right: 1rem; border-right: 1px solid var(--line); }
+.onpage { grid-column: 3; }
+.contents ol, .onpage ol { list-style: none; margin: 0; padding: 0; }
+.contents a, .onpage a { display: block; padding: .3rem .6rem; color: var(--muted); text-decoration: none; }
+.contents a:hover, .onpage a:hover { color: var(--text); }
+.onpage .title, .contents .unit > summary, .kicker {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text);
+}
+.onpage .title { margin: 0 0 .5rem; padding: 0 .6rem; }
+/* Each unit opens and closes; the arrow points down when open. */
+.contents summary { list-style: none; display: flex; align-items: center; cursor: pointer; border-radius: 6px; }
+.contents summary::-webkit-details-marker { display: none; }
+.contents summary::after {
+  content: ""; flex: none; width: .4rem; height: .4rem; margin: 0 .7rem .1rem .5rem;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.contents details[open] > summary::after { transform: rotate(45deg); }
+.contents summary:hover::after { border-color: var(--text); }
+.contents .unit > summary { padding: .5rem .6rem; }
+.contents .unit > summary::after { margin-left: auto; }
+.contents .unit > ol { margin-bottom: .75rem; }
+.contents .unit > ol > li > a { color: var(--text); font-weight: 600; }
+.contents .unit ol ol { margin: .1rem 0 .5rem .6rem; padding-left: .3rem; border-left: 1px solid var(--line); }
+.contents a[aria-current], .contents .unit > ol > li > a[aria-current] { color: var(--accent); background: var(--note-bg); border-radius: 6px; font-weight: 600; }
+.onpage .whole { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.onpage .whole:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.newtab { margin-left: .35em; vertical-align: -1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onpage ol { border-left: 1px solid var(--line); }
+.onpage a { margin-left: -1px; border-left: 1px solid transparent; padding-left: .9rem; }
+.onpage li.sub a { padding-left: 1.8rem; }
+.onpage a.here { color: var(--accent); border-left-color: var(--accent); }
+h1[id], h2[id], h3[id], blockquote[id] { scroll-margin-top: 4.25rem; }
+.layout.plain { display: block; max-width: 68rem; }
+
+/* The first page: a heading, a button to start, and a card for each unit. */
+.hero {
+  max-width: 46rem; min-height: calc(100vh - 3.25rem); margin: 0 auto; padding: 3rem 0 5rem;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+}
+.from { margin: 3rem auto 0; max-width: 34rem; font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); }
+.hero h1 { margin: .8rem 0 1.2rem; font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.1; }
+.kicker { margin: 0; font-family: system-ui, sans-serif; color: var(--accent); }
+.lede { margin: 0 auto; max-width: 38rem; font-size: 1.35rem; font-style: italic; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 2rem 0 0; font-family: system-ui, sans-serif; }
+.button {
+  padding: .65rem 1.3rem; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none;
+}
+.button.quiet { background: none; color: var(--text); border-color: var(--line); }
+.button:hover { filter: brightness(1.1); }
+.cards { padding-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.2rem; scroll-margin-top: 4.25rem; }
+.card { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 10px; font-family: system-ui, sans-serif; }
+.card h2 { margin: .3rem 0 .2rem; font-size: 1.3rem; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card .question { margin: 0 0 1rem; color: var(--muted); font-size: .95rem; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: .92rem; line-height: 1.4; }
+.card li { padding: .55rem 0; border-top: 1px solid var(--line); }
+.card li span { display: block; font-size: .8rem; color: var(--muted); }
+.card li span a { color: inherit; }
+.plain footer { max-width: 46rem; }
+
+/* Narrower: drop the right column, then put the readings behind the Contents button. */
+@media screen and (max-width: 80rem) {
+  .layout { grid-template-columns: 16rem minmax(0, 46rem); }
+  .onpage { display: none; }
+}
+@media screen and (max-width: 56rem) {
+  .layout { display: block; padding: 0 1rem; }
+  .top { padding: 0 1rem; }
+  .course { display: none; }
+  .menu:not([hidden]) { display: inline-block; }
+  .contents {
+    position: static; max-height: none; padding: 1rem 0; border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .js .contents { display: none; }
+  .js .contents.open { display: block; }
+}
+@media screen and (min-width: 56.01rem) { .menu { display: none; } }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; border: 0; }
+.pager a {
+  flex: 0 1 48%; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 6px;
+  text-decoration: none; font-weight: 600;
+}
+.pager a:hover { border-color: var(--accent); }
+.pager a[rel="next"] { text-align: right; margin-left: auto; }
+.pager a span { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
+.footnotes-sep { margin-top: 3rem; border: 0; border-top: 1px solid var(--line); }
+.footnotes { font-size: .9rem; }
+blockquote { margin: 1.2em 0; padding-left: 1rem; border-left: 3px solid var(--line); }
+code, pre, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+code { font-size: .88em; overflow-wrap: break-word; }
+math[display="block"] { margin: 1.2em 0; overflow-x: auto; }
+figure { margin: 1.5em 0; text-align: center; }
+figure img { max-width: 100%; background: #fff; padding: .5rem; }
+figcaption { font-size: .88rem; color: var(--muted); }
+
+/* Examples */
+.example { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.example pre { margin: 0; padding: .8rem 1rem; overflow-x: auto; background: var(--code-bg); line-height: 1.5; }
+.example pre code { font-size: .875rem; overflow-wrap: normal; }
+.tabs { display: none; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.js .tabs { display: flex; }
+.tabs button {
+  flex: none; padding: .4rem .8rem; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.label, .only, .source, .copy { margin: 0; padding: .3rem 1rem; font-size: .78rem; color: var(--muted); }
+.label, .only { font-weight: 600; border-bottom: 1px solid var(--line); }
+.copy button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+html:not(.js) .copy { display: none; }
+.note { padding: .6rem 1rem; background: var(--note-bg); border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.5; }
+.note p { margin: .2rem 0; }
+
+/* On screen, show one language. Without JavaScript, every version appears in order. */
+@media screen {
+  .js .label { display: none; }
+  .js .panel { display: none; }
+  .js[data-lang="scheme"] .panel[data-lang="scheme"],
+  .js[data-lang="elixir"] .panel[data-lang="elixir"],
+  .js[data-lang="python"] .panel[data-lang="python"],
+  .js[data-lang="csharp"] .panel[data-lang="csharp"],
+  .js[data-lang="c"] .panel[data-lang="c"] { display: block; }
+}
+
+/* Fit all five tabs on a phone. */
+@media screen and (max-width: 30rem) {
+  .tabs button { flex: 1 0 auto; padding: .4rem .45rem; }
+}
+
+/* On paper, show Scheme, Elixir and the selected language. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --text: #000; --muted: #444; --line: #aaa; --code-bg: #fff; --accent: #000;
+    --note-bg: #fff; --kw: #000; --str: #000; --num: #000; --fn: #000;
+  }
+  body { font-size: 10.5pt; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .middle { padding: 0; }
+  .top, nav, .js .tabs, .copy { display: none; }
+  .panel { display: none; break-inside: avoid; }
+  .panel[data-lang="scheme"], .panel[data-lang="elixir"],
+  [data-lang="python"] .panel[data-lang="python"],
+  [data-lang="csharp"] .panel[data-lang="csharp"],
+  [data-lang="c"] .panel[data-lang="c"] { display: block; }
+  .panel + .panel { border-top: 1px solid var(--line); }
+  .example pre { white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  figure { break-inside: avoid; }
+}
+
+/* Syntax colors (Pygments class names) */
+.k, .kd, .kn, .kr, .kt, .kc, .ow { color: var(--kw); }
+.s, .s1, .s2, .se, .sc { color: var(--str); }
+.mi, .mf, .m { color: var(--num); }
+.nf, .nc { color: var(--fn); }
+.c, .c1, .cm, .ch { color: var(--muted); }
+
+footer { margin-top: 4rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+footer h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
+
+</style>
+<script>
+(function () {
+  var root = document.documentElement, theme = null;
+  root.classList.add('js');
+  try { theme = localStorage.getItem('cse382-theme'); } catch (e) {}
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  root.dataset.theme = theme;
+})();
+</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="../index.html">CSE 382<span class="course">: The Principles of Programming Languages</span></a>
+<div class="tools">
+<button type="button" class="menu" aria-expanded="false" aria-controls="contents" hidden>Contents</button>
+<button type="button" class="theme" hidden></button>
+<img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgdmlld0JveD0iMCAwIDIyNTQuMzA2NiAxNDU0LjYiCiAgIGhlaWdodD0iMTQ1NC42IgogICB3aWR0aD0iMjI1NC4zMDY2IgogICB4bWw6c3BhY2U9InByZXNlcnZlIgogICBpZD0ic3ZnMiIKICAgdmVyc2lvbj0iMS4xIj48bWV0YWRhdGEKICAgICBpZD0ibWV0YWRhdGE4Ij48cmRmOlJERj48Y2M6V29yawogICAgICAgICByZGY6YWJvdXQ9IiI+PGRjOmZvcm1hdD5pbWFnZS9zdmcreG1sPC9kYzpmb3JtYXQ+PGRjOnR5cGUKICAgICAgICAgICByZGY6cmVzb3VyY2U9Imh0dHA6Ly9wdXJsLm9yZy9kYy9kY21pdHlwZS9TdGlsbEltYWdlIiAvPjwvY2M6V29yaz48L3JkZjpSREY+PC9tZXRhZGF0YT48ZGVmcwogICAgIGlkPSJkZWZzNiI+PGNsaXBQYXRoCiAgICAgICBpZD0iY2xpcFBhdGgxOCIKICAgICAgIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aAogICAgICAgICBpZD0icGF0aDE2IgogICAgICAgICBkPSJNIDAsMTA5MC45NDcgSCAxNjkwLjcyOCBWIDAgSCAwIFoiIC8+PC9jbGlwUGF0aD48L2RlZnM+PGcKICAgICB0cmFuc2Zvcm09Im1hdHJpeCgxLjMzMzMzMzMsMCwwLC0xLjMzMzMzMzMsMCwxNDU0LjYpIgogICAgIGlkPSJnMTAiPjxnCiAgICAgICBpZD0iZzEyIj48ZwogICAgICAgICBjbGlwLXBhdGg9InVybCgjY2xpcFBhdGgxOCkiCiAgICAgICAgIGlkPSJnMTQiPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTM0LjExOTEsOTk5LjU0MDUpIgogICAgICAgICAgIGlkPSJnMjAiPjxwYXRoCiAgICAgICAgICAgICBpZD0icGF0aDIyIgogICAgICAgICAgICAgc3R5bGU9ImZpbGw6I2ZmZmZmZjtmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZSIKICAgICAgICAgICAgIGQ9Im0gMCwwIC0wLjA2NSwtMzU3LjczMyBjIDAsLTExLjU5MiAwLjY5MiwtMTUuNzE2IC03LjUyOSwtMjAuODMxIC04LjA1MSwtNC45ODcgLTE2LjI4NiwtNS44MSAtMjkuNTMsLTguMDcxIDAsMCAtMC4xNCwtMC4wMSAtMC4yNCwtMC4wMzEgLTEuMzIyLC0wLjMzNSAtMS4wODIsLTUuMzMzIDAuMjQsLTUuMzMzIGggMjg5LjM4MSBjIDEyMi4wNTksMCAxNzMuMzkyLDQ4LjQ0MiAxNzMuMzkyLDEyMy45ODcgMCw1NS44NjkgLTI2LjAxMSw5MC4wMTIgLTc3LjUxNSwxMDIuODQ4IC0wLjg2NywwLjIxOSAtMC45MTgsMS4zNzQgMCwxLjY1MSAzMi44MTcsMTAuMjMzIDYyLjk5LDMzLjk5IDYyLjk5LDkyLjEzOSAwLDc4Ljg2MyAtNTMuMjg1LDEwNS41NjkgLTE2OS41MDcsMTA1LjU2OSBsIC0yNzguNjQ0LDAuMDAzIGMgLTEuMzE5LDAgLTEuNTksLTQuOTg3IC0wLjI2MSwtNS4zMiAwLjEwMywtMC4wMiAwLjIzOSwtMC4wNDggMC4yMzksLTAuMDQ4IDEzLjI1NSwtMi4yNTQgMjEuNDkzLC0zLjA3NiAyOS41MzMsLTguMDY3IEMgMC42OTUsMTUuNjY1IDAsMTEuNTk5IDAsMCBtIDEzNS43ODIsLTMwMC4zMjIgdiA4NS45MzkgYyAwLDUuNzYyIC0wLjY5OSwxMC4wMyAtMC42OTksMTAuMDMgMCwwIDUuMDM2LC0wLjY5OSAxMC4wNTQsLTAuNjk5IGggNDcuMzY3IGMgMzcuNzcxLDAgODMuOTk2LDAgODMuOTk2LC01Mi4zMTYgMCwtMzguNjkzIC0zMy4wOTUsLTUyLjI3NiAtNzcuNjQyLC01Mi4yNzYgaCAtNTMuNzMxIGMgLTUuMDcsMCAtOS45MTMsLTAuNzUgLTkuOTEzLC0wLjc1IDAsMCAwLjU2OCw1LjE1NiAwLjU2OCwxMC4wNzIgbSAwLDE3MC40ODcgdiA3NC4yNzggYyAwLDUuNzQ1IC0wLjgyOSwxMC4xOTggLTAuODI5LDEwLjE5OCAwLDAgNS4xODYsLTAuODI5IDEwLjIyMiwtMC44MjkgaCA1NS45OTUgYyA0Mi42MjksMCA2Ny42MzcsLTYuNjE1IDY3LjYzNywtNDUuMzQ5IDAsLTI1LjE3OCAtMTUuNTI5LC00Ny42NDcgLTY1Ljg5OSwtNDcuNjQ3IGggLTU3LjczMyBjIC01LjAzOSwwIC0xMC4wNDQsLTAuNjQ0IC0xMC4wNDQsLTAuNjQ0IDAsMCAwLjY1MSw0Ljg1OCAwLjY1MSw5Ljk5MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTkyLjE3MzEsOTk5LjUzKSIKICAgICAgICAgICBpZD0iZzI0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgyNiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIDAsMTEuNjAzIC0wLjY1MSwxNS42NzYgNy41NSwyMC43NzMgOC4wNjMsNC45OTEgMTYuMjk5LDUuODE0IDI5LjU0OSw4LjA2OCAwLDAgMC4xMjMsMC4wMjcgMC4yNDcsMC4wNDggMS4zMywwLjMzMiAxLjA3NSw1LjMxNiAtMC4yNDcsNS4zMTYgbCAtMjEzLjQ2NSwwLjAxMSBjIC0xLjMyMiwwIC0xLjU4MiwtNC45ODkgLTAuMjQsLTUuMzE3IDAuMDk2LC0wLjAyNyAwLjIzMywtMC4wNTIgMC4yMzMsLTAuMDUyIDEzLjQ3LC0xLjY5MiAxOS43NjYsLTMuMDY5IDI3Ljc4OSwtOC4wNjQgOC4yMTQsLTUuMDkgNy41MTYsLTkuMjAxIDcuNTE2LC0yMC43OTMgdiAtMjE0Ljk4NiBjIDAsLTQ5LjAwOCAtMjguMDU2LC04Ni43IC04My44MTIsLTg2LjcgLTU1Ljc1NSwwIC04My44MzIsMzcuNjkyIC04My44MzIsODYuNyBsIDAuMDA3LDIxNC45NDUgYyAwLDExLjU5MiAtMC42NzgsMTUuNzI3IDcuNTI5LDIwLjgyMSA4LjA1MSw0Ljk4NCAxNC43NDQsNi4yMjggMjcuNzc1LDguMDcxIDAsMCAwLjE1OCwwLjAyNyAwLjI0NywwLjA0OCAxLjM0MywwLjMyOSAxLjA4Myw1LjMxNiAtMC4yNTMsNS4zMTYgbCAtMjAxLjQyOCwtMC4wMSBjIC0xLjUxNCwwIC0xLjE5OSwtNS4wMTUgMC4wMzUsLTUuMjg2IDAuMTQ0LC0wLjAzMSAwLjI2NywtMC4wNjIgMC4yNjcsLTAuMDYyIDcuMzc4LC0wLjQ1NSAxMi40MjEsLTAuODc3IDE2LjkzNiwtNC43MzQgNi43MjIsLTUuNzA0IDcuODE3LC0xMi41MTQgNy44MTcsLTI0LjExMyBsIC0wLjAxMywtMjExLjMyMSBjIDAsLTEwMS44OTUgNTUuNzQyLC0xODguMzg1IDIyNC45MTMsLTE4OC4zODUgMTY5LjE1OCwwIDIyNC44OCw4Ni40OSAyMjQuODgsMTg4LjM4NSB6IiAvPjwvZz48ZwogICAgICAgICAgIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0NS4zNjQ1LDYwNy41NDE2KSIKICAgICAgICAgICBpZD0iZzI4Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgzMCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJNIDAsMCBDIDEuMzQzLDAgMS42MTcsNC45OTggMC4zMTUsNS4zMjMgMC4xNzEsNS4zNTQgMC4wMjcsNS4zNTQgMC4wMjcsNS4zNTQgYyAtMTMuMjA5LDIuMjYxIC0yMS40NDQsMy4wODMgLTI5LjUxNSw4LjA3MSAtOC4yLDUuMTI0IC03LjUyMyw5LjIzOSAtNy41MjMsMjAuODMxIHYgMTM1Ljc1OCBsIDE0Ny42MDQsMjE5LjE3MiBjIDguMDg1LDEyLjAyMSAxMy4yMzcsMTguMjk3IDE5Ljg5NiwyMy44ODQgMS4xMjQsMC45NTkgMy44MzcsMi43NTEgNS40ODksMy44MDIgNi4wOSwzLjA1MyA4LjQzMywzLjc1OCAxNS45NywzLjk4NSAwLDAgMC4xMSwwLjA0IDAuMjI2LDAuMDQ0IDEuMzU2LDAuMTc0IDEuNzQ3LDUuMjg1IDAuMjEyLDUuMjg1IGwgLTE5OS4wNzEsMC4wMTggYyAtMS42MTYsMCAtMS4zMDEsLTUuMjA0IDAuMDk2LC01LjM0NCAwLjA4MywtMC4wMDMgMC4yMzMsLTAuMDUyIDAuMjMzLC0wLjA1MiA5LjY1NCwwIDIxLjU1NSwtMC4wODkgMTkuNjM2LC0xMy45NTIgLTEuMTIzLC0xMy40MzkgLTU4LjQ2OSwtOTYuNDIyIC03OC45MiwtMTI3LjkzNCAtMi45MjUsLTQuNTA1IC01LjIsLTkuMTcgLTYuMiwtMTQuODM2IC0wLjcyNiw1LjU3MyAtNC4yMiwxMS4yNjMgLTYuNjAxLDE0Ljc4MSAtMjguNDg3LDQyLjQwOSAtNzcuMjExLDExMS4xNzkgLTc4LjYxOSwxMjguMDE2IC0xLjE3MSwxNC4zODUgOS45NjksMTMuOTc0IDE5LjYyNiwxMy45NzQgMCwwIDAuMTMzLDAuMDQ0IDAuMjYsMC4wNTQgMS4zNzQsMC4xMyAxLjg4NSw1LjI5MyAwLjI1Myw1LjI5MyBsIC0yMDkuMDQ1LC0wLjAxMSBjIC0xLjI1NCwwIC0xLjEwNywtNC44MTIgMC4xMiwtNS4yODIgMC4wOTksLTAuMDQxIDAuMjU3LC0wLjA1MSAwLjI1NywtMC4wNTEgOC45MjYsLTAuOTExIDEzLjc5NSwtMC4yODEgMjQuMjQ2LC01LjM4NSAxLjIzLC0wLjU5MyA0LjE1MiwtMi41MzIgNS4yNzYsLTMuNDg4IDYuNjQ2LC01LjU5NyAxMC43MTEsLTEwLjc2IDE4LjgxNywtMjIuNzg0IGwgMTQ3LjM4OCwtMjE4LjI1MyAwLjAxLC0xMzYuNjg0IGMgMCwtMTEuNTkyIDAuNjg1LC0xNS43MTcgLTcuNTMzLC0yMC44MzEgLTguMDM3LC00Ljk5OCAtMTYuMjc1LC01LjgyIC0yOS41MDgsLTguMDgxIDAsMCAtMC4xNTgsMCAtMC4yNTcsLTAuMDMxIEMgLTIyOC40ODYsNC45OTggLTIyOC4yMzMsMCAtMjI2Ljg5LDAgWiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MTIuNzMzMSw0MDAuODc2NSkiCiAgICAgICAgICAgaWQ9ImczMiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzQiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMjQuODE1LDAgLTM1LjE1NCwtMy4zMzcgLTM4LjA0OCwtNy4wNjQgLTIuNDc4LC0zLjI3NSAtNi4xOTEsLTIxLjUwNiAtNi4xOTEsLTgxLjg1OSB2IC02MS42MTQgYyAwLC01Mi45NjcgMy43MTMsLTczLjU5NiA5LjA4NSwtNzkuNDA1IDcuNDY0LC03Ljg0NSAxNi45NTQsLTEwLjczNyAzOC40NzcsLTEwLjczNyA4MS4wMzcsMCAxMTguMjYzLDM4LjQ1IDExOC4yNjMsMTE2LjE5OCBDIDEyMS41ODYsLTYxLjIxNiA3OC45NzEsMCAwLDAgTSAxMTYuNjIyLC0yMTMuNDA0IEMgODguMTA0LC0yNDEuOTI1IDU2LjY3LC0yNTQuMzEzIDMuNzQ0LC0yNTQuMzEzIGMgLTE4LjIyMSwwIC00Ny41NzIsMC44MjkgLTYyLjg3NywwLjgyOSAtMTUuMzIzLDAgLTM0LjMyMiwtMC44MjkgLTUyLjUxNiwtMC44MjkgLTEuMjUsMCAtMS42NjEsNC45MTkgMC40MTEsNS4zNzIgMTYuMTA4LDEuNjQ0IDIzLjE2OCw0LjExIDI4LjEwOCw3LjAxNiA1LjQxNiwyLjg5MSA4LjY3NCw5LjkzNCA4LjY3NCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjI1OCw4OC45MDkgLTguNjc0LDkxLjQxNyAtNC45NCwyLjg5MSAtMTIsNS4zMyAtMjguMTA4LDcuMDI5IC0yLjA3MiwwLjM5OCAtMS42NjEsNS4zNjUgLTAuNDExLDUuMzY1IDE4LjE5NCwwIDM3LjE5MywtMC44MyA1Mi41MTYsLTAuODMgMTUuMzA1LDAgNTMuMzQ3LDAuODMgNzEuOTU1LDAuODMgODMuMTIsMCAxNDMuMDY4LC01NS44MTcgMTQzLjA2OCwtMTMwLjY3NSAwLC0zNS45ODMgLTE0LjQ1NiwtNzEuMTI5IC0zOS4yNjgsLTk2LjM2MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NTAuMTcyMiwzNjMuNjI1OSkiCiAgICAgICAgICAgaWQ9ImczNiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzgiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgLTM2LjM5NywtOTkuNjUyIGggNzMuMTk1IHogbSA1MS4yNjQsLTIxNy4wNjIgYyAtMS4yMTksMCAtMS42MzcsNC45MTkgMCw1LjM3MiAxMi43OTIsMS4yMzIgMjAuNjg0LDMuNzA2IDIwLjY4NCw5LjkwNiAwLDcuMDQ0IC01LjM3NSwyNS42MzEgLTI4Ljk2NCw4NS4yMTYgaCAtODUuNTU1IGMgLTE5LjQ2LC01My4zNzggLTI0LjAwMywtNzMuNjM3IC0yNC4wMDMsLTgyLjMyNCAwLC03LjQzNCA1Ljc4MiwtMTEuMTU1IDIzLjU4OSwtMTIuNzk4IDEuNjM0LC0wLjQ1MyAxLjIxNiwtNS4zNzIgMCwtNS4zNzIgaCAtODQuNzk1IGMgLTEuMjUsMCAtMi4wNjYsNC45MTkgMCw1LjM3MiAxMi40MjEsMS4yMzIgMTkuODQxLDMuNzA2IDI2LjAyOCw3LjgyMyA0LjE2MiwzLjMzIDExLjU4Miw5LjEyNyA0MS4zNTUsOTAuNTgxIGwgMjEuOTMsNjAuMzYgYyAxMi44MjMsMzQuNzM2IDI2LjQ4Myw3MC43MzMgMzYuODE5LDEwMi45ODEgMC44MTksMi44NzEgMTMuMjIzLDIuODcxIDE0LjA0MiwwIDEyLjQxNCwtMzUuOTg5IDIzLjE3NCwtNjUuMzM0IDM3LjY1MSwtMTAyLjk4MSBsIDIzLjU1MSwtNjAuMzYgYyAzMi4yNDIsLTgxLjQ1NCAzNy42NDEsLTg3LjY2MiA0My40MSwtOTEuMzg5IDcuMDQzLC00LjU3IDEzLjI2NCwtNS43ODMgMjQuODQyLC03LjAxNSAxLjYwMywtMC40NTMgMS4yNDEsLTUuMzcyIDAsLTUuMzcyIHoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEzOS4zMTA4LDE0Ni41NjM2KSIKICAgICAgICAgICBpZD0iZzQwIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0MiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjY4NiwwIC0xLjY4Niw0LjkxOSAwLjQxMSw1LjM3MiAxNi4xLDEuNjQ0IDIzLjE1Nyw0LjExIDI4LjEwNCw3LjAxNiA0Ljk2LDIuODkxIDguNjUzLDkuOTM0IDguNjUzLDkxLjM4OCB2IDI1LjY0NSBoIC0xNTYuMzA1IHYgLTI1LjY0NSBjIDAsLTgxLjQ1NCAzLjc2MSwtODguNDk3IDguNzA4LC05MS4zODggNC45NiwtMi45MDYgMTEuOTYyLC01LjM3MiAyOC4xMTcsLTcuMDE2IEMgLTgwLjIyOSw0LjkxOSAtODAuMjI5LDAgLTgxLjQ3NSwwIGggLTEwNS4wNTEgYyAtMS4yNTQsMCAtMS42NTEsNC45MTkgMC40MzIsNS4zNzIgMTYuMSwxLjY0NCAyMy4xNyw0LjExIDI4LjEwMyw3LjAxNiA1LjM1OCwyLjg5MSA4LjY4OCw5LjkzNCA4LjY4OCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjMzLDg4LjkwOSAtOC42ODgsOTEuNDE3IC00LjkzMywyLjg5MSAtMTIuMDAzLDUuMzMgLTI4LjEwMyw3LjAyOSAtMi4wODMsMC4zOTcgLTEuNjg2LDUuMzY1IC0wLjQzMiw1LjM2NSBoIDEwNS4wNTEgYyAxLjI0NiwwIDEuMjQ2LC00Ljk2OCAtMC44MzcsLTUuMzY1IC0xNi4xNTUsLTEuNjk5IC0yMy4xNTcsLTQuMTM4IC0yOC4xMTcsLTcuMDI5IC00Ljk0NywtMi41MDggLTguNzA4LC05Ljk0OSAtOC43MDgsLTkxLjQxNyB2IC0xOS40MSBIIDM3LjE2OCB2IDE5LjQxIGMgMCw4MS40NjggLTMuNjkzLDg4LjkwOSAtOC42NTMsOTEuNDE3IC00Ljk0NywyLjg5MSAtMTIuMDA0LDUuMzMgLTI4LjEwNCw3LjAyOSAtMi4wOTcsMC4zOTcgLTIuMDk3LDUuMzY1IC0wLjQxMSw1LjM2NSBoIDEwNC42MTkgYyAxLjY0NCwwIDEuNjQ0LC00Ljk2OCAtMC40MDUsLTUuMzY1IC0xNi4xNzUsLTEuNjk5IC0yMy4xOTgsLTQuMTM4IC0yOC4xNzksLTcuMDI5IC00LjkzMywtMi41MDggLTguNjg3LC05Ljk0OSAtOC42ODcsLTkxLjQxNyB2IC02MC4zNiBjIDAsLTgxLjQ1NCAzLjc1NCwtODguNDk3IDguNjg3LC05MS4zODggQyA4MS4wMTYsOS40ODIgODguMDM5LDcuMDE2IDEwNC4yMTQsNS4zNzIgMTA2LjI2Myw0LjkxOSAxMDYuMjYzLDAgMTA0LjYxOSwwIFoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQ2My40NzEzLDQwMS42OTgxKSIKICAgICAgICAgICBpZD0iZzQ0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0NiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC03My45OTMsMCAtOTguMzk4LC01OS4xNDcgLTk4LjM5OCwtMTEyLjQ5MSAwLC02Ny40MTYgNDIuNTc0LC0xMjkuODMxIDEwOC43MTYsLTEyOS44MzEgNzMuNjUyLDAgOTguMDI4LDU5LjE0IDk4LjAyOCwxMTIuNDk4IEMgMTA4LjM0NiwtNjIuNDcgNjYuMTc2LDAgMCwwIG0gMi4wODMsLTI1Ny42NDkgYyAtNzguNTU3LDAgLTEzNC44MTksNTguMzE4IC0xMzQuODE5LDEzMy4xNzYgMCw3MS4xMjIgNTYuMjYyLDEzOS43NjUgMTQwLjY0MywxMzkuNzY1IDc4LjkzMywwIDEzNC43NzgsLTU4LjI5NyAxMzQuNzc4LC0xMzMuMTU0IDAsLTcxLjEzIC01NS44NDUsLTEzOS43ODcgLTE0MC42MDIsLTEzOS43ODciIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYuMjY1OSw1MTQuNjU1MSkiCiAgICAgICAgICAgaWQ9Imc0OCI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoNTAiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMS45MDgsMCAtMy40NjYsLTEuNTUyIC0zLjQ2NiwtMy40NDYgMCwtMS45MjkgMS41NTgsLTMuNDkgMy40NjYsLTMuNDkgaCAxNDg2LjkxMSBjIDEuOTI1LDAgMy40OCwxLjU2MSAzLjQ4LDMuNDkgMCwxLjg5NCAtMS41NTUsMy40NDYgLTMuNDgsMy40NDYgeiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NS45NTA5LDE0Ni42MTgzKSIKICAgICAgICAgICBpZD0iZzUyIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg1NCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjIzNywwIC0xLjIzNyw0Ljk0IDAuNDM1LDUuMzc4IDE2LjEwNCwxLjY1OSAyNi44NzcsNC4xMDQgMzEuODQxLDcuMDMgNC45NjQsMi44ODQgOC42NzcsOS45MDcgOC42NzcsOTEuMzU1IHYgNjAuMzYgYyAwLDgxLjQyNyAtMy43MTMsODguODc0IC04LjY3Nyw5MS4zNzUgLTQuOTY0LDIuODkxIC0xNS43MzcsNS4zNDQgLTMxLjg0MSw3LjAzIC0xLjY3MiwwLjQxMSAtMS42NzIsNS4zNzEgLTAuNDM1LDUuMzcxIGggMTExLjYzMSBjIDEuMjQsMCAxLjY1MiwtNC45NiAtMC40MTEsLTUuMzcxIC0xNi4xMDcsLTEuNjg2IC0yNi40NiwtNC4xMzkgLTMxLjQwMywtNy4wMyAtNS4zNzgsLTIuNTAxIC05LjExOSwtOS45NDggLTkuMTE5LC05MS4zNzUgdiAtNjAuMzYgYyAwLC04MS40NDggMy43NDEsLTg4LjQ3MSA5LjExOSwtOTEuMzU1IEMgODQuNzYsOS40ODIgOTUuMTEzLDcuMDM3IDExMS4yMiw1LjM3OCAxMTMuMjgzLDQuOTQgMTEyLjg3MSwwIDExMS42MzEsMCBaIiAvPjwvZz48L2c+PC9nPjwvZz48L3N2Zz4=" alt="BYU-Idaho">
+</div>
+</header>
+<div class="layout">
+<nav class="contents" id="contents" aria-label="Readings"><ol><li><details class="unit" open><summary>Unit 1: Elements of Programs</summary><ol><li><a href="../unit-1/sicp-1.html">1 Building Abstractions with Procedures</a></li><li><a href="../unit-1/sicp-1.1.html">1.1 The Elements of Programming</a><ol><li><a href="../unit-1/sicp-1.1.2.html">1.1.2 Naming and the Environment</a></li><li><a href="../unit-1/sicp-1.1.3.html">1.1.3 Evaluating Combinations</a></li><li><a href="../unit-1/sicp-1.1.4.html">1.1.4 Compound Procedures</a></li><li><a href="../unit-1/sicp-1.1.5.html">1.1.5 The Substitution Model for Procedure Application</a></li><li><a href="../unit-1/sicp-1.1.6.html">1.1.6 Conditional Expressions and Predicates</a></li><li><a href="../unit-1/sicp-1.1.7.html">1.1.7 Example: Square Roots by Newton’s Method</a></li><li><a href="../unit-1/sicp-1.1.8.html">1.1.8 Procedures as Black-Box Abstractions</a></li><li><a href="../unit-1/sicp-1.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-1/sicp-1.2.html">1.2 Procedures and the Processes They Generate</a><ol><li><a href="../unit-1/sicp-1.2.2.html" aria-current="page">1.2.2 Tree Recursion</a></li><li><a href="../unit-1/sicp-1.2.3.html">1.2.3 Orders of Growth</a></li><li><a href="../unit-1/sicp-1.2.4.html">1.2.4 Exponentiation</a></li><li><a href="../unit-1/sicp-1.2.5.html">1.2.5 Greatest Common Divisors</a></li><li><a href="../unit-1/sicp-1.2.6.html">1.2.6 Example: Testing for Primality</a></li><li><a href="../unit-1/sicp-1.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 2: Parts and Wholes</summary><ol><li><a href="../unit-2/sicp-1.3.html">1.3 Formulating Abstractions with Higher-Order Procedures</a><ol><li><a href="../unit-2/sicp-1.3.2.html">1.3.2 Constructing Procedures Using Lambda</a></li><li><a href="../unit-2/sicp-1.3.3.html">1.3.3 Procedures as General Methods</a></li><li><a href="../unit-2/sicp-1.3.4.html">1.3.4 Procedures as Returned Values</a></li><li><a href="../unit-2/sicp-1.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.html">2 Building Abstractions with Data</a></li><li><a href="../unit-2/sicp-2.1.html">2.1 Introduction to Data Abstraction</a><ol><li><a href="../unit-2/sicp-2.1.2.html">2.1.2 Abstraction Barriers</a></li><li><a href="../unit-2/sicp-2.1.3.html">2.1.3 What Is Meant by Data?</a></li><li><a href="../unit-2/sicp-2.1.4.html">2.1.4 Extended Exercise: Interval Arithmetic</a></li><li><a href="../unit-2/sicp-2.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.2.html">2.2 Hierarchical Data and the Closure Property</a><ol><li><a href="../unit-2/sicp-2.2.2.html">2.2.2 Hierarchical Structures</a></li><li><a href="../unit-2/sicp-2.2.3.html">2.2.3 Sequences as Conventional Interfaces</a></li><li><a href="../unit-2/sicp-2.2.3-nested-mappings.html">2.2.3, continued: Nested Mappings</a></li><li><a href="../unit-2/sicp-2.2.4.html">2.2.4 Example: A Picture Language</a></li><li><a href="../unit-2/sicp-2.2.4-painters.html">2.2.4, continued: Painters</a></li><li><a href="../unit-2/sicp-2.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 3: State and Change</summary><ol><li><a href="../unit-3/sicp-3.html">3 Modularity, Objects, and State</a></li><li><a href="../unit-3/sicp-3.1.html">3.1 Assignment and Local State</a><ol><li><a href="../unit-3/sicp-3.1.2.html">3.1.2 The Benefits of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1.3.html">3.1.3 The Costs of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.2.html">3.2 The Environment Model of Evaluation</a><ol><li><a href="../unit-3/sicp-3.2.2.html">3.2.2 Applying Simple Procedures</a></li><li><a href="../unit-3/sicp-3.2.3.html">3.2.3 Frames as the Repository of Local State</a></li><li><a href="../unit-3/sicp-3.2.4.html">3.2.4 Internal Definitions</a></li><li><a href="../unit-3/sicp-3.2-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.3.html">3.3 Modeling with Mutable Data</a><ol><li><a href="../unit-3/sicp-3.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.4.html">3.4 Concurrency: Time Is of the Essence</a><ol><li><a href="../unit-3/sicp-3.4.2.html">3.4.2 Mechanisms for Controlling Concurrency</a></li><li><a href="../unit-3/sicp-3.4.2-implementing-serializers.html">3.4.2, continued: Implementing serializers</a></li><li><a href="../unit-3/sicp-3.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 4: Dispatch and Design</summary><ol><li><a href="../unit-4/cse382-properties.html">Specifying a Program with Properties</a><ol></ol></li><li><a href="../unit-4/sicp-2.4.html">2.4 Multiple Representations for Abstract Data</a><ol><li><a href="../unit-4/sicp-2.4.1.html">2.4.1 Representations for Complex Numbers</a></li><li><a href="../unit-4/sicp-2.4.2.html">2.4.2 Tagged data</a></li><li><a href="../unit-4/sicp-2.4.3.html">2.4.3 Data-Directed Programming and Additivity</a></li><li><a href="../unit-4/sicp-2.4.3-message-passing.html">2.4.3, continued: Message passing</a></li><li><a href="../unit-4/sicp-2.4-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-4/sicp-2.5.html">2.5 Systems with Generic Operations</a><ol><li><a href="../unit-4/sicp-2.5.2.html">2.5.2 Combining Data of Different Types</a></li><li><a href="../unit-4/sicp-2.5.2-hierarchies-of-types.html">2.5.2, continued: Hierarchies of types</a></li><li><a href="../unit-4/sicp-2.5-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 5: Languages as Programs</summary><ol><li><a href="../unit-5/sicp-4.html">4 Metalinguistic Abstraction</a></li><li><a href="../unit-5/sicp-4.1.html">4.1 The Metacircular Evaluator</a><ol><li><a href="../unit-5/sicp-4.1.2.html">4.1.2 Representing Expressions</a></li><li><a href="../unit-5/sicp-4.1.3.html">4.1.3 Evaluator Data Structures</a></li><li><a href="../unit-5/sicp-4.1.4.html">4.1.4 Running the Evaluator as a Program</a></li><li><a href="../unit-5/sicp-4.1.5.html">4.1.5 Data as Programs</a></li><li><a href="../unit-5/sicp-4.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-5/cse382-computability.html">What Can Be Computed, and What Cannot</a><ol></ol></li><li><a href="../unit-5/sicp-4.2.html">4.2 Variations on a Scheme — Lazy Evaluation</a><ol><li><a href="../unit-5/sicp-4.2.2.html">4.2.2 An Interpreter with Lazy Evaluation</a></li><li><a href="../unit-5/sicp-4.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 6: Beyond the Paradigm</summary><ol><li><a href="../unit-6/cse382-extending-a-language.html">Extending a Language</a><ol></ol></li><li><a href="../unit-6/sicp-2.3.html">2.3 Symbolic Data</a><ol><li><a href="../unit-6/sicp-2.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.3.html">4.3 Variations on a Scheme — Nondeterministic Computing</a><ol><li><a href="../unit-6/sicp-4.3.1.html">4.3.1 Amb and Search</a></li><li><a href="../unit-6/sicp-4.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.4.html">4.4 Logic Programming</a><ol><li><a href="../unit-6/sicp-4.4.1.html">4.4.1 Deductive Information Retrieval</a></li><li><a href="../unit-6/sicp-4.4.1-rules.html">4.4.1, continued: Rules</a></li><li><a href="../unit-6/sicp-4.4.2.html">4.4.2 How the Query System Works</a></li><li><a href="../unit-6/sicp-4.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li></ol></nav>
+<div class="middle">
+<main>
+<h2 id="s1.2.2">1.2.2 Tree Recursion</h2>
+<p>Another common pattern of computation is called <em>tree recursion</em>. As an example, consider computing the sequence of Fibonacci numbers, in which each number is the sum of the preceding two:</p>
+<p>0, 1, 1, 2, 3, 5, 8, 13, 21, ….</p>
+<p>In general, the Fibonacci numbers can be defined by the rule</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mtable><mtr><mtd columnalign="left"><mn>0</mn></mtd><mtd columnalign="left"><mspace width="0.167em" /><mtext>if</mtext><mspace width="0.167em" /><mspace width="0.167em" /><mi>n</mi><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002C;</mo></mtd></mtr><mtr><mtd columnalign="left"><mn>1</mn></mtd><mtd columnalign="left"><mspace width="0.167em" /><mtext>if</mtext><mspace width="0.167em" /><mspace width="0.167em" /><mi>n</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002C;</mo></mtd></mtr><mtr><mtd columnalign="left"><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mtd><mtd columnalign="left"><mspace width="0.167em" /><mtext>otherwise</mtext><mo>&#x0002E;</mo></mtd></mtr></mtable></mrow></mrow></math>
+</div>
+<p>We can immediately translate this definition into a recursive procedure for computing Fibonacci numbers:</p>
+<div class="example tabbed" id="example-fib-recursive"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="fib-recursive-scheme-tab" data-lang="scheme" aria-controls="fib-recursive-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="fib-recursive-elixir-tab" data-lang="elixir" aria-controls="fib-recursive-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="fib-recursive-python-tab" data-lang="python" aria-controls="fib-recursive-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="fib-recursive-csharp-tab" data-lang="csharp" aria-controls="fib-recursive-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="fib-recursive-scheme" data-lang="scheme" aria-labelledby="fib-recursive-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">fib</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">cond</span><span class="w"> </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">        </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">        </span><span class="p">(</span><span class="k">else</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="p">(</span><span class="nf">fib</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+<span class="w">                 </span><span class="p">(</span><span class="nf">fib</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="mi">2</span><span class="p">))))))</span></code></pre></div><div class="panel" role="tabpanel" id="fib-recursive-elixir" data-lang="elixir" aria-labelledby="fib-recursive-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Tree</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">cond</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">      </span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">      </span><span class="no">true</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Tree do
+  def fib(n) do
+    cond do
+      n == 0 -&gt; 0
+      n == 1 -&gt; 1
+      true -&gt; fib(n - 1) + fib(n - 2)
+    end
+  end
+end
+
+IO.inspect(Tree.fib(10))  # 55
+</textarea></div></div><div class="panel" role="tabpanel" id="fib-recursive-python" data-lang="python" aria-labelledby="fib-recursive-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">fib</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span>
+    <span class="k">elif</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">fib</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">fib</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def fib(n):
+    if n == 0:
+        return 0
+    elif n == 1:
+        return 1
+    else:
+        return fib(n - 1) + fib(n - 2)
+
+print(fib(10))  # 55
+</textarea></div></div><div class="panel" role="tabpanel" id="fib-recursive-csharp" data-lang="csharp" aria-labelledby="fib-recursive-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">Fib</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="nf">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nf">Fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static long Fib(long n)
+{
+    if (n == 0) return 0;
+    else if (n == 1) return 1;
+    else return Fib(n - 1) + Fib(n - 2);
+}
+
+Console.WriteLine(Fib(10));  // 55
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>The number of calls is the same in every language, because it comes from the shape of the process: each call makes two more. A faster language makes each call cheaper. It does not make the calls fewer.</p>
+</div></div>
+<p>Consider the pattern of this computation. To compute <code>(fib 5)</code>, we compute <code>(fib 4)</code> and <code>(fib 3)</code>. To compute <code>(fib 4)</code>, we compute <code>(fib 3)</code> and <code>(fib 2)</code>. In general, the evolved process looks like a tree, as shown in Figure 1.5. Notice that the branches split into two at each level (except at the bottom); this reflects the fact that the <code>fib</code> procedure calls itself twice each time it is invoked.</p>
+<figure><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjwhLS0gQ3JlYXRlZCB3aXRoIElua3NjYXBlIChodHRwOi8vd3d3Lmlua3NjYXBlLm9yZy8pIC0tPgo8P3htbC1zdHlsZXNoZWV0IGhyZWY9Ii4uLy4uL2Nzcy9mb250cy9mb250cy5jc3MiIHR5cGU9InRleHQvY3NzIj8+CjxzdmcgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIiB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6c29kaXBvZGk9Imh0dHA6Ly9zb2RpcG9kaS5zb3VyY2Vmb3JnZS5uZXQvRFREL3NvZGlwb2RpLTAuZHRkIiB4bWxuczppbmtzY2FwZT0iaHR0cDovL3d3dy5pbmtzY2FwZS5vcmcvbmFtZXNwYWNlcy9pbmtzY2FwZSIgdmVyc2lvbj0iMS4xIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWluWU1pbiBtZWV0IiB2aWV3Qm94PSIwIDAgNjcyLjYxMzk5IDQxOS4wMzQ0OSIgaWQ9InN2ZzIiIHN0eWxlPSJkaXNwbGF5OmlubGluZSIgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSI+CiAgCiAgPHRpdGxlIGlkPSJ0aXRsZTQ0NTMiPlNJQ1AgRmlndXJlIDEuNTwvdGl0bGU+CiAgPGRlZnMgaWQ9ImRlZnM0Ij4KICAgIDxtYXJrZXIgcmVmWD0iMCIgcmVmWT0iMCIgb3JpZW50PSJhdXRvIiBpZD0iRW1wdHlUcmlhbmdsZUluTCIgc3R5bGU9Im92ZXJmbG93OnZpc2libGUiPgogICAgICA8cGF0aCBkPSJtIDUuNzcsMCAtOC42NSw1IDAsLTEwIDguNjUsNSB6IiB0cmFuc2Zvcm09Im1hdHJpeCgtMC44LDAsMCwtMC44LDQuOCwwKSIgaWQ9InBhdGgzOTU0IiBzdHlsZT0iZmlsbDojMzgzODM4O2ZpbGwtcnVsZTpldmVub2RkO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDoxcHQ7bWFya2VyLXN0YXJ0Om5vbmUiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciByZWZYPSIwIiByZWZZPSIwIiBvcmllbnQ9ImF1dG8iIGlkPSJFbXB0eVRyaWFuZ2xlT3V0TCIgc3R5bGU9Im92ZXJmbG93OnZpc2libGUiPgogICAgICA8cGF0aCBkPSJtIDUuNzcsMCAtOC42NSw1IDAsLTEwIDguNjUsNSB6IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjgsMCwwLDAuOCwtNC44LDApIiBpZD0icGF0aDM5NjMiIHN0eWxlPSJmaWxsOiMzODM4Mzg7ZmlsbC1ydWxlOmV2ZW5vZGQ7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFwdDttYXJrZXItc3RhcnQ6bm9uZSIvPgogICAgPC9tYXJrZXI+CiAgICA8bWFya2VyIHJlZlg9IjAiIHJlZlk9IjAiIG9yaWVudD0iYXV0byIgaWQ9IkVtcHR5VHJpYW5nbGVPdXRNIiBzdHlsZT0ib3ZlcmZsb3c6dmlzaWJsZSI+CiAgICAgIDxwYXRoIGQ9Im0gNS43NywwIC04LjY1LDUgMCwtMTAgOC42NSw1IHoiIHRyYW5zZm9ybT0ibWF0cml4KDAuNCwwLDAsMC40LC0xLjgsMCkiIGlkPSJwYXRoMzk2NiIgc3R5bGU9ImZpbGw6IzM4MzgzODtmaWxsLXJ1bGU6ZXZlbm9kZDtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MXB0O21hcmtlci1zdGFydDpub25lIi8+CiAgICA8L21hcmtlcj4KICAgIDxtYXJrZXIgcmVmWD0iMCIgcmVmWT0iMCIgb3JpZW50PSJhdXRvIiBpZD0iRW1wdHlUcmlhbmdsZUluTC02IiBzdHlsZT0ib3ZlcmZsb3c6dmlzaWJsZSI+CiAgICAgIDxwYXRoIGQ9Im0gNS43NywwIC04LjY1LDUgMCwtMTAgOC42NSw1IHoiIHRyYW5zZm9ybT0ibWF0cml4KC0wLjgsMCwwLC0wLjgsNC44LDApIiBpZD0icGF0aDM5NTQtMCIgc3R5bGU9ImZpbGw6IzM4MzgzODtmaWxsLXJ1bGU6ZXZlbm9kZDtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MXB0O21hcmtlci1zdGFydDpub25lIi8+CiAgICA8L21hcmtlcj4KICAgIDxtYXJrZXIgcmVmWD0iMCIgcmVmWT0iMCIgb3JpZW50PSJhdXRvIiBpZD0iRW1wdHlUcmlhbmdsZUluTC05IiBzdHlsZT0ib3ZlcmZsb3c6dmlzaWJsZSI+CiAgICAgIDxwYXRoIGQ9Im0gNS43NywwIC04LjY1LDUgMCwtMTAgOC42NSw1IHoiIHRyYW5zZm9ybT0ibWF0cml4KC0wLjgsMCwwLC0wLjgsNC44LDApIiBpZD0icGF0aDM5NTQtOSIgc3R5bGU9ImZpbGw6IzM4MzgzODtmaWxsLXJ1bGU6ZXZlbm9kZDtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MXB0O21hcmtlci1zdGFydDpub25lIi8+CiAgICA8L21hcmtlcj4KICAgIDxtYXJrZXIgcmVmWD0iMCIgcmVmWT0iMCIgb3JpZW50PSJhdXRvIiBpZD0iRW1wdHlUcmlhbmdsZUluTC02NiIgc3R5bGU9Im92ZXJmbG93OnZpc2libGUiPgogICAgICA8cGF0aCBkPSJtIDUuNzcsMCAtOC42NSw1IDAsLTEwIDguNjUsNSB6IiB0cmFuc2Zvcm09Im1hdHJpeCgtMC44LDAsMCwtMC44LDQuOCwwKSIgaWQ9InBhdGgzOTU0LTEiIHN0eWxlPSJmaWxsOiMzODM4Mzg7ZmlsbC1ydWxlOmV2ZW5vZGQ7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFwdDttYXJrZXItc3RhcnQ6bm9uZSIvPgogICAgPC9tYXJrZXI+CiAgICA8bWFya2VyIHJlZlg9IjAiIHJlZlk9IjAiIG9yaWVudD0iYXV0byIgaWQ9IkVtcHR5VHJpYW5nbGVJbkwtOCIgc3R5bGU9Im92ZXJmbG93OnZpc2libGUiPgogICAgICA8cGF0aCBkPSJtIDUuNzcsMCAtOC42NSw1IDAsLTEwIDguNjUsNSB6IiB0cmFuc2Zvcm09Im1hdHJpeCgtMC44LDAsMCwtMC44LDQuOCwwKSIgaWQ9InBhdGgzOTU0LTUiIHN0eWxlPSJmaWxsOiMzODM4Mzg7ZmlsbC1ydWxlOmV2ZW5vZGQ7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFwdDttYXJrZXItc3RhcnQ6bm9uZSIvPgogICAgPC9tYXJrZXI+CiAgICA8bWFya2VyIHJlZlg9IjAiIHJlZlk9IjAiIG9yaWVudD0iYXV0byIgaWQ9IkVtcHR5VHJpYW5nbGVJbkwtMCIgc3R5bGU9Im92ZXJmbG93OnZpc2libGUiPgogICAgICA8cGF0aCBkPSJtIDUuNzcsMCAtOC42NSw1IDAsLTEwIDguNjUsNSB6IiB0cmFuc2Zvcm09Im1hdHJpeCgtMC44LDAsMCwtMC44LDQuOCwwKSIgaWQ9InBhdGgzOTU0LTciIHN0eWxlPSJmaWxsOiMzODM4Mzg7ZmlsbC1ydWxlOmV2ZW5vZGQ7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFwdDttYXJrZXItc3RhcnQ6bm9uZSIvPgogICAgPC9tYXJrZXI+CiAgICA8bWFya2VyIHJlZlg9IjAiIHJlZlk9IjAiIG9yaWVudD0iYXV0byIgaWQ9IkVtcHR5VHJpYW5nbGVJbkwtNyIgc3R5bGU9Im92ZXJmbG93OnZpc2libGUiPgogICAgICA8cGF0aCBkPSJtIDUuNzcsMCAtOC42NSw1IDAsLTEwIDguNjUsNSB6IiB0cmFuc2Zvcm09Im1hdHJpeCgtMC44LDAsMCwtMC44LDQuOCwwKSIgaWQ9InBhdGgzOTU0LTEzIiBzdHlsZT0iZmlsbDojMzgzODM4O2ZpbGwtcnVsZTpldmVub2RkO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDoxcHQ7bWFya2VyLXN0YXJ0Om5vbmUiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciByZWZYPSIwIiByZWZZPSIwIiBvcmllbnQ9ImF1dG8iIGlkPSJFbXB0eVRyaWFuZ2xlSW5MLTMiIHN0eWxlPSJvdmVyZmxvdzp2aXNpYmxlIj4KICAgICAgPHBhdGggZD0ibSA1Ljc3LDAgLTguNjUsNSAwLC0xMCA4LjY1LDUgeiIgdHJhbnNmb3JtPSJtYXRyaXgoLTAuOCwwLDAsLTAuOCw0LjgsMCkiIGlkPSJwYXRoMzk1NC05NiIgc3R5bGU9ImZpbGw6IzM4MzgzODtmaWxsLXJ1bGU6ZXZlbm9kZDtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MXB0O21hcmtlci1zdGFydDpub25lIi8+CiAgICA8L21hcmtlcj4KICAgIDxtYXJrZXIgcmVmWD0iMCIgcmVmWT0iMCIgb3JpZW50PSJhdXRvIiBpZD0iRW1wdHlUcmlhbmdsZUluTC04MSIgc3R5bGU9Im92ZXJmbG93OnZpc2libGUiPgogICAgICA8cGF0aCBkPSJtIDUuNzcsMCAtOC42NSw1IDAsLTEwIDguNjUsNSB6IiB0cmFuc2Zvcm09Im1hdHJpeCgtMC44LDAsMCwtMC44LDQuOCwwKSIgaWQ9InBhdGgzOTU0LTc1IiBzdHlsZT0iZmlsbDojMzgzODM4O2ZpbGwtcnVsZTpldmVub2RkO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDoxcHQ7bWFya2VyLXN0YXJ0Om5vbmUiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciByZWZYPSIwIiByZWZZPSIwIiBvcmllbnQ9ImF1dG8iIGlkPSJFbXB0eVRyaWFuZ2xlSW5MLTc3IiBzdHlsZT0ib3ZlcmZsb3c6dmlzaWJsZSI+CiAgICAgIDxwYXRoIGQ9Im0gNS43NywwIC04LjY1LDUgMCwtMTAgOC42NSw1IHoiIHRyYW5zZm9ybT0ibWF0cml4KC0wLjgsMCwwLC0wLjgsNC44LDApIiBpZD0icGF0aDM5NTQtMyIgc3R5bGU9ImZpbGw6IzM4MzgzODtmaWxsLXJ1bGU6ZXZlbm9kZDtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MXB0O21hcmtlci1zdGFydDpub25lIi8+CiAgICA8L21hcmtlcj4KICAgIDxtYXJrZXIgcmVmWD0iMCIgcmVmWT0iMCIgb3JpZW50PSJhdXRvIiBpZD0iRW1wdHlUcmlhbmdsZUluTC04OSIgc3R5bGU9Im92ZXJmbG93OnZpc2libGUiPgogICAgICA8cGF0aCBkPSJtIDUuNzcsMCAtOC42NSw1IDAsLTEwIDguNjUsNSB6IiB0cmFuc2Zvcm09Im1hdHJpeCgtMC44LDAsMCwtMC44LDQuOCwwKSIgaWQ9InBhdGgzOTU0LTM5IiBzdHlsZT0iZmlsbDojMzgzODM4O2ZpbGwtcnVsZTpldmVub2RkO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDoxcHQ7bWFya2VyLXN0YXJ0Om5vbmUiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciByZWZYPSIwIiByZWZZPSIwIiBvcmllbnQ9ImF1dG8iIGlkPSJFbXB0eVRyaWFuZ2xlSW5MLTA3IiBzdHlsZT0ib3ZlcmZsb3c6dmlzaWJsZSI+CiAgICAgIDxwYXRoIGQ9Im0gNS43NywwIC04LjY1LDUgMCwtMTAgOC42NSw1IHoiIHRyYW5zZm9ybT0ibWF0cml4KC0wLjgsMCwwLC0wLjgsNC44LDApIiBpZD0icGF0aDM5NTQtNiIgc3R5bGU9ImZpbGw6IzM4MzgzODtmaWxsLXJ1bGU6ZXZlbm9kZDtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MXB0O21hcmtlci1zdGFydDpub25lIi8+CiAgICA8L21hcmtlcj4KICAgIDxtYXJrZXIgcmVmWD0iMCIgcmVmWT0iMCIgb3JpZW50PSJhdXRvIiBpZD0iRW1wdHlUcmlhbmdsZUluTC04MiIgc3R5bGU9Im92ZXJmbG93OnZpc2libGUiPgogICAgICA8cGF0aCBkPSJtIDUuNzcsMCAtOC42NSw1IDAsLTEwIDguNjUsNSB6IiB0cmFuc2Zvcm09Im1hdHJpeCgtMC44LDAsMCwtMC44LDQuOCwwKSIgaWQ9InBhdGgzOTU0LTUzIiBzdHlsZT0iZmlsbDojMzgzODM4O2ZpbGwtcnVsZTpldmVub2RkO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDoxcHQ7bWFya2VyLXN0YXJ0Om5vbmUiLz4KICAgIDwvbWFya2VyPgogIDwvZGVmcz4KICA8bWV0YWRhdGEgaWQ9Im1ldGFkYXRhXzEuNSI+CiAgPCEtLQogICAgPHJkZjpSREY+CiAgICAgIDxjYzpXb3JrIHJkZjphYm91dD0iIj4KICAgICAgICA8ZGM6Zm9ybWF0PmltYWdlL3N2Zyt4bWw8L2RjOmZvcm1hdD4KICAgICAgICA8ZGM6dHlwZSByZGY6cmVzb3VyY2U9Imh0dHA6Ly9wdXJsLm9yZy9kYy9kY21pdHlwZS9TdGlsbEltYWdlIj48L2RjOnR5cGU+CiAgICAgICAgPGRjOnRpdGxlPlNJQ1AgRmlndXJlIDEuNTwvZGM6dGl0bGU+CiAgICAgICAgPGNjOmxpY2Vuc2UgcmRmOnJlc291cmNlPSJodHRwOi8vY3JlYXRpdmVjb21tb25zLm9yZy9saWNlbnNlcy9ieS1zYS8zLjAvIj48L2NjOmxpY2Vuc2U+CiAgICAgICAgPGRjOmRlc2NyaXB0aW9uPkJhc2VkIG9uIHRoZSBkaWFncmFtIGluIEFiZWxzb24sIFN1c3NtYW4gJmFtcDsgU3Vzc21hbidzICJTdHJ1Y3R1cmUgYW5kIEludGVycHJldGF0aW9uIG9mIENvbXB1dGVyIFByb2dyYW1zIiwgMm5kIGVkLjwvZGM6ZGVzY3JpcHRpb24+CiAgICAgICAgPGRjOnNvdXJjZT5odHRwOi8vbWl0cHJlc3MubWl0LmVkdS9zaWNwL2Z1bGwtdGV4dC9ib29rL2Jvb2stWi1ILTExLmh0bWwjJV9maWdfMS41PC9kYzpzb3VyY2U+CiAgICAgICAgPGRjOmNyZWF0b3I+CiAgICAgICAgICA8Y2M6QWdlbnQ+CiAgICAgICAgICAgIDxkYzp0aXRsZT5BbmRyZXMgUmFiYTwvZGM6dGl0bGU+CiAgICAgICAgICA8L2NjOkFnZW50PgogICAgICAgIDwvZGM6Y3JlYXRvcj4KICAgICAgICA8ZGM6ZGF0ZT4yMDEyLTExLTE3PC9kYzpkYXRlPgogICAgICAgIDxkYzpzdWJqZWN0PgogICAgICAgICAgPHJkZjpCYWc+CiAgICAgICAgICAgIDxyZGY6bGk+ZmliPC9yZGY6bGk+CiAgICAgICAgICAgIDxyZGY6bGk+Rmlib25hY2NpPC9yZGY6bGk+CiAgICAgICAgICAgIDxyZGY6bGk+bnVtYmVyPC9yZGY6bGk+CiAgICAgICAgICAgIDxyZGY6bGk+c2VxdWVuY2U8L3JkZjpsaT4KICAgICAgICAgICAgPHJkZjpsaT50cmVlPC9yZGY6bGk+CiAgICAgICAgICAgIDxyZGY6bGk+cmVjdXJzaW9uPC9yZGY6bGk+CiAgICAgICAgICAgIDxyZGY6bGk+cHJvY2VzczwvcmRmOmxpPgogICAgICAgICAgICA8cmRmOmxpPmJyYW5jaDwvcmRmOmxpPgogICAgICAgICAgPC9yZGY6QmFnPgogICAgICAgIDwvZGM6c3ViamVjdD4KICAgICAgPC9jYzpXb3JrPgogICAgICA8Y2M6TGljZW5zZSByZGY6YWJvdXQ9Imh0dHA6Ly9jcmVhdGl2ZWNvbW1vbnMub3JnL2xpY2Vuc2VzL2J5LXNhLzMuMC8iPgogICAgICAgIDxjYzpwZXJtaXRzIHJkZjpyZXNvdXJjZT0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjUmVwcm9kdWN0aW9uIj48L2NjOnBlcm1pdHM+CiAgICAgICAgPGNjOnBlcm1pdHMgcmRmOnJlc291cmNlPSJodHRwOi8vY3JlYXRpdmVjb21tb25zLm9yZy9ucyNEaXN0cmlidXRpb24iPjwvY2M6cGVybWl0cz4KICAgICAgICA8Y2M6cmVxdWlyZXMgcmRmOnJlc291cmNlPSJodHRwOi8vY3JlYXRpdmVjb21tb25zLm9yZy9ucyNOb3RpY2UiPjwvY2M6cmVxdWlyZXM+CiAgICAgICAgPGNjOnJlcXVpcmVzIHJkZjpyZXNvdXJjZT0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjQXR0cmlidXRpb24iPjwvY2M6cmVxdWlyZXM+CiAgICAgICAgPGNjOnBlcm1pdHMgcmRmOnJlc291cmNlPSJodHRwOi8vY3JlYXRpdmVjb21tb25zLm9yZy9ucyNEZXJpdmF0aXZlV29ya3MiPjwvY2M6cGVybWl0cz4KICAgICAgICA8Y2M6cmVxdWlyZXMgcmRmOnJlc291cmNlPSJodHRwOi8vY3JlYXRpdmVjb21tb25zLm9yZy9ucyNTaGFyZUFsaWtlIj48L2NjOnJlcXVpcmVzPgogICAgICA8L2NjOkxpY2Vuc2U+CiAgICA8L3JkZjpSREY+CiAgLS0+CjwvbWV0YWRhdGE+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTExOC4zNTk5Myw3Ni4zNDgzNTMpIiBpZD0ibGF5ZXIyIiBzdHlsZT0iZGlzcGxheTppbmxpbmUiPgogICAgPHRleHQgeD0iMTMxLjcwMzM0IiB5PSItNjIuNjcxNzgzIiBpZD0idGV4dDQxNDgiIHhtbDpzcGFjZT0icHJlc2VydmUiIHN0eWxlPSJmb250LXNpemU6NDUuODE4MTg3NzFweDtmb250LXN0eWxlOm5vcm1hbDtmb250LXZhcmlhbnQ6bm9ybWFsO2ZvbnQtd2VpZ2h0Om5vcm1hbDtmb250LXN0cmV0Y2g6bm9ybWFsO2xpbmUtaGVpZ2h0OjEyNSU7bGV0dGVyLXNwYWNpbmc6MHB4O3dvcmQtc3BhY2luZzowcHg7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkxNTW9ubzEyOy1pbmtzY2FwZS1mb250LXNwZWNpZmljYXRpb246TE1Nb25vMTIiPjx0c3BhbiB4PSIxMzEuNzAzMzQiIHk9Ii02Mi42NzE3ODMiIGR4PSIwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIiBpZD0idHNwYW40MTgyIiBzdHlsZT0iZm9udC1zaXplOjIwcHg7Zm9udC1zdHlsZTpub3JtYWw7Zm9udC12YXJpYW50Om5vcm1hbDtmb250LXdlaWdodDpub3JtYWw7Zm9udC1zdHJldGNoOm5vcm1hbDtmb250LWZhbWlseTpJbmNvbnNvbGF0YSBMR0M7LWlua3NjYXBlLWZvbnQtc3BlY2lmaWNhdGlvbjpJbmNvbnNvbGF0YSBMR0MiPiAgICAgICAgICAgICAgICAgICAgICAgICAgICA8L3RzcGFuPjwvdGV4dD4KICAgICAgICA8dGV4dCB4PSItMjEyLjg1NzE1IiB5PSItMTYzLjYyNzE3IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTkuMzc1LDEyMC41MDQ4NykiIGlkPSJ0ZXh0NDk3OCIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToxMXB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDtmaWxsOiMzODM4Mzg7ZmlsbC1vcGFjaXR5OjE7c3Ryb2tlOm5vbmU7Zm9udC1mYW1pbHk6SW5jb25zb2xhdGEgTEdDOy1pbmtzY2FwZS1mb250LXNwZWNpZmljYXRpb246SW5jb25zb2xhdGEgTEdDIj48dHNwYW4geD0iLTIxMi44NTcxNSIgeT0iLTE2My42MjcxNyIgaWQ9InRzcGFuNDk4MCIvPjwvdGV4dD4KICAgIDx0ZXh0IHg9IjIwNC4yODU3MSIgeT0iMTAuNjU4NTUzIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTkuMzc1LDEyMC41MDQ4NykiIGlkPSJ0ZXh0NTA0MiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyNHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9IjIwNC4yODU3MSIgeT0iMTAuNjU4NTUzIiBpZD0idHNwYW41MDQ0Ii8+PC90ZXh0PgogICAgPHRleHQgeD0iNTIxLjQ5MTAzIiB5PSItNTkuODA4MzUzIiBpZD0idGV4dDUwNDYiIHhtbDpzcGFjZT0icHJlc2VydmUiIHN0eWxlPSJmb250LXNpemU6NDUuODE4MTg3NzFweDtmb250LXN0eWxlOm5vcm1hbDtmb250LXZhcmlhbnQ6bm9ybWFsO2ZvbnQtd2VpZ2h0Om5vcm1hbDtmb250LXN0cmV0Y2g6bm9ybWFsO3RleHQtYWxpZ246Y2VudGVyO2xpbmUtaGVpZ2h0OjEyNSU7bGV0dGVyLXNwYWNpbmc6MHB4O3dvcmQtc3BhY2luZzowcHg7dGV4dC1hbmNob3I6bWlkZGxlO2ZpbGw6IzM4MzgzODtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZTtmb250LWZhbWlseTpJbmNvbnNvbGF0YSBMR0M7LWlua3NjYXBlLWZvbnQtc3BlY2lmaWNhdGlvbjpJbmNvbnNvbGF0YSBMR0MiPjx0c3BhbiB4PSI1MjEuNDkxMDMiIHk9Ii01OS44MDgzNTMiIGlkPSJ0c3BhbjUwNDgiIHN0eWxlPSJmb250LXNpemU6MjBweCI+ZmliNTwvdHNwYW4+PC90ZXh0PgogICAgPHRleHQgeD0iMTIyLjE0Mjg2IiB5PSI0NC4yMjk5OCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTE5LjM3NSwxMjAuNTA0ODcpIiBpZD0idGV4dDUwNTAiIHhtbDpzcGFjZT0icHJlc2VydmUiIHN0eWxlPSJmb250LXNpemU6MjRweDtmb250LXN0eWxlOm5vcm1hbDtmb250LXZhcmlhbnQ6bm9ybWFsO2ZvbnQtd2VpZ2h0Om5vcm1hbDtmb250LXN0cmV0Y2g6bm9ybWFsO3RleHQtYWxpZ246Y2VudGVyO2xpbmUtaGVpZ2h0OjEyNSU7bGV0dGVyLXNwYWNpbmc6MHB4O3dvcmQtc3BhY2luZzowcHg7dGV4dC1hbmNob3I6bWlkZGxlO2ZpbGw6IzM4MzgzODtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZTtmb250LWZhbWlseTpJbmNvbnNvbGF0YSBMR0M7LWlua3NjYXBlLWZvbnQtc3BlY2lmaWNhdGlvbjpJbmNvbnNvbGF0YSBMR0MiPjx0c3BhbiB4PSIxMjIuMTQyODYiIHk9IjQ0LjIyOTk4IiBpZD0idHNwYW41MDUyIi8+PC90ZXh0PgogICAgPHRleHQgeD0iMzUyLjUyNjc5IiB5PSIxNi4wNzMxODciIGlkPSJ0ZXh0NTA1NCIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyMHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9IjM1Mi41MjY3OSIgeT0iMTYuMDczMTg3IiBpZD0idHNwYW41MDU2Ij5maWI0PC90c3Bhbj48L3RleHQ+CiAgICA8dGV4dCB4PSI2ODcuMTQzNjIiIHk9IjE1LjkyMjQ2NSIgaWQ9InRleHQ1MDU4IiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iZm9udC1zaXplOjIwcHg7Zm9udC1zdHlsZTpub3JtYWw7Zm9udC12YXJpYW50Om5vcm1hbDtmb250LXdlaWdodDpub3JtYWw7Zm9udC1zdHJldGNoOm5vcm1hbDt0ZXh0LWFsaWduOmNlbnRlcjtsaW5lLWhlaWdodDoxMjUlO2xldHRlci1zcGFjaW5nOjBweDt3b3JkLXNwYWNpbmc6MHB4O3RleHQtYW5jaG9yOm1pZGRsZTtmaWxsOiMzODM4Mzg7ZmlsbC1vcGFjaXR5OjE7c3Ryb2tlOm5vbmU7Zm9udC1mYW1pbHk6SW5jb25zb2xhdGEgTEdDOy1pbmtzY2FwZS1mb250LXNwZWNpZmljYXRpb246SW5jb25zb2xhdGEgTEdDIj48dHNwYW4geD0iNjg3LjE0MzYyIiB5PSIxNS45MjI0NjUiIGlkPSJ0c3BhbjUwNjAiPmZpYjM8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IHg9IjI1Ni4yMzQ0NyIgeT0iOTQuNTc1MjY0IiBpZD0idGV4dDUwNjIiIHhtbDpzcGFjZT0icHJlc2VydmUiIHN0eWxlPSJmb250LXNpemU6MjBweDtmb250LXN0eWxlOm5vcm1hbDtmb250LXZhcmlhbnQ6bm9ybWFsO2ZvbnQtd2VpZ2h0Om5vcm1hbDtmb250LXN0cmV0Y2g6bm9ybWFsO3RleHQtYWxpZ246Y2VudGVyO2xpbmUtaGVpZ2h0OjEyNSU7bGV0dGVyLXNwYWNpbmc6MHB4O3dvcmQtc3BhY2luZzowcHg7dGV4dC1hbmNob3I6bWlkZGxlO2ZpbGw6IzM4MzgzODtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZTtmb250LWZhbWlseTpJbmNvbnNvbGF0YSBMR0M7LWlua3NjYXBlLWZvbnQtc3BlY2lmaWNhdGlvbjpJbmNvbnNvbGF0YSBMR0MiPjx0c3BhbiB4PSIyNTYuMjM0NDciIHk9Ijk0LjU3NTI2NCIgaWQ9InRzcGFuNTA2NCI+ZmliMzwvdHNwYW4+PC90ZXh0PgogICAgPHRleHQgeD0iNDQwLjgwNzUzIiB5PSI5NC40NDg1NzgiIGlkPSJ0ZXh0NTA2NiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyMHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9IjQ0MC44MDc1MyIgeT0iOTQuNDQ4NTc4IiBpZD0idHNwYW41MDY4Ij5maWIyPC90c3Bhbj48L3RleHQ+CiAgICA8dGV4dCB4PSI2MTYuNjMzOTciIHk9Ijk0LjM2NTkwNiIgaWQ9InRleHQ1MDcwIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iZm9udC1zaXplOjIwcHg7Zm9udC1zdHlsZTpub3JtYWw7Zm9udC12YXJpYW50Om5vcm1hbDtmb250LXdlaWdodDpub3JtYWw7Zm9udC1zdHJldGNoOm5vcm1hbDt0ZXh0LWFsaWduOmNlbnRlcjtsaW5lLWhlaWdodDoxMjUlO2xldHRlci1zcGFjaW5nOjBweDt3b3JkLXNwYWNpbmc6MHB4O3RleHQtYW5jaG9yOm1pZGRsZTtmaWxsOiMzODM4Mzg7ZmlsbC1vcGFjaXR5OjE7c3Ryb2tlOm5vbmU7Zm9udC1mYW1pbHk6SW5jb25zb2xhdGEgTEdDOy1pbmtzY2FwZS1mb250LXNwZWNpZmljYXRpb246SW5jb25zb2xhdGEgTEdDIj48dHNwYW4geD0iNjE2LjYzMzk3IiB5PSI5NC4zNjU5MDYiIGlkPSJ0c3BhbjUwNzIiPmZpYjI8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IHg9Ijc1MS43MTY2NyIgeT0iOTQuNDQ4NTc4IiBpZD0idGV4dDUwNzQiIHhtbDpzcGFjZT0icHJlc2VydmUiIHN0eWxlPSJmb250LXNpemU6MjBweDtmb250LXN0eWxlOm5vcm1hbDtmb250LXZhcmlhbnQ6bm9ybWFsO2ZvbnQtd2VpZ2h0Om5vcm1hbDtmb250LXN0cmV0Y2g6bm9ybWFsO3RleHQtYWxpZ246Y2VudGVyO2xpbmUtaGVpZ2h0OjEyNSU7bGV0dGVyLXNwYWNpbmc6MHB4O3dvcmQtc3BhY2luZzowcHg7dGV4dC1hbmNob3I6bWlkZGxlO2ZpbGw6IzM4MzgzODtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZTtmb250LWZhbWlseTpJbmNvbnNvbGF0YSBMR0M7LWlua3NjYXBlLWZvbnQtc3BlY2lmaWNhdGlvbjpJbmNvbnNvbGF0YSBMR0MiPjx0c3BhbiB4PSI3NTEuNzE2NjciIHk9Ijk0LjQ0ODU3OCIgaWQ9InRzcGFuNTA3NiI+ZmliMTwvdHNwYW4+PC90ZXh0PgogICAgPHRleHQgeD0iMjAzLjUzNDc0IiB5PSIxNzMuNjY2MiIgaWQ9InRleHQ1MDc4IiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iZm9udC1zaXplOjIwcHg7Zm9udC1zdHlsZTpub3JtYWw7Zm9udC12YXJpYW50Om5vcm1hbDtmb250LXdlaWdodDpub3JtYWw7Zm9udC1zdHJldGNoOm5vcm1hbDt0ZXh0LWFsaWduOmNlbnRlcjtsaW5lLWhlaWdodDoxMjUlO2xldHRlci1zcGFjaW5nOjBweDt3b3JkLXNwYWNpbmc6MHB4O3RleHQtYW5jaG9yOm1pZGRsZTtmaWxsOiMzODM4Mzg7ZmlsbC1vcGFjaXR5OjE7c3Ryb2tlOm5vbmU7Zm9udC1mYW1pbHk6SW5jb25zb2xhdGEgTEdDOy1pbmtzY2FwZS1mb250LXNwZWNpZmljYXRpb246SW5jb25zb2xhdGEgTEdDIj48dHNwYW4geD0iMjAzLjUzNDc0IiB5PSIxNzMuNjY2MiIgaWQ9InRzcGFuNTA4MCI+ZmliMjwvdHNwYW4+PC90ZXh0PgogICAgPHRleHQgeD0iMzA1Ljg5MDE3IiB5PSIxNzMuNjIyMTgiIGlkPSJ0ZXh0NTA4MiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyMHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9IjMwNS44OTAxNyIgeT0iMTczLjYyMjE4IiBpZD0idHNwYW41MDg0Ij5maWIxPC90c3Bhbj48L3RleHQ+CiAgICA8dGV4dCB4PSIzOTMuMDgwMjMiIHk9IjE3My42MjIxOCIgaWQ9InRleHQ1MDg2IiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iZm9udC1zaXplOjIwcHg7Zm9udC1zdHlsZTpub3JtYWw7Zm9udC12YXJpYW50Om5vcm1hbDtmb250LXdlaWdodDpub3JtYWw7Zm9udC1zdHJldGNoOm5vcm1hbDt0ZXh0LWFsaWduOmNlbnRlcjtsaW5lLWhlaWdodDoxMjUlO2xldHRlci1zcGFjaW5nOjBweDt3b3JkLXNwYWNpbmc6MHB4O3RleHQtYW5jaG9yOm1pZGRsZTtmaWxsOiMzODM4Mzg7ZmlsbC1vcGFjaXR5OjE7c3Ryb2tlOm5vbmU7Zm9udC1mYW1pbHk6SW5jb25zb2xhdGEgTEdDOy1pbmtzY2FwZS1mb250LXNwZWNpZmljYXRpb246SW5jb25zb2xhdGEgTEdDIj48dHNwYW4geD0iMzkzLjA4MDIzIiB5PSIxNzMuNjIyMTgiIGlkPSJ0c3BhbjUwODgiPmZpYjE8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IHg9IjQ3OC45ODkzNSIgeT0iMTczLjUzOTQ3IiBpZD0idGV4dDUwOTAiIHhtbDpzcGFjZT0icHJlc2VydmUiIHN0eWxlPSJmb250LXNpemU6MjBweDtmb250LXN0eWxlOm5vcm1hbDtmb250LXZhcmlhbnQ6bm9ybWFsO2ZvbnQtd2VpZ2h0Om5vcm1hbDtmb250LXN0cmV0Y2g6bm9ybWFsO3RleHQtYWxpZ246Y2VudGVyO2xpbmUtaGVpZ2h0OjEyNSU7bGV0dGVyLXNwYWNpbmc6MHB4O3dvcmQtc3BhY2luZzowcHg7dGV4dC1hbmNob3I6bWlkZGxlO2ZpbGw6IzM4MzgzODtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZTtmb250LWZhbWlseTpJbmNvbnNvbGF0YSBMR0M7LWlua3NjYXBlLWZvbnQtc3BlY2lmaWNhdGlvbjpJbmNvbnNvbGF0YSBMR0MiPjx0c3BhbiB4PSI0NzguOTg5MzUiIHk9IjE3My41Mzk0NyIgaWQ9InRzcGFuNTA5MiI+ZmliMDwvdHNwYW4+PC90ZXh0PgogICAgPHRleHQgeD0iNTY3LjYyNTY3IiB5PSIxNzMuNjIyMTgiIGlkPSJ0ZXh0NTA5NCIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyMHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9IjU2Ny42MjU2NyIgeT0iMTczLjYyMjE4IiBpZD0idHNwYW41MDk2Ij5maWIxPC90c3Bhbj48L3RleHQ+CiAgICA8dGV4dCB4PSI2NjMuODc5MDkiIHk9IjE3My42NjYyIiBpZD0idGV4dDUwOTgiIHhtbDpzcGFjZT0icHJlc2VydmUiIHN0eWxlPSJmb250LXNpemU6MjBweDtmb250LXN0eWxlOm5vcm1hbDtmb250LXZhcmlhbnQ6bm9ybWFsO2ZvbnQtd2VpZ2h0Om5vcm1hbDtmb250LXN0cmV0Y2g6bm9ybWFsO3RleHQtYWxpZ246Y2VudGVyO2xpbmUtaGVpZ2h0OjEyNSU7bGV0dGVyLXNwYWNpbmc6MHB4O3dvcmQtc3BhY2luZzowcHg7dGV4dC1hbmNob3I6bWlkZGxlO2ZpbGw6IzM4MzgzODtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZTtmb250LWZhbWlseTpJbmNvbnNvbGF0YSBMR0M7LWlua3NjYXBlLWZvbnQtc3BlY2lmaWNhdGlvbjpJbmNvbnNvbGF0YSBMR0MiPjx0c3BhbiB4PSI2NjMuODc5MDkiIHk9IjE3My42NjYyIiBpZD0idHNwYW41MTAwIj5maWIwPC90c3Bhbj48L3RleHQ+CiAgICA8dGV4dCB4PSIzMDUuMjQyNjgiIHk9IjIyNy42ODU1OCIgaWQ9InRleHQ1MTAyIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iZm9udC1zaXplOjIwcHg7Zm9udC1zdHlsZTpub3JtYWw7Zm9udC12YXJpYW50Om5vcm1hbDtmb250LXdlaWdodDpub3JtYWw7Zm9udC1zdHJldGNoOm5vcm1hbDt0ZXh0LWFsaWduOmNlbnRlcjtsaW5lLWhlaWdodDoxMjUlO2xldHRlci1zcGFjaW5nOjBweDt3b3JkLXNwYWNpbmc6MHB4O3RleHQtYW5jaG9yOm1pZGRsZTtmaWxsOiMzODM4Mzg7ZmlsbC1vcGFjaXR5OjE7c3Ryb2tlOm5vbmU7Zm9udC1mYW1pbHk6SW5jb25zb2xhdGEgTEdDOy1pbmtzY2FwZS1mb250LXNwZWNpZmljYXRpb246SW5jb25zb2xhdGEgTEdDIj48dHNwYW4geD0iMzA1LjI0MjY4IiB5PSIyMjcuNjg1NTgiIGlkPSJ0c3BhbjUxMDQiPjE8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IHg9IjM5Mi45OTc1IiB5PSIyMjYuODA0MDMiIGlkPSJ0ZXh0NTEwNiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyMHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9IjM5Mi45OTc1IiB5PSIyMjYuODA0MDMiIGlkPSJ0c3BhbjUxMDgiPjE8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IHg9IjU2Ni45NzgxNSIgeT0iMjI3LjEyMDc0IiBpZD0idGV4dDUxMTAiIHhtbDpzcGFjZT0icHJlc2VydmUiIHN0eWxlPSJmb250LXNpemU6MjBweDtmb250LXN0eWxlOm5vcm1hbDtmb250LXZhcmlhbnQ6bm9ybWFsO2ZvbnQtd2VpZ2h0Om5vcm1hbDtmb250LXN0cmV0Y2g6bm9ybWFsO3RleHQtYWxpZ246Y2VudGVyO2xpbmUtaGVpZ2h0OjEyNSU7bGV0dGVyLXNwYWNpbmc6MHB4O3dvcmQtc3BhY2luZzowcHg7dGV4dC1hbmNob3I6bWlkZGxlO2ZpbGw6IzM4MzgzODtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZTtmb250LWZhbWlseTpJbmNvbnNvbGF0YSBMR0M7LWlua3NjYXBlLWZvbnQtc3BlY2lmaWNhdGlvbjpJbmNvbnNvbGF0YSBMR0MiPjx0c3BhbiB4PSI1NjYuOTc4MTUiIHk9IjIyNy4xMjA3NCIgaWQ9InRzcGFuNTExMiI+MTwvdHNwYW4+PC90ZXh0PgogICAgPHRleHQgeD0iNDc5LjMwNjAzIiB5PSIyMjcuMjAzNDgiIGlkPSJ0ZXh0NTExNCIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyMHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9IjQ3OS4zMDYwMyIgeT0iMjI3LjIwMzQ4IiBpZD0idHNwYW41MTE2Ij4wPC90c3Bhbj48L3RleHQ+CiAgICA8dGV4dCB4PSI2NjQuMzYxMjEiIHk9IjIyNy4yODYxNSIgaWQ9InRleHQ1MTE4IiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iZm9udC1zaXplOjIwcHg7Zm9udC1zdHlsZTpub3JtYWw7Zm9udC12YXJpYW50Om5vcm1hbDtmb250LXdlaWdodDpub3JtYWw7Zm9udC1zdHJldGNoOm5vcm1hbDt0ZXh0LWFsaWduOmNlbnRlcjtsaW5lLWhlaWdodDoxMjUlO2xldHRlci1zcGFjaW5nOjBweDt3b3JkLXNwYWNpbmc6MHB4O3RleHQtYW5jaG9yOm1pZGRsZTtmaWxsOiMzODM4Mzg7ZmlsbC1vcGFjaXR5OjE7c3Ryb2tlOm5vbmU7Zm9udC1mYW1pbHk6SW5jb25zb2xhdGEgTEdDOy1pbmtzY2FwZS1mb250LXNwZWNpZmljYXRpb246SW5jb25zb2xhdGEgTEdDIj48dHNwYW4geD0iNjY0LjM2MTIxIiB5PSIyMjcuMjg2MTUiIGlkPSJ0c3BhbjUxMjAiPjA8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IHg9IjI0MC42Njk2NSIgeT0iMzA2LjEyODk3IiBpZD0idGV4dDUxMjIiIHhtbDpzcGFjZT0icHJlc2VydmUiIHN0eWxlPSJmb250LXNpemU6MjBweDtmb250LXN0eWxlOm5vcm1hbDtmb250LXZhcmlhbnQ6bm9ybWFsO2ZvbnQtd2VpZ2h0Om5vcm1hbDtmb250LXN0cmV0Y2g6bm9ybWFsO3RleHQtYWxpZ246Y2VudGVyO2xpbmUtaGVpZ2h0OjEyNSU7bGV0dGVyLXNwYWNpbmc6MHB4O3dvcmQtc3BhY2luZzowcHg7dGV4dC1hbmNob3I6bWlkZGxlO2ZpbGw6IzM4MzgzODtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZTtmb250LWZhbWlseTpJbmNvbnNvbGF0YSBMR0M7LWlua3NjYXBlLWZvbnQtc3BlY2lmaWNhdGlvbjpJbmNvbnNvbGF0YSBMR0MiPjx0c3BhbiB4PSIyNDAuNjY5NjUiIHk9IjMwNi4xMjg5NyIgaWQ9InRzcGFuNTEyNCI+MDwvdHNwYW4+PC90ZXh0PgogICAgPHRleHQgeD0iMTU0LjA0NDQzIiB5PSIzMDYuMjk0MzciIGlkPSJ0ZXh0NTEyNiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyMHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9IjE1NC4wNDQ0MyIgeT0iMzA2LjI5NDM3IiBpZD0idHNwYW41MTI4Ij4xPC90c3Bhbj48L3RleHQ+CiAgICA8dGV4dCB4PSIxNTQuNDQzODUiIHk9IjI1Mi43NTcwOCIgaWQ9InRleHQ1MTMwIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iZm9udC1zaXplOjIwcHg7Zm9udC1zdHlsZTpub3JtYWw7Zm9udC12YXJpYW50Om5vcm1hbDtmb250LXdlaWdodDpub3JtYWw7Zm9udC1zdHJldGNoOm5vcm1hbDt0ZXh0LWFsaWduOmNlbnRlcjtsaW5lLWhlaWdodDoxMjUlO2xldHRlci1zcGFjaW5nOjBweDt3b3JkLXNwYWNpbmc6MHB4O3RleHQtYW5jaG9yOm1pZGRsZTtmaWxsOiMzODM4Mzg7ZmlsbC1vcGFjaXR5OjE7c3Ryb2tlOm5vbmU7Zm9udC1mYW1pbHk6SW5jb25zb2xhdGEgTEdDOy1pbmtzY2FwZS1mb250LXNwZWNpZmljYXRpb246SW5jb25zb2xhdGEgTEdDIj48dHNwYW4geD0iMTU0LjQ0Mzg1IiB5PSIyNTIuNzU3MDgiIGlkPSJ0c3BhbjUxMzIiPmZpYjE8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IHg9IjI0MC4zNTI5NCIgeT0iMjUyLjcxMzEiIGlkPSJ0ZXh0NTEzNCIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyMHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9IjI0MC4zNTI5NCIgeT0iMjUyLjcxMzEiIGlkPSJ0c3BhbjUxMzYiPmZpYjA8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IHg9Ijc1Mi4wMjgzMiIgeT0iMTQ4Ljc0NTM1IiBpZD0idGV4dDUxMTAtMyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgc3R5bGU9ImZvbnQtc2l6ZToyMHB4O2ZvbnQtc3R5bGU6bm9ybWFsO2ZvbnQtdmFyaWFudDpub3JtYWw7Zm9udC13ZWlnaHQ6bm9ybWFsO2ZvbnQtc3RyZXRjaDpub3JtYWw7dGV4dC1hbGlnbjpjZW50ZXI7bGluZS1oZWlnaHQ6MTI1JTtsZXR0ZXItc3BhY2luZzowcHg7d29yZC1zcGFjaW5nOjBweDt0ZXh0LWFuY2hvcjptaWRkbGU7ZmlsbDojMzgzODM4O2ZpbGwtb3BhY2l0eToxO3N0cm9rZTpub25lO2Rpc3BsYXk6aW5saW5lO2ZvbnQtZmFtaWx5OkluY29uc29sYXRhIExHQzstaW5rc2NhcGUtZm9udC1zcGVjaWZpY2F0aW9uOkluY29uc29sYXRhIExHQyI+PHRzcGFuIHg9Ijc1Mi4wMjgzMiIgeT0iMTQ4Ljc0NTM1IiBpZD0idHNwYW41MTEyLTYiPjE8L3RzcGFuPjwvdGV4dD4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTExOC4zNTk5Myw3Ni4zNDgzNTMpIiBpZD0ibGF5ZXIzIiBzdHlsZT0iZGlzcGxheTppbmxpbmUiPgogICAgPHBhdGggZD0ibSAyMDMuNTc0MTYsMTQ4LjI5NjggYyA4Ljc4ODUyLC0yNi4zNjU1IDM5LjkzMzI4LC0yMS45NzEyNSA1My4xMTYwMywtNDMuOTQyMjcgMTMuMTgyNTMsMjEuOTcxMDIgNDMuOTQyMywxNy41NzY3NyA0OC4zMzY1Myw0My45NDIyNyIgaWQ9InBhdGg1MDQyIiBzdHlsZT0iZmlsbDpub25lO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDowLjg2NTg1NTUyO3N0cm9rZS1saW5lY2FwOnJvdW5kO3N0cm9rZS1saW5lam9pbjpyb3VuZDtzdHJva2UtbWl0ZXJsaW1pdDo0O3N0cm9rZS1vcGFjaXR5OjE7c3Ryb2tlLWRhc2hhcnJheTpub25lIi8+CiAgICA8cGF0aCBkPSJtIDM5Mi45MTE1LDE0OC4yOTY4IGMgOC43ODg0OSwtMjYuMzY1NSAzNS4xNTM4LC0yMS45NzEyNSA0OC4zMzY1MywtNDMuOTQyMjcgMTMuMTgyNzUsMjEuOTcxMDIgMzUuMTU0MDEsMTcuNTc2NzcgMzkuNTQ4MjQsNDMuOTQyMjciIGlkPSJwYXRoNTA0NCIgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MC44NjU4NTU1MjtzdHJva2UtbGluZWNhcDpyb3VuZDtzdHJva2UtbGluZWpvaW46cm91bmQ7c3Ryb2tlLW1pdGVybGltaXQ6NDtzdHJva2Utb3BhY2l0eToxO3N0cm9rZS1kYXNoYXJyYXk6bm9uZSIvPgogICAgPHBhdGggZD0ibSA1NjguNjgwOTcsMTQ4LjI5NjggYyA4Ljc4ODM3LC0yNi4zNjU1IDM1LjE1Mzg3LC0yMS45NzEyNSA0OC4zMzY2MywtNDMuOTQyMjcgMTMuMTgyNzUsMjEuOTcxMDIgMzkuNTQ4MDQsMTcuNTc2NzcgNDguMzM2NTQsNDMuOTQyMjciIGlkPSJwYXRoNTA0NiIgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MC44NjU4NTU1MjtzdHJva2UtbGluZWNhcDpyb3VuZDtzdHJva2UtbGluZWpvaW46cm91bmQ7c3Ryb2tlLW1pdGVybGltaXQ6NDtzdHJva2Utb3BhY2l0eToxO3N0cm9rZS1kYXNoYXJyYXk6bm9uZSIvPgogICAgPHBhdGggZD0ibSAxNTUuNjIyNjYsMjI3LjM5MzA4IGMgOC43ODg1LC0yNi4zNjU1IDM1LjE1Mzk1LC0yMS45NzEyNyA0OC4zMzY1MSwtNDMuOTQyNDQgOC43ODg1MiwyMS45NzExNyAzMi42NzE0LDE3LjU3Njk0IDM3LjA2NTYzLDQzLjk0MjQ0IiBpZD0icGF0aDUwNDgiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjAuODY1ODU1NTI7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7c3Ryb2tlLWxpbmVqb2luOnJvdW5kO3N0cm9rZS1taXRlcmxpbWl0OjQ7c3Ryb2tlLW9wYWNpdHk6MTtzdHJva2UtZGFzaGFycmF5Om5vbmUiLz4KICAgIDxwYXRoIGQ9Im0gMzUzLjM2MzI3LC05Ljg5NTc3OTEgYyAxNy41NzcsLTM1LjE1MzkwODkgMTQ5LjQwNDA2LC0xMy4xODI3MTM5IDE2Ni45ODEwNiwtNDMuOTQyMzcxOSAxNy41NzY5OCwzMC43NTk2NTggMTQ5LjQwNDA0LDguNzg4NDYzIDE2Ni45ODEwNyw0My45NDIzNzE5IiBpZD0icGF0aDQyMDYiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjAuODY1ODU1NTI7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7c3Ryb2tlLWxpbmVqb2luOnJvdW5kO3N0cm9rZS1taXRlcmxpbWl0OjQ7c3Ryb2tlLW9wYWNpdHk6MTtzdHJva2UtZGFzaGFycmF5Om5vbmU7ZGlzcGxheTppbmxpbmUiLz4KICAgIDxwYXRoIGQ9Im0gMjU2LjY5MDE5LDY5LjIwMDUyMSBjIDE3LjU3Njc4LC0zNS4xNTM5NjYgNzkuMDk2MjcsLTEzLjE4Mjc1MSA5Ni42NzMwOCwtNDMuOTQyMzE1IDE3LjU3NywzMC43NTk1NjQgNzAuMzA3NzgsOC43ODgzNDkgODcuODg0NzYsNDMuOTQyMzE1IiBpZD0icGF0aDQ5NzYiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjAuODY0NTY2OTI7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7c3Ryb2tlLWxpbmVqb2luOnJvdW5kO3N0cm9rZS1taXRlcmxpbWl0OjQ7c3Ryb2tlLW9wYWNpdHk6MTtzdHJva2UtZGFzaGFycmF5Om5vbmU7ZGlzcGxheTppbmxpbmUiLz4KICAgIDxwYXRoIGQ9Im0gNjE3LjAxNzYsNjkuMjAwNTIxIGMgMTcuNTc3LC0zNS4xNTM5NjYgNTIuNzMwNzcsLTEzLjE4Mjc1MSA3MC4zMDc4LC00My45NDIzMTUgMTcuNTc2OTgsMzAuNzU5NTY0IDQ2LjYyMTAxLDguNzg4MzQ5IDY0LjE5ODAyLDQzLjk0MjMxNSIgaWQ9InBhdGg0OTc4IiBzdHlsZT0iZmlsbDpub25lO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDowLjg2NTg1NTUyO3N0cm9rZS1saW5lY2FwOnJvdW5kO3N0cm9rZS1saW5lam9pbjpyb3VuZDtzdHJva2UtbWl0ZXJsaW1pdDo0O3N0cm9rZS1vcGFjaXR5OjE7c3Ryb2tlLWRhc2hhcnJheTpub25lO2Rpc3BsYXk6aW5saW5lIi8+CiAgICA8cGF0aCBkPSJtIDMwNS45MDU1MywxODMuNDUwNjQgMCwxNy41NzY5NCIgaWQ9InBhdGg0OTgwLTEiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjAuODY1ODU1NTI7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7c3Ryb2tlLWxpbmVqb2luOnJvdW5kO3N0cm9rZS1taXRlcmxpbWl0OjQ7c3Ryb2tlLW9wYWNpdHk6MTtzdHJva2UtZGFzaGFycmF5Om5vbmU7ZGlzcGxheTppbmxpbmUiLz4KICAgIDxwYXRoIGQ9Im0gMzkzLjc5MDMyLDE4My40NTA2NCAwLDE3LjU3Njk0IiBpZD0icGF0aDQ5ODAtMiIgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MC44NjU4NTU1MjtzdHJva2UtbGluZWNhcDpyb3VuZDtzdHJva2UtbGluZWpvaW46cm91bmQ7c3Ryb2tlLW1pdGVybGltaXQ6NDtzdHJva2Utb3BhY2l0eToxO3N0cm9rZS1kYXNoYXJyYXk6bm9uZTtkaXNwbGF5OmlubGluZSIvPgogICAgPHBhdGggZD0ibSA0NzkuOTE3MzYsMTgzLjQ1MDY0IDAsMTcuNTc2OTQiIGlkPSJwYXRoNDk4MC00IiBzdHlsZT0iZmlsbDpub25lO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDowLjg2NTg1NTUyO3N0cm9rZS1saW5lY2FwOnJvdW5kO3N0cm9rZS1saW5lam9pbjpyb3VuZDtzdHJva2UtbWl0ZXJsaW1pdDo0O3N0cm9rZS1vcGFjaXR5OjE7c3Ryb2tlLWRhc2hhcnJheTpub25lO2Rpc3BsYXk6aW5saW5lIi8+CiAgICA8cGF0aCBkPSJtIDU2Ny44MDIwMywxODMuNDUwNjQgMCwxNy41NzY5NCIgaWQ9InBhdGg0OTgwLTUiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjAuODY1ODU1NTI7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7c3Ryb2tlLWxpbmVqb2luOnJvdW5kO3N0cm9rZS1taXRlcmxpbWl0OjQ7c3Ryb2tlLW9wYWNpdHk6MTtzdHJva2UtZGFzaGFycmF5Om5vbmU7ZGlzcGxheTppbmxpbmUiLz4KICAgIDxwYXRoIGQ9Im0gNjY0LjQ3NTMzLDE4My40NTA2NCAwLDE3LjU3Njk0IiBpZD0icGF0aDQ5ODAtMyIgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MC44NjU4NTU1MjtzdHJva2UtbGluZWNhcDpyb3VuZDtzdHJva2UtbGluZWpvaW46cm91bmQ7c3Ryb2tlLW1pdGVybGltaXQ6NDtzdHJva2Utb3BhY2l0eToxO3N0cm9rZS1kYXNoYXJyYXk6bm9uZTtkaXNwbGF5OmlubGluZSIvPgogICAgPHBhdGggZD0ibSA3NTIuMzYwMTEsMTA0LjM1NDUzIDAsMTcuNTc2NzciIGlkPSJwYXRoNDk4MCIgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MC44NjU4NTU1MjtzdHJva2UtbGluZWNhcDpyb3VuZDtzdHJva2UtbGluZWpvaW46cm91bmQ7c3Ryb2tlLW1pdGVybGltaXQ6NDtzdHJva2Utb3BhY2l0eToxO3N0cm9rZS1kYXNoYXJyYXk6bm9uZTtkaXNwbGF5OmlubGluZSIvPgogICAgPHBhdGggZD0ibSAxNTQuNzQzODUsMjYyLjU0Njg2IDAsMTcuNTc3IiBpZD0icGF0aDQ5ODAtNiIgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MC44NjU4NTU1MjtzdHJva2UtbGluZWNhcDpyb3VuZDtzdHJva2UtbGluZWpvaW46cm91bmQ7c3Ryb2tlLW1pdGVybGltaXQ6NDtzdHJva2Utb3BhY2l0eToxO3N0cm9rZS1kYXNoYXJyYXk6bm9uZTtkaXNwbGF5OmlubGluZSIvPgogICAgPHBhdGggZD0ibSAyNDAuODcwOCwyNjIuNTQ2ODYgMCwxNy41NzciIGlkPSJwYXRoNDk4MC0yNCIgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MC44NjU4NTU1MjtzdHJva2UtbGluZWNhcDpyb3VuZDtzdHJva2UtbGluZWpvaW46cm91bmQ7c3Ryb2tlLW1pdGVybGltaXQ6NDtzdHJva2Utb3BhY2l0eToxO3N0cm9rZS1kYXNoYXJyYXk6bm9uZTtkaXNwbGF5OmlubGluZSIvPgogICAgPHBhdGggZD0ibSA0ODQuMDkzOTksLTcxLjM3MDA2NCAtNy44NTcxNCw2Ljc4NTcxNCA5LjY0Mjg2LDMuNTcxNDI4IiBpZD0icGF0aDgxMDAiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFweDtzdHJva2UtbGluZWNhcDpidXR0O3N0cm9rZS1saW5lam9pbjptaXRlcjtzdHJva2Utb3BhY2l0eToxIi8+CiAgICA8cGF0aCBkPSJtIDI1Ni45MDY5MywyOC4zMzgwNjggLTIuMDcwMiwxMC4xNzMyNDIgOS44MTQ2MSwtMy4wNjgwOSIgaWQ9InBhdGg4MTAwLTYiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFweDtzdHJva2UtbGluZWNhcDpidXR0O3N0cm9rZS1saW5lam9pbjptaXRlcjtzdHJva2Utb3BhY2l0eToxO2Rpc3BsYXk6aW5saW5lIi8+CiAgICA8cGF0aCBkPSJtIDE0Ni43OTI5NSwzNDEuMTg2MTQgOC45MjUzMiwtNS4zMDI3NSAtOC44NjcxNywtNS4yMDcwNCIgaWQ9InBhdGg4MTAwLTY4IiBzdHlsZT0iZmlsbDpub25lO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDoxcHg7c3Ryb2tlLWxpbmVjYXA6YnV0dDtzdHJva2UtbGluZWpvaW46bWl0ZXI7c3Ryb2tlLW9wYWNpdHk6MTtkaXNwbGF5OmlubGluZSIvPgogICAgPHBhdGggZD0ibSAyODAuODY4MjUsMjg3LjkxMjc1IC00LjQwMjI3LC05LjQwMjE2IC02LjA1MTIxLDguMzE0MDEiIGlkPSJwYXRoODEwMC0wIiBzdHlsZT0iZmlsbDpub25lO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDoxcHg7c3Ryb2tlLWxpbmVjYXA6YnV0dDtzdHJva2UtbGluZWpvaW46bWl0ZXI7c3Ryb2tlLW9wYWNpdHk6MTtkaXNwbGF5OmlubGluZSIvPgogICAgPHBhdGggZD0ibSAzNDYuMjQ3MTgsNjQuODY1NDk2IDguOTg0MTUsLTUuMjAyNDYxIC04LjgwODI5LC01LjMwNjAyNCIgaWQ9InBhdGg4MTAwLTMiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFweDtzdHJva2UtbGluZWNhcDpidXR0O3N0cm9rZS1saW5lam9pbjptaXRlcjtzdHJva2Utb3BhY2l0eToxO2Rpc3BsYXk6aW5saW5lIi8+CiAgICA8cGF0aCBkPSJtIDM4OS43OTcxNSwyNjAuNDI2NTUgOC44NTIzMiwtNS40MjM3NCAtOC45MzcyMSwtNS4wODU4NyIgaWQ9InBhdGg4MTAwLTEiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFweDtzdHJva2UtbGluZWNhcDpidXR0O3N0cm9rZS1saW5lam9pbjptaXRlcjtzdHJva2Utb3BhY2l0eToxO2Rpc3BsYXk6aW5saW5lIi8+CiAgICA8cGF0aCBkPSJtIDQ4Ni43NTk4NCw2Ny45MjM2NzkgLTkuODI1MjQsLTMuMzUzMzkgMS43ODg1OSwxMC4xMjYyNDIiIGlkPSJwYXRoODEwMC0zMSIgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MXB4O3N0cm9rZS1saW5lY2FwOmJ1dHQ7c3Ryb2tlLWxpbmVqb2luOm1pdGVyO3N0cm9rZS1vcGFjaXR5OjE7ZGlzcGxheTppbmxpbmUiLz4KICAgIDxwYXRoIGQ9Im0gNTgzLjcwNzY0LC03LjUyMTExMTcgOS4xNDkzMSwtNC45MDYxNzczIC04LjYzMDI0LC01LjU5MDk1MyIgaWQ9InBhdGg4MTAwLTkiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFweDtzdHJva2UtbGluZWNhcDpidXR0O3N0cm9rZS1saW5lam9pbjptaXRlcjtzdHJva2Utb3BhY2l0eToxO2Rpc3BsYXk6aW5saW5lIi8+CiAgICA8cGF0aCBkPSJtIDYwNi42MzQ0NSwyMDIuNTYyNTQgLTQuMzg0ODksLTkuNDEwMjggLTYuMDY2NTUsOC4zMDI4MiIgaWQ9InBhdGg4MTAwLTgiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjFweDtzdHJva2UtbGluZWNhcDpidXR0O3N0cm9rZS1saW5lam9pbjptaXRlcjtzdHJva2Utb3BhY2l0eToxO2Rpc3BsYXk6aW5saW5lIi8+CiAgICA8cGF0aCBkPSJtIDY4MC40Njg1Myw2MC45MjE0MjYgOC44NTIzMiwtNS40MjM3MzUgLTguOTM3MiwtNS4wODU4NzkiIGlkPSJwYXRoODEwMC02NiIgc3R5bGU9ImZpbGw6bm9uZTtzdHJva2U6IzM4MzgzODtzdHJva2Utd2lkdGg6MXB4O3N0cm9rZS1saW5lY2FwOmJ1dHQ7c3Ryb2tlLWxpbmVqb2luOm1pdGVyO3N0cm9rZS1vcGFjaXR5OjE7ZGlzcGxheTppbmxpbmUiLz4KICAgIDxwYXRoIGQ9Im0gNzM3Ljg2NTMzLDExLjI3MzU4NCAtNi41MjE3OSwtOC4wNzc1NTM5IC0zLjg4ODgxLDkuNTE5Mjk0OSIgaWQ9InBhdGg4MTAwLTE5IiBzdHlsZT0iZmlsbDpub25lO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDoxcHg7c3Ryb2tlLWxpbmVjYXA6YnV0dDtzdHJva2UtbGluZWpvaW46bWl0ZXI7c3Ryb2tlLW9wYWNpdHk6MTtkaXNwbGF5OmlubGluZSIvPgogICAgPHBhdGggZD0ibSA1NjYuNzE3MTUsLTcxLjAxNzEwNiAtOS42MjY5LDMuODg2MjkyIDcuOTczODcsNi40OTI4NTMiIGlkPSJwYXRoODEwMC0yIiBzdHlsZT0iZmlsbDpub25lO3N0cm9rZTojMzgzODM4O3N0cm9rZS13aWR0aDoxcHg7c3Ryb2tlLWxpbmVjYXA6YnV0dDtzdHJva2UtbGluZWpvaW46bWl0ZXI7c3Ryb2tlLW9wYWNpdHk6MTtkaXNwbGF5OmlubGluZSIvPgogIDwvZz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTE4LjM1OTkzLDc2LjM0ODM1MykiIGlkPSJsYXllcjQiIHN0eWxlPSJkaXNwbGF5OmlubGluZSI+CiAgICA8cGF0aCBkPSJtIDQ3Ny40MDU2NiwtNjQuODc5MTE0IGMgMCwwIC0xMTQuMDE0MzQsMjAuMDkxNjU4IC0xNTAuNzMxMjgsNDAuMjY2NzI0IC0zNi43MTY5MiwyMC4xNzUwODQzIC00Ny45ODk3OSw0MC42MDE4NDQgLTcwLjkzMjM2LDYyLjA2NTgzMyAtMTguMzEzMzcsMTcuMTMzMTE5IC0zNy44MzMyOSwzMy4zNzk3NzEgLTUzLjE5OTIzLDUzLjE5OTI0OSAtMTUuNzc0NTksMjAuMzQ2NTc4IC0yNS4wOTI5OCw1Mi40NjE2NTggLTM5LjQ0Nzc5LDc0LjMzMDA2OCAtMTQuMzU0ODIsMjEuODY4MzkgLTMzLjc0NjA3LDMzLjQ5MDA3IC0zOS4xMjA5Myw1OC42NjgwOSAtNy40NTE3OSwzNC45MDcxMiAtNS42NjM0OSw4NC4yMzIxNyAxMi4wNjk2LDEwNi4zOTg1MyA3LjM4NTIsOS4yMzE0NyAyNi4xOTU5LDcuMzM2NDEgMzUuNDY2MiwwIDMwLjk1NjgxLC0yNC40OTg4OSA0LjUxNTE5LC0xMTQuODU5ODIgMjcuMjE0NzQsLTExNS4yNjUwNiAyNC4xMzY5MSwtMC40MzA5IC00Ljc3NTc2LDkwLjY2NzIzIDI1Ljk4NDUxLDExNS4yNjUwNiA4LjA3ODg3LDYuNDYwMzcgMjIuNTg3MjQsNS45NzI5IDMxLjAzMjksMCAxNy45MTUwMywtMTIuNjY5NzggMTkuNzIzOTUsLTQ2LjI4OTM5IDIxLjkzMzUxLC02Mi4wNjU3OSAyLjIwOTU3LC0xNS43NzY0MSAwLjk1MDY2LC0yMS4xMjM5NCAtMi4xLC0zMS4wMzI5NSAtNi41NTAzNywtMjEuMjc2NzIgLTI5LjE0NzIyLC0zNS44NTA5NSAtMzMuNzQ4MzksLTU3LjYzMjUgLTMuMDczOTgsLTE0LjU1MTk1IC05LjQ1NTY0LC00MS4wMzk5MiA1LjA0ODM2LC00NC4zMzI3NCAxMC4xNjY4MywtMi4zMDgxNSAxNi43NTM0MiwxMC4yODA0IDE4Ljk2MzI3LDE3LjczMzExIDMuNzY2NTQsMjMuOTU0OTMgMTAuMzM5MDEsNDUuNjIxNDUgMTcuMTE3OTgsNjYuNDk5MDggNC4yODg2OCwxMy4zMTM4NyA2LjEzMjQ0LDI4LjAwNzc2IDE3LjExOCwzNC44NTExMSA2LjI3MTQ4LDMuOTA2NzYgMTUuOTU5NTIsNC4wMDg2NSAyMi4xNjYzNiwwIDExLjkzNzQsLTcuNzA5NzEgMTYuMTA3MzEsLTM4LjAyMTI1IDE3LjczMzExLC01Ny4wMTc0NyAxLjI2MDEzLC0xNC43MjM3NSA1LjY1NTEzLC0zMC42ODAwMyAwLC00NC4zMzI3MiAtNy45OTc2LC0xOS4zMDc4MSAtMzYuMzM1MTgsLTI1LjAyNDg5IC00NC4zMzI3NiwtNDQuMzMyNzEgLTMuOTU4NTYsLTkuNTU2ODkgLTQuNjI2MDksLTIxLjc4MDcwNiAwLC0zMS4wMzI5NDQgNC40MzMyOSwtOC44NjY1MjYgMjYuNTk5NjUsLTE3LjczMzA1MSA1Ny42MzI1OCwtMTcuNzMzMDUxIDE2LjUyMTgzLDAgMzUuNjQ2NjQsOC4xMTIwMTQgNDQuMzMyNzIsMjIuMTY2MzQyIDQuNjYxNDEsNy41NDIzNDIgMi44NjMwNSwxOC4yMDgwNzIgMCwyNi41OTk2NTMgLTYuMDI4OTcsMTcuNjcwOTMgLTI5LjcwNzQ2LDI2LjIxOTEgLTM0LjIzNjAyLDQ0LjMzMjcxIC03Ljk5NzMzLDMxLjk4ODIzIC04LjY4MjI2LDc2LjI1MDMgMTYuNTAyOTMsOTcuNTMyMDEgNy45MDExNiw2LjY3NjU1IDIyLjkxNjM3LDYuNDEzIDMxLjAzMjkxLDAgMzAuOTg3NTMsLTI0LjQ4MzcxIDYuMjYwNSwtMTE1LjI2NTEyIDI3LjQwNTYxLC0xMTUuMjY1MTIgMTYuMzk1MTQsMCAzLjk0NDcyLDM5Ljg5OTQ3IDcuMDQ2NDYsNjEuMzQ4OTkgMi42MTc3MiwxOC4xMDI0IDYuODQyNTIsNDMuMTU2NDUgMjMuMTgwNDUsNTMuOTE2MTMgNy4wOTc2NCw0LjY3NDI5IDE4LjAzNzM0LDUuNzY5MDYgMjUuNDk1NjUsMCAxNC44MzI4OSwtMTEuNDczMzUgMTYuNDY4NTQsLTMyLjUxNjAxIDE5LjgzMzU0LC01MC4xODYxNyA0LjA1ODE2LC0yMS4zMTAwMiA1LjU0MTEsLTQ0LjEwNTYgMCwtNjUuMDc4OTUgQyA1MDYuMDU0MjEsMTA1LjQwODY1IDQ4OS43MTE1MSw3Ny4yNjc1NzcgNDY4LjUzOTEsNTUuMTg2NTEzIDQ0OS4yNDE4LDM1LjA2MTAyNyAzOTcuNjA2NzYsMzguNzM2MDQ2IDM5Ny42MDY3NiwxMC44NTM3ODkgYyAwLC0zNS40NjYxNzkgOTMuMDk4NywtOC44NjY1NDQ4IDEyNC4xMzE2MSwtMzkuODk5NDUyIDMxLjAzMjkxLDMxLjAzMjkwNzIgMTI0LjEzMTYzLDAgMTI0LjEzMTYzLDM5Ljg5OTQ1MiAwLDI2LjQwOTg1MiAtMjkuNTY1MDUsMzAuMDQyMzU2IC01My4xOTkyNyw0NC4zMzI3MjQgLTIzLjk3Mzk1LDE0LjQ5NTc0OCAtNDcuNDE0ODIsMzkuNjc4MDE2IC01NC4xMTIxNiw3MC45MzIzNTcgLTQuNjMyODcsMjEuNjIgLTYuODgzMDQsNDQuMzk4MDkgLTMuODE4MTgsNjYuMzMyNCAyLjgyMzI2LDIwLjIwNTMxIDMuNTAxMTQsNDUuOTgxNDQgMjAuMTMxMzYsNTcuNzk5MjUgNy44NjEzNyw1LjU4NjQ2IDIwLjY3Nzc1LDYuMjM0MTUgMjguOTMyNDMsMCAzNi4zNjYzOSwtMjcuNDY1MTQgMi4zMjIxNiwtMTE1LjI2NTEyIDMyLjIyMTQ5LC0xMTUuMjY1MTIgMjYuNTYzLDAgMy41MjMyNyw4OC4zOTczNSAzNC44OTI2OSwxMTEuNDQ2OTQgOC4zMzU5NSw2LjEyNTA3IDIyLjg1NjYzLDguMjUyNTIgMzEuMDMyODksMCA5Ljc1NzM0LC05Ljg0ODM2IDE1LjE5MjQxLC0yNS45OTMzMyAxNy43MzMxLC00MC41MTQ1NyAzLjMxODE4LC0xOC45NjQ4NyAyLjI0NDU2LC0zOS4zNTkwNiAtMy44MTgxOCwtNTcuNjMyNTQgLTcuMjA2NTcsLTIxLjcyMTA2IC0zNi43MTIwNSwtMzQuNzU1MDQgLTM3LjMxMTQ1LC01Ny42MzI1MzggLTAuNTM0ODEsLTIwLjQxMjI3IDkuNzY2NzIsLTM0LjUxNDQ0IDI0LjAxMTY0LC0zNS40NjYxNzkgMTUuODA5MjksLTEuMDU2MjYyIDMwLjg3MzAyLDEwLjE2MTkyIDMxLjY0Nzk5LDM1LjQ2NjE3OSAwLjkxNjYxLDI5LjkyODU3OCA4Ljk3NzEsNjEuOTU3Njk4IDI1LjM2OTQ0LDc5Ljc5ODg4OCA2Ljk5ODY5LDcuNjE3MjcgMjQuOTIyMTUsOC4zNDY0NSAzMS4wMzI5MiwwIDE1LjIzNTI2LC0yMC44MDkxNSAyMS43MjU5NiwtNTcuODE1OTMgMTcuNzMzMDksLTg4LjY2NTQzMyBDIDc4NC44NjkyNiw1NC44OTQ5MzggNzQ5LjA1NzYsNDMuMzU0NTIgNzM1Ljc2NTYxLDE5LjcyMDMzNCA3MzEuMTg0MTMsMTEuNTc0MTI3IDczMi4zNjM4NSwwLjcwMjY5MzE3IDcyNi44OTkwNiwtNi44NzkzMDA2IDcxOC4yNTg0NiwtMTguODY3NDk2IDcwNC42NzY5NywtMjYuOTIzNzA4IDY5MS40MzI4OCwtMzMuNDc4OTM1IDY1Mi41MTIwMywtNTIuNzQzMDAxIDU2Ni4wNzEwOSwtNjUuOTEyMTA0IDU2Ni4wNzEwOSwtNjUuOTEyMTA0IiBpZD0icGF0aDUwNTAiIHN0eWxlPSJmaWxsOm5vbmU7c3Ryb2tlOiMzODM4Mzg7c3Ryb2tlLXdpZHRoOjAuOTQyNTA2NjE7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7c3Ryb2tlLWxpbmVqb2luOnJvdW5kO3N0cm9rZS1taXRlcmxpbWl0OjQ7c3Ryb2tlLW9wYWNpdHk6MTtzdHJva2UtZGFzaGFycmF5OjAuOTQyNTA2NjgsIDIuODI3NTIwMDI7c3Ryb2tlLWRhc2hvZmZzZXQ6MDtkaXNwbGF5OmlubGluZSIvPgogIDwvZz4KPC9zdmc+Cg==" alt="Figure 1.5: The tree-recursive process generated in computing (fib 5)."><figcaption><strong>Figure 1.5:</strong> The tree-recursive process generated in computing <code>(fib 5)</code>.</figcaption></figure>
+<p><em><strong>Figure 1.5:</strong> The tree-recursive process generated in computing <code>(fib 5)</code>.</em></p>
+<p>This procedure is instructive as a prototypical tree recursion, but it is a terrible way to compute Fibonacci numbers because it does so much redundant computation. Notice in Figure 1.5 that the entire computation of <code>(fib 3)</code>—almost half the work—is duplicated. In fact, it is not hard to show that the number of times the procedure will compute <code>(fib 1)</code> or <code>(fib 0)</code> (the number of leaves in the above tree, in general) is precisely <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>. To get an idea of how bad this is, one can show that the value of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> grows exponentially with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span>. More precisely (see Exercise 1.13), <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> is the closest integer to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>&#x003D5;</mi></mrow><mrow><mi>n</mi></mrow></msup><mo>&#x0002F;</mo><msqrt><mrow><mn>5</mn></mrow></msqrt></mrow></math></span>, where</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x003D5;</mi><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn><mo>&#x0002B;</mo><msqrt><mrow><mn>5</mn></mrow></msqrt></mrow><mrow><mn>2</mn></mrow></mfrac><mo>&#x02248;</mo><mn>1.6180</mn></mrow></math>
+</div>
+<p>is the <em>golden ratio</em>, which satisfies the equation</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mrow><mi>&#x003D5;</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x0003D;</mo><mi>&#x003D5;</mi><mo>&#x0002B;</mo><mn>1</mn><mo>&#x0002E;</mo></mrow></math>
+</div>
+<p>Thus, the process uses a number of steps that grows exponentially with the input. On the other hand, the space required grows only linearly with the input, because we need keep track only of which nodes are above us in the tree at any point in the computation. In general, the number of steps required by a tree-recursive process will be proportional to the number of nodes in the tree, while the space required will be proportional to the maximum depth of the tree.</p>
+<p>We can also formulate an iterative process for computing the Fibonacci numbers. The idea is to use a pair of integers <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi></mrow></math></span>, initialized to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib(1)&#x000A0;=&#x000A0;1</mtext></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib(0)&#x000A0;=&#x000A0;0</mtext></mrow></math></span>, and to repeatedly apply the simultaneous transformations</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mi>a</mi><mspace width="0.167em" /><mo>&#x02190;</mo><mspace width="0.167em" /><mi>a</mi><mo>&#x0002B;</mo><mi>b</mi><mo>&#x0002C;</mo><mspace linebreak="newline" /><mi>b</mi><mspace width="0.167em" /><mo>&#x02190;</mo><mspace width="0.167em" /><mi>a</mi><mo>&#x0002E;</mo></mrow></mrow></math>
+</div>
+<p>It is not hard to show that, after applying this transformation <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> times, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi></mrow></math></span> will be equal, respectively, to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>. Thus, we can compute Fibonacci numbers iteratively using the procedure</p>
+<div class="example tabbed" id="example-fib-iterative"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="fib-iterative-scheme-tab" data-lang="scheme" aria-controls="fib-iterative-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="fib-iterative-elixir-tab" data-lang="elixir" aria-controls="fib-iterative-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="fib-iterative-python-tab" data-lang="python" aria-controls="fib-iterative-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="fib-iterative-csharp-tab" data-lang="csharp" aria-controls="fib-iterative-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="fib-iterative-scheme" data-lang="scheme" aria-labelledby="fib-iterative-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">fib</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">fib-iter</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="nv">n</span><span class="p">))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">fib-iter</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="nb">count</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">=</span><span class="w"> </span><span class="nb">count</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">      </span><span class="nv">b</span>
+<span class="w">      </span><span class="p">(</span><span class="nf">fib-iter</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nb">count</span><span class="w"> </span><span class="mi">1</span><span class="p">))))</span></code></pre></div><div class="panel" role="tabpanel" id="fib-iterative-elixir" data-lang="elixir" aria-labelledby="fib-iterative-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Linear</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">fib_iter</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">fib_iter</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="n">b</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">      </span><span class="n">fib_iter</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Linear do
+  def fib(n), do: fib_iter(1, 0, n)
+
+  def fib_iter(a, b, count) do
+    if count == 0 do
+      b
+    else
+      fib_iter(a + b, a, count - 1)
+    end
+  end
+end
+
+IO.inspect(Linear.fib(10))  # 55
+</textarea></div></div><div class="panel" role="tabpanel" id="fib-iterative-python" data-lang="python" aria-labelledby="fib-iterative-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">fib</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">fib_iter</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fib_iter</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">count</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">b</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">fib_iter</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">count</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def fib(n):
+    return fib_iter(1, 0, n)
+
+def fib_iter(a, b, count):
+    if count == 0:
+        return b
+    else:
+        return fib_iter(a + b, a, count - 1)
+
+print(fib(10))  # 55
+</textarea></div></div><div class="panel" role="tabpanel" id="fib-iterative-csharp" data-lang="csharp" aria-labelledby="fib-iterative-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">Fib</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">FibIter</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">FibIter</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">count</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">count</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nf">FibIter</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static long Fib(long n) =&gt; FibIter(1, 0, n);
+
+static long FibIter(long a, long b, long count)
+{
+    if (count == 0) return b;
+    else return FibIter(a + b, a, count - 1);
+}
+
+Console.WriteLine(Fib(10));  // 55
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>In Scheme the two new values, <code>a + b</code> and <code>a</code>, are both worked out from the old <code>a</code> and <code>b</code> before either is replaced. Passing them as arguments does the same here. A loop that assigns to <code>a</code> and then to <code>b</code>, one after the other, would need care to get this right.</p>
+</div></div>
+<p>This second method for computing <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> is a linear iteration. The difference in number of steps required by the two methods—one linear in <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span>, one growing as fast as <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> itself—is enormous, even for small inputs.</p>
+<p>One should not conclude from this that tree-recursive processes are useless. When we consider processes that operate on hierarchically structured data rather than numbers, we will find that tree recursion is a natural and powerful tool.<sup class="footnote-ref"><a href="#fn4" id="fnref4">[4]</a></sup> But even in numerical operations, tree-recursive processes can be useful in helping us to understand and design programs. For instance, although the first <code>fib</code> procedure is much less efficient than the second one, it is more straightforward, being little more than a translation into Lisp of the definition of the Fibonacci sequence. To formulate the iterative algorithm required noticing that the computation could be recast as an iteration with three state variables.</p>
+<h3 id="example-counting-change">Example: Counting change</h3>
+<p>It takes only a bit of cleverness to come up with the iterative Fibonacci algorithm. In contrast, consider the following problem: How many different ways can we make change of $1.00, given half-dollars, quarters, dimes, nickels, and pennies? More generally, can we write a procedure to compute the number of ways to change any given amount of money?</p>
+<p>This problem has a simple solution as a recursive procedure. Suppose we think of the types of coins available as arranged in some order. Then the following relation holds:</p>
+<p>The number of ways to change amount <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math></span> using <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> kinds of coins equals</p>
+<ul>
+<li>the number of ways to change amount <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math></span> using all but the first kind of coin, plus</li>
+<li>the number of ways to change amount <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi><mo>&#x02212;</mo><mi>d</mi></mrow></math></span> using all <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> kinds of coins, where <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi></mrow></math></span> is the denomination of the first kind of coin.</li>
+</ul>
+<p>To see why this is true, observe that the ways to make change can be divided into two groups: those that do not use any of the first kind of coin, and those that do. Therefore, the total number of ways to make change for some amount is equal to the number of ways to make change for the amount without using any of the first kind of coin, plus the number of ways to make change assuming that we do use the first kind of coin. But the latter number is equal to the number of ways to make change for the amount that remains after using a coin of the first kind.</p>
+<p>Thus, we can recursively reduce the problem of changing a given amount to the problem of changing smaller amounts using fewer kinds of coins. Consider this reduction rule carefully, and convince yourself that we can use it to describe an algorithm if we specify the following degenerate cases:<sup class="footnote-ref"><a href="#fn5" id="fnref5">[5]</a></sup></p>
+<ul>
+<li>If <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math></span> is exactly 0, we should count that as 1 way to make change.</li>
+<li>If <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math></span> is less than 0, we should count that as 0 ways to make change.</li>
+<li>If <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> is 0, we should count that as 0 ways to make change.</li>
+</ul>
+<p>We can easily translate this description into a recursive procedure:</p>
+<div class="example tabbed" id="example-count-change"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="count-change-scheme-tab" data-lang="scheme" aria-controls="count-change-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="count-change-elixir-tab" data-lang="elixir" aria-controls="count-change-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="count-change-python-tab" data-lang="python" aria-controls="count-change-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="count-change-csharp-tab" data-lang="csharp" aria-controls="count-change-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="count-change-scheme" data-lang="scheme" aria-labelledby="count-change-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">count-change</span><span class="w"> </span><span class="nv">amount</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">cc</span><span class="w"> </span><span class="nv">amount</span><span class="w"> </span><span class="mi">5</span><span class="p">))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">cc</span><span class="w"> </span><span class="nv">amount</span><span class="w"> </span><span class="nv">kinds-of-coins</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">cond</span><span class="w"> </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">amount</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">        </span><span class="p">((</span><span class="k">or</span><span class="w"> </span><span class="p">(</span><span class="nb">&lt;</span><span class="w"> </span><span class="nv">amount</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">             </span><span class="p">(</span><span class="nb">=</span><span class="w"> </span><span class="nv">kinds-of-coins</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span>
+<span class="w">         </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">        </span><span class="p">(</span><span class="k">else</span>
+<span class="w">         </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="p">(</span><span class="nf">cc</span><span class="w"> </span><span class="nv">amount</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">kinds-of-coins</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+<span class="w">            </span><span class="p">(</span><span class="nf">cc</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">amount</span><span class="w"> </span><span class="p">(</span><span class="nf">first-denomination</span>
+<span class="w">                           </span><span class="nv">kinds-of-coins</span><span class="p">))</span>
+<span class="w">                </span><span class="nv">kinds-of-coins</span><span class="p">)))))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">first-denomination</span><span class="w"> </span><span class="nv">kinds-of-coins</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">cond</span><span class="w"> </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">kinds-of-coins</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="w">        </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">kinds-of-coins</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
+<span class="w">        </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">kinds-of-coins</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span>
+<span class="w">        </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">kinds-of-coins</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="mi">25</span><span class="p">)</span>
+<span class="w">        </span><span class="p">((</span><span class="nb">=</span><span class="w"> </span><span class="nv">kinds-of-coins</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="mi">50</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="count-change-elixir" data-lang="elixir" aria-labelledby="count-change-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Change</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">count_change</span><span class="p">(</span><span class="n">amount</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">cc</span><span class="p">(</span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
+
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">cc</span><span class="p">(</span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">kinds_of_coins</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">cond</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="n">amount</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">      </span><span class="n">amount</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">kinds_of_coins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">      </span><span class="no">true</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">        </span><span class="n">cc</span><span class="p">(</span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">kinds_of_coins</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">+</span>
+<span class="w">          </span><span class="n">cc</span><span class="p">(</span><span class="n">amount</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">first_denomination</span><span class="p">(</span><span class="n">kinds_of_coins</span><span class="p">),</span><span class="w"> </span><span class="n">kinds_of_coins</span><span class="p">)</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">first_denomination</span><span class="p">(</span><span class="n">kinds_of_coins</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">cond</span><span class="w"> </span><span class="k">do</span>
+<span class="w">      </span><span class="n">kinds_of_coins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">      </span><span class="n">kinds_of_coins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">5</span>
+<span class="w">      </span><span class="n">kinds_of_coins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">10</span>
+<span class="w">      </span><span class="n">kinds_of_coins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">25</span>
+<span class="w">      </span><span class="n">kinds_of_coins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">50</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Change do
+  def count_change(amount), do: cc(amount, 5)
+
+  def cc(amount, kinds_of_coins) do
+    cond do
+      amount == 0 -&gt; 1
+      amount &lt; 0 or kinds_of_coins == 0 -&gt; 0
+      true -&gt;
+        cc(amount, kinds_of_coins - 1) +
+          cc(amount - first_denomination(kinds_of_coins), kinds_of_coins)
+    end
+  end
+
+  def first_denomination(kinds_of_coins) do
+    cond do
+      kinds_of_coins == 1 -&gt; 1
+      kinds_of_coins == 2 -&gt; 5
+      kinds_of_coins == 3 -&gt; 10
+      kinds_of_coins == 4 -&gt; 25
+      kinds_of_coins == 5 -&gt; 50
+    end
+  end
+end
+
+IO.inspect(Change.count_change(100))  # 292
+</textarea></div></div><div class="panel" role="tabpanel" id="count-change-python" data-lang="python" aria-labelledby="count-change-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">count_change</span><span class="p">(</span><span class="n">amount</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">cc</span><span class="p">(</span><span class="n">amount</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">cc</span><span class="p">(</span><span class="n">amount</span><span class="p">,</span> <span class="n">kinds_of_coins</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">amount</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">1</span>
+    <span class="k">elif</span> <span class="n">amount</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">kinds_of_coins</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">cc</span><span class="p">(</span><span class="n">amount</span><span class="p">,</span> <span class="n">kinds_of_coins</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">+</span>
+                <span class="n">cc</span><span class="p">(</span><span class="n">amount</span> <span class="o">-</span> <span class="n">first_denomination</span><span class="p">(</span><span class="n">kinds_of_coins</span><span class="p">),</span> <span class="n">kinds_of_coins</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">first_denomination</span><span class="p">(</span><span class="n">kinds_of_coins</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">kinds_of_coins</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">1</span>
+    <span class="k">elif</span> <span class="n">kinds_of_coins</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">5</span>
+    <span class="k">elif</span> <span class="n">kinds_of_coins</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">10</span>
+    <span class="k">elif</span> <span class="n">kinds_of_coins</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">25</span>
+    <span class="k">elif</span> <span class="n">kinds_of_coins</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">50</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def count_change(amount):
+    return cc(amount, 5)
+
+def cc(amount, kinds_of_coins):
+    if amount == 0:
+        return 1
+    elif amount &lt; 0 or kinds_of_coins == 0:
+        return 0
+    else:
+        return (cc(amount, kinds_of_coins - 1) +
+                cc(amount - first_denomination(kinds_of_coins), kinds_of_coins))
+
+def first_denomination(kinds_of_coins):
+    if kinds_of_coins == 1:
+        return 1
+    elif kinds_of_coins == 2:
+        return 5
+    elif kinds_of_coins == 3:
+        return 10
+    elif kinds_of_coins == 4:
+        return 25
+    elif kinds_of_coins == 5:
+        return 50
+
+print(count_change(100))  # 292
+</textarea></div></div><div class="panel" role="tabpanel" id="count-change-csharp" data-lang="csharp" aria-labelledby="count-change-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">CountChange</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Cc</span><span class="p">(</span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">Cc</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">kindsOfCoins</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">amount</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="nf">if</span><span class="w"> </span><span class="p">(</span><span class="n">amount</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">kindsOfCoins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nf">Cc</span><span class="p">(</span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">kindsOfCoins</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                </span><span class="n">Cc</span><span class="p">(</span><span class="n">amount</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">FirstDenomination</span><span class="p">(</span><span class="n">kindsOfCoins</span><span class="p">),</span><span class="w"> </span><span class="n">kindsOfCoins</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">FirstDenomination</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">kindsOfCoins</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">kindsOfCoins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="nf">if</span><span class="w"> </span><span class="p">(</span><span class="n">kindsOfCoins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="nf">if</span><span class="w"> </span><span class="p">(</span><span class="n">kindsOfCoins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="nf">if</span><span class="w"> </span><span class="p">(</span><span class="n">kindsOfCoins</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">25</span><span class="p">;</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">50</span><span class="p">;</span>
+<span class="p">}</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static int CountChange(int amount) =&gt; Cc(amount, 5);
+
+static int Cc(int amount, int kindsOfCoins)
+{
+    if (amount == 0) return 1;
+    else if (amount &lt; 0 || kindsOfCoins == 0) return 0;
+    else return Cc(amount, kindsOfCoins - 1) +
+                Cc(amount - FirstDenomination(kindsOfCoins), kindsOfCoins);
+}
+
+static int FirstDenomination(int kindsOfCoins)
+{
+    if (kindsOfCoins == 1) return 1;
+    else if (kindsOfCoins == 2) return 5;
+    else if (kindsOfCoins == 3) return 10;
+    else if (kindsOfCoins == 4) return 25;
+    else return 50;
+}
+
+Console.WriteLine(CountChange(100));  // 292
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The last line of <code>FirstDenomination</code> is a plain <code>else</code>. With <code>else if (kindsOfCoins == 5)</code> there, the program would not compile, because the compiler cannot see that one of the five tests is always true.</p>
+</div></div></div>
+<p>(The <code>first-denomination</code> procedure takes as input the number of kinds of coins available and returns the denomination of the first kind. Here we are thinking of the coins as arranged in order from largest to smallest, but any order would do as well.) We can now answer our original question about changing a dollar:</p>
+<div class="example tabbed" id="example-count-change-use"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="count-change-use-scheme-tab" data-lang="scheme" aria-controls="count-change-use-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="count-change-use-elixir-tab" data-lang="elixir" aria-controls="count-change-use-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="count-change-use-python-tab" data-lang="python" aria-controls="count-change-use-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="count-change-use-csharp-tab" data-lang="csharp" aria-controls="count-change-use-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="count-change-use-scheme" data-lang="scheme" aria-labelledby="count-change-use-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nf">count-change</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span>
+<span class="c1">;=&gt; 292</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="count-change-use-elixir" data-lang="elixir" aria-labelledby="count-change-use-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="nc">Change</span><span class="o">.</span><span class="n">count_change</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+<span class="c1">#=&gt; 292</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Change do
+  def count_change(amount), do: cc(amount, 5)
+
+  def cc(amount, kinds_of_coins) do
+    cond do
+      amount == 0 -&gt; 1
+      amount &lt; 0 or kinds_of_coins == 0 -&gt; 0
+      true -&gt;
+        cc(amount, kinds_of_coins - 1) +
+          cc(amount - first_denomination(kinds_of_coins), kinds_of_coins)
+    end
+  end
+
+  def first_denomination(kinds_of_coins) do
+    cond do
+      kinds_of_coins == 1 -&gt; 1
+      kinds_of_coins == 2 -&gt; 5
+      kinds_of_coins == 3 -&gt; 10
+      kinds_of_coins == 4 -&gt; 25
+      kinds_of_coins == 5 -&gt; 50
+    end
+  end
+end
+
+IO.inspect(Change.count_change(100))  # 292
+</textarea></div></div><div class="panel" role="tabpanel" id="count-change-use-python" data-lang="python" aria-labelledby="count-change-use-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">count_change</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+<span class="c1">#=&gt; 292</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def count_change(amount):
+    return cc(amount, 5)
+
+def cc(amount, kinds_of_coins):
+    if amount == 0:
+        return 1
+    elif amount &lt; 0 or kinds_of_coins == 0:
+        return 0
+    else:
+        return (cc(amount, kinds_of_coins - 1) +
+                cc(amount - first_denomination(kinds_of_coins), kinds_of_coins))
+
+def first_denomination(kinds_of_coins):
+    if kinds_of_coins == 1:
+        return 1
+    elif kinds_of_coins == 2:
+        return 5
+    elif kinds_of_coins == 3:
+        return 10
+    elif kinds_of_coins == 4:
+        return 25
+    elif kinds_of_coins == 5:
+        return 50
+
+print(count_change(100))  # 292
+</textarea></div></div><div class="panel" role="tabpanel" id="count-change-use-csharp" data-lang="csharp" aria-labelledby="count-change-use-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">CountChange</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+<span class="c1">//=&gt; 292</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static int CountChange(int amount) =&gt; Cc(amount, 5);
+
+static int Cc(int amount, int kindsOfCoins)
+{
+    if (amount == 0) return 1;
+    else if (amount &lt; 0 || kindsOfCoins == 0) return 0;
+    else return Cc(amount, kindsOfCoins - 1) +
+                Cc(amount - FirstDenomination(kindsOfCoins), kindsOfCoins);
+}
+
+static int FirstDenomination(int kindsOfCoins)
+{
+    if (kindsOfCoins == 1) return 1;
+    else if (kindsOfCoins == 2) return 5;
+    else if (kindsOfCoins == 3) return 10;
+    else if (kindsOfCoins == 4) return 25;
+    else return 50;
+}
+
+Console.WriteLine(CountChange(100));  // 292
+</textarea></div></div></div>
+<p><code>Count-change</code> generates a tree-recursive process with redundancies similar to those in our first implementation of <code>fib</code>. (It will take quite a while for that 292 to be computed.) On the other hand, it is not obvious how to design a better algorithm for computing the result, and we leave this problem as a challenge. The observation that a tree-recursive process may be highly inefficient but often easy to specify and understand has led people to propose that one could get the best of both worlds by designing a “smart compiler” that could transform tree-recursive procedures into more efficient procedures that compute the same result.<sup class="footnote-ref"><a href="#fn6" id="fnref6">[6]</a></sup></p>
+<blockquote id="exercise-1.11">
+<p><strong>Exercise 1.11:</strong> A function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> is defined by the rule that <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>n</mi></mrow></math></span> if <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003C;</mo><mn>3</mn></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mn>2</mn><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mn>3</mn><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>3</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> if <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x02265;</mo><mn>3</mn></mrow></math></span>. Write a procedure that computes <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> by means of a recursive process. Write a procedure that computes <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> by means of an iterative process.</p>
+</blockquote>
+<blockquote id="exercise-1.12">
+<p><strong>Exercise 1.12:</strong> The following pattern of numbers is called <em>Pascal’s triangle</em>.</p>
+<div class="example plain"><pre tabindex="0"><code>         1
+       1   1
+     1   2   1
+   1   3   3   1
+ 1   4   6   4   1
+       . . .</code></pre></div>
+<p>The numbers at the edge of the triangle are all 1, and each number inside the triangle is the sum of the two numbers above it.<sup class="footnote-ref"><a href="#fn7" id="fnref7">[7]</a></sup> Write a procedure that computes elements of Pascal’s triangle by means of a recursive process.</p>
+</blockquote>
+<blockquote id="exercise-1.13">
+<p><strong>Exercise 1.13:</strong> Prove that <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> is the closest integer to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>&#x003D5;</mi></mrow><mrow><mi>n</mi></mrow></msup><mo>&#x0002F;</mo><msqrt><mrow><mn>5</mn></mrow></msqrt></mrow></math></span>, where <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003D5;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002B;</mo><msqrt><mrow><mn>5</mn></mrow></msqrt><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span>. Hint: Let <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C8;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><msqrt><mrow><mn>5</mn></mrow></msqrt><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span>. Use induction and the definition of the Fibonacci numbers (see 1.2.2) to prove that <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Fib</mtext><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msup><mrow><mi>&#x003D5;</mi></mrow><mrow><mi>n</mi></mrow></msup><mo>&#x02212;</mo><msup><mrow><mi>&#x003C8;</mi></mrow><mrow><mi>n</mi></mrow></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><msqrt><mrow><mn>5</mn></mrow></msqrt></mrow></math></span>.</p>
+</blockquote>
+<hr class="footnotes-sep" />
+<section class="footnotes">
+<ol class="footnotes-list">
+<li value="4" id="fn4" class="footnote-item"><p>An example of this was hinted at in 1.1.3. The interpreter itself evaluates expressions using a tree-recursive process. <a href="#fnref4" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="5" id="fn5" class="footnote-item"><p>For example, work through in detail how the reduction rule applies to the problem of making change for 10 cents using pennies and nickels. <a href="#fnref5" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="6" id="fn6" class="footnote-item"><p>One approach to coping with redundant computations is to arrange matters so that we automatically construct a table of values as they are computed. Each time we are asked to apply the procedure to some argument, we first look to see if the value is already stored in the table, in which case we avoid performing the redundant computation. This strategy, known as <em>tabulation</em> or <em>memoization</em>, can be implemented in a straightforward way. Tabulation can sometimes be used to transform processes that require an exponential number of steps (such as <code>count-change</code>) into processes whose space and time requirements grow linearly with the input. See Exercise 3.27. <a href="#fnref6" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="7" id="fn7" class="footnote-item"><p>The elements of Pascal’s triangle are called the <em>binomial coefficients</em>, because the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>n</mi></mrow><mrow><mtext>th</mtext></mrow></msup></mrow></math></span> row consists of the coefficients of the terms in the expansion of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>y</mi><msup><mrow><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>n</mi></mrow></msup></mrow></math></span>. This pattern for computing the coefficients appeared in Blaise Pascal’s 1653 seminal work on probability theory, <em>Traité du triangle arithmétique</em>. According to Knuth (1973), the same pattern appears in the <em>Szu-yuen Yü-chien</em> (“The Precious Mirror of the Four Elements”), published by the Chinese mathematician Chu Shih-chieh in 1303, in the works of the twelfth-century Persian poet and mathematician Omar Khayyam, and in the works of the twelfth-century Hindu mathematician Bháscara Áchárya. <a href="#fnref7" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+</section>
+
+</main>
+<nav class="pager" aria-label="Pages"><a rel="prev" href="sicp-1.2.html"><span>Previous</span> 1.2 Procedures and the Processes They Generate</a><a rel="next" href="sicp-1.2.3.html"><span>Next</span> 1.2.3 Orders of Growth</a></nav>
+<footer>
+<h2>Source, changes and license</h2>
+<p>Source: Harold Abelson and Gerald Jay Sussman with Julie Sussman,
+&quot;Structure and Interpretation of Computer Programs&quot;, 2nd ed. (MIT Press, 1996).
+Text from the HTML5 edition by Andres Raba (github.com/sarabander/sicp, commit bda03f7),
+licensed CC BY-SA 4.0. Converted to Markdown by tools/sicp2md.py.
+The MIT Press publishes the full text under the same license:
+https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/index.html
+License: https://creativecommons.org/licenses/by-sa/4.0/
+Changes from the source: navigation removed; interpreter responses, set in
+italics in the book, are marked &quot;;=&gt;&quot;; math rewritten as TeX ($...$).
+Edits made for CSE 382: a &quot;Further reading&quot; section was added at the end; it is
+not from the book. List further edits here. This file is CC BY-SA 4.0.</p>
+<p>This page is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</footer>
+</div>
+<nav class="onpage" aria-label="On this page"><p class="title">On this page</p><ol><li><a href="#s1.2.2">1.2.2 Tree Recursion</a></li><li class="sub"><a href="#example-counting-change">Example: Counting change</a></li><li class="sub"><a href="#exercise-1.11">Exercise 1.11</a></li><li class="sub"><a href="#exercise-1.12">Exercise 1.12</a></li><li class="sub"><a href="#exercise-1.13">Exercise 1.13</a></li></ol><p class="whole"><a href="sicp-1.2-whole.html" target="_blank" rel="noopener">Section 1.2 on one page<svg class="newtab" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg><span class="sr"> (opens in a new tab)</span></a></p></nav>
+</div>
+<script>
+(function () {
+  var KEY = 'cse382-language';
+  var root = document.documentElement;
+  var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+  function select(lang) {
+    root.dataset.lang = lang;
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.lang === lang;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  // Examples above this one can change height, so keep this tab where it was.
+  function choose(tab) {
+    var before = tab.getBoundingClientRect().top;
+    select(tab.dataset.lang);
+    tab.focus({ preventScroll: true });
+    window.scrollBy({ top: tab.getBoundingClientRect().top - before, behavior: 'instant' });
+    // Some browsers block storage, for example in frames or local files.
+    try { localStorage.setItem(KEY, tab.dataset.lang); } catch (e) {}
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { choose(tab); });
+    tab.addEventListener('keydown', function (event) {
+      var group = Array.from(tab.parentElement.children);
+      var i = group.indexOf(tab);
+      var next = {
+        ArrowRight: (i + 1) % group.length,
+        ArrowLeft: (i + group.length - 1) % group.length,
+        Home: 0,
+        End: group.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      choose(group[next]);
+    });
+  });
+
+  document.querySelectorAll('.copy button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var source = button.nextElementSibling;
+      function done() {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy full program'; }, 1500);
+      }
+      function fallback() {
+        source.hidden = false;
+        source.select();
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        // If copying is blocked, leave the program selected so it can be copied by hand.
+        if (copied) { source.hidden = true; done(); }
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(source.value).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (tabs.some(function (tab) { return tab.dataset.lang === saved; })) select(saved);
+
+  // The button in the heading changes between light and dark, and the choice is kept.
+  var theme = document.querySelector('.theme');
+  if (theme) {
+    function label() {
+      var dark = root.dataset.theme === 'dark';
+      theme.textContent = dark ? 'Light' : 'Dark';
+      theme.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
+    }
+    theme.hidden = false;
+    label();
+    theme.addEventListener('click', function () {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      label();
+      try { localStorage.setItem('cse382-theme', root.dataset.theme); } catch (e) {}
+    });
+  }
+
+  // The Contents button shows the list of readings on a small screen.
+  var menu = document.querySelector('.menu');
+  var contents = document.getElementById('contents');
+  if (menu && contents) {
+    menu.hidden = false;
+    menu.addEventListener('click', function () {
+      var open = contents.classList.toggle('open');
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    // Bring this page's entry into view without moving the page.
+    var current = contents.querySelector('[aria-current]');
+    if (current) contents.scrollTop = current.offsetTop - contents.clientHeight / 2;
+  }
+
+  // Mark the heading being read in the list of headings on this page.
+  var links = Array.from(document.querySelectorAll('.onpage ol a'));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    });
+    var waiting = false;
+    function mark() {
+      waiting = false;
+      var here = 0;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 120) here = i; });
+      var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (end) here = links.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('here', i === here); });
+    }
+    window.addEventListener('scroll', function () {
+      if (!waiting) { waiting = true; requestAnimationFrame(mark); }
+    }, { passive: true });
+    mark();
+  }
+})();
+
+</script>
+</body>
+</html>

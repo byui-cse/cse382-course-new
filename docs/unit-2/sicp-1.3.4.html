@@ -1,0 +1,1445 @@
+<!doctype html>
+<html lang="en" data-lang="scheme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.3.4 Procedures as Returned Values</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1d2329; --muted: #57606a; --line: #cfd5db;
+  --code-bg: #f5f7f9; --accent: #006eb6; --note-bg: #eef5fb;
+  --kw: #8a2462; --str: #1a6334; --num: #8a4600; --fn: #1f4fa3;
+  --byui-blue: #006eb6;
+}
+/* Dark colors: when the reader's system asks for them, or the button in the heading chooses them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+    --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+    --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15191e; --text: #e3e7eb; --muted: #a3adb8; --line: #3a434d;
+  --code-bg: #1d232a; --accent: #79bbf2; --note-bg: #1b2a38;
+  --kw: #f0a3cf; --str: #8fd6a5; --num: #f0b67f; --fn: #9cc0ff;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 1.0625rem/1.65 Charter, Georgia, serif;
+}
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; margin: 2.2em 0 .6em; }
+h1 { font-size: 1.9rem; margin-top: 1em; } h2 { font-size: 1.4rem; } h3 { font-size: 1.15rem; }
+footer, .pager, .contents, .onpage, .tabs, .label, .only, .source, .copy, .note, figcaption {
+  font-family: system-ui, sans-serif;
+}
+
+/* Three columns: the readings, the text, and the headings on this page. */
+.top {
+  position: sticky; top: 0; z-index: 2; height: 3.25rem; padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--byui-blue); color: #fff;
+  font-family: system-ui, sans-serif;
+}
+/* The heading follows the BYU-Idaho course sites: a blue bar, the course in white, the logo at the right. */
+.brand {
+  color: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
+  font-family: "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem;
+}
+.tools { display: flex; align-items: center; gap: .6rem; }
+.logo { display: block; height: 2.1rem; width: auto; margin-left: .4rem; }
+.menu, .theme {
+  font: inherit; font-size: .85rem; padding: .3rem .7rem; cursor: pointer;
+  color: inherit; background: none; border: 1px solid rgba(255, 255, 255, .55); border-radius: 6px;
+}
+.menu:hover, .theme:hover { background: rgba(255, 255, 255, .15); }
+.top :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 46rem) 15rem; gap: 0 2.5rem;
+  justify-content: center; max-width: 90rem; margin: 0 auto; padding: 0 1.5rem;
+}
+.middle { grid-column: 2; min-width: 0; padding: 1rem 0 4rem; }
+.contents, .onpage {
+  position: sticky; top: 3.25rem; align-self: start; max-height: calc(100vh - 3.25rem);
+  overflow-y: auto; padding: 1.5rem 0 2rem; font-size: .875rem; line-height: 1.4;
+}
+.contents { grid-column: 1; padding-right: 1rem; border-right: 1px solid var(--line); }
+.onpage { grid-column: 3; }
+.contents ol, .onpage ol { list-style: none; margin: 0; padding: 0; }
+.contents a, .onpage a { display: block; padding: .3rem .6rem; color: var(--muted); text-decoration: none; }
+.contents a:hover, .onpage a:hover { color: var(--text); }
+.onpage .title, .contents .unit > summary, .kicker {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text);
+}
+.onpage .title { margin: 0 0 .5rem; padding: 0 .6rem; }
+/* Each unit opens and closes; the arrow points down when open. */
+.contents summary { list-style: none; display: flex; align-items: center; cursor: pointer; border-radius: 6px; }
+.contents summary::-webkit-details-marker { display: none; }
+.contents summary::after {
+  content: ""; flex: none; width: .4rem; height: .4rem; margin: 0 .7rem .1rem .5rem;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.contents details[open] > summary::after { transform: rotate(45deg); }
+.contents summary:hover::after { border-color: var(--text); }
+.contents .unit > summary { padding: .5rem .6rem; }
+.contents .unit > summary::after { margin-left: auto; }
+.contents .unit > ol { margin-bottom: .75rem; }
+.contents .unit > ol > li > a { color: var(--text); font-weight: 600; }
+.contents .unit ol ol { margin: .1rem 0 .5rem .6rem; padding-left: .3rem; border-left: 1px solid var(--line); }
+.contents a[aria-current], .contents .unit > ol > li > a[aria-current] { color: var(--accent); background: var(--note-bg); border-radius: 6px; font-weight: 600; }
+.onpage .whole { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.onpage .whole:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.newtab { margin-left: .35em; vertical-align: -1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onpage ol { border-left: 1px solid var(--line); }
+.onpage a { margin-left: -1px; border-left: 1px solid transparent; padding-left: .9rem; }
+.onpage li.sub a { padding-left: 1.8rem; }
+.onpage a.here { color: var(--accent); border-left-color: var(--accent); }
+h1[id], h2[id], h3[id], blockquote[id] { scroll-margin-top: 4.25rem; }
+.layout.plain { display: block; max-width: 68rem; }
+
+/* The first page: a heading, a button to start, and a card for each unit. */
+.hero {
+  max-width: 46rem; min-height: calc(100vh - 3.25rem); margin: 0 auto; padding: 3rem 0 5rem;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+}
+.from { margin: 3rem auto 0; max-width: 34rem; font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); }
+.hero h1 { margin: .8rem 0 1.2rem; font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.1; }
+.kicker { margin: 0; font-family: system-ui, sans-serif; color: var(--accent); }
+.lede { margin: 0 auto; max-width: 38rem; font-size: 1.35rem; font-style: italic; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 2rem 0 0; font-family: system-ui, sans-serif; }
+.button {
+  padding: .65rem 1.3rem; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none;
+}
+.button.quiet { background: none; color: var(--text); border-color: var(--line); }
+.button:hover { filter: brightness(1.1); }
+.cards { padding-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.2rem; scroll-margin-top: 4.25rem; }
+.card { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 10px; font-family: system-ui, sans-serif; }
+.card h2 { margin: .3rem 0 .2rem; font-size: 1.3rem; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card .question { margin: 0 0 1rem; color: var(--muted); font-size: .95rem; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: .92rem; line-height: 1.4; }
+.card li { padding: .55rem 0; border-top: 1px solid var(--line); }
+.card li span { display: block; font-size: .8rem; color: var(--muted); }
+.card li span a { color: inherit; }
+.plain footer { max-width: 46rem; }
+
+/* Narrower: drop the right column, then put the readings behind the Contents button. */
+@media screen and (max-width: 80rem) {
+  .layout { grid-template-columns: 16rem minmax(0, 46rem); }
+  .onpage { display: none; }
+}
+@media screen and (max-width: 56rem) {
+  .layout { display: block; padding: 0 1rem; }
+  .top { padding: 0 1rem; }
+  .course { display: none; }
+  .menu:not([hidden]) { display: inline-block; }
+  .contents {
+    position: static; max-height: none; padding: 1rem 0; border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .js .contents { display: none; }
+  .js .contents.open { display: block; }
+}
+@media screen and (min-width: 56.01rem) { .menu { display: none; } }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; border: 0; }
+.pager a {
+  flex: 0 1 48%; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 6px;
+  text-decoration: none; font-weight: 600;
+}
+.pager a:hover { border-color: var(--accent); }
+.pager a[rel="next"] { text-align: right; margin-left: auto; }
+.pager a span { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
+.footnotes-sep { margin-top: 3rem; border: 0; border-top: 1px solid var(--line); }
+.footnotes { font-size: .9rem; }
+blockquote { margin: 1.2em 0; padding-left: 1rem; border-left: 3px solid var(--line); }
+code, pre, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+code { font-size: .88em; overflow-wrap: break-word; }
+math[display="block"] { margin: 1.2em 0; overflow-x: auto; }
+figure { margin: 1.5em 0; text-align: center; }
+figure img { max-width: 100%; background: #fff; padding: .5rem; }
+figcaption { font-size: .88rem; color: var(--muted); }
+
+/* Examples */
+.example { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.example pre { margin: 0; padding: .8rem 1rem; overflow-x: auto; background: var(--code-bg); line-height: 1.5; }
+.example pre code { font-size: .875rem; overflow-wrap: normal; }
+.tabs { display: none; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.js .tabs { display: flex; }
+.tabs button {
+  flex: none; padding: .4rem .8rem; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.label, .only, .source, .copy { margin: 0; padding: .3rem 1rem; font-size: .78rem; color: var(--muted); }
+.label, .only { font-weight: 600; border-bottom: 1px solid var(--line); }
+.copy button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+html:not(.js) .copy { display: none; }
+.note { padding: .6rem 1rem; background: var(--note-bg); border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.5; }
+.note p { margin: .2rem 0; }
+
+/* On screen, show one language. Without JavaScript, every version appears in order. */
+@media screen {
+  .js .label { display: none; }
+  .js .panel { display: none; }
+  .js[data-lang="scheme"] .panel[data-lang="scheme"],
+  .js[data-lang="elixir"] .panel[data-lang="elixir"],
+  .js[data-lang="python"] .panel[data-lang="python"],
+  .js[data-lang="csharp"] .panel[data-lang="csharp"],
+  .js[data-lang="c"] .panel[data-lang="c"] { display: block; }
+}
+
+/* Fit all five tabs on a phone. */
+@media screen and (max-width: 30rem) {
+  .tabs button { flex: 1 0 auto; padding: .4rem .45rem; }
+}
+
+/* On paper, show Scheme, Elixir and the selected language. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --text: #000; --muted: #444; --line: #aaa; --code-bg: #fff; --accent: #000;
+    --note-bg: #fff; --kw: #000; --str: #000; --num: #000; --fn: #000;
+  }
+  body { font-size: 10.5pt; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .middle { padding: 0; }
+  .top, nav, .js .tabs, .copy { display: none; }
+  .panel { display: none; break-inside: avoid; }
+  .panel[data-lang="scheme"], .panel[data-lang="elixir"],
+  [data-lang="python"] .panel[data-lang="python"],
+  [data-lang="csharp"] .panel[data-lang="csharp"],
+  [data-lang="c"] .panel[data-lang="c"] { display: block; }
+  .panel + .panel { border-top: 1px solid var(--line); }
+  .example pre { white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  figure { break-inside: avoid; }
+}
+
+/* Syntax colors (Pygments class names) */
+.k, .kd, .kn, .kr, .kt, .kc, .ow { color: var(--kw); }
+.s, .s1, .s2, .se, .sc { color: var(--str); }
+.mi, .mf, .m { color: var(--num); }
+.nf, .nc { color: var(--fn); }
+.c, .c1, .cm, .ch { color: var(--muted); }
+
+footer { margin-top: 4rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+footer h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
+
+</style>
+<script>
+(function () {
+  var root = document.documentElement, theme = null;
+  root.classList.add('js');
+  try { theme = localStorage.getItem('cse382-theme'); } catch (e) {}
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  root.dataset.theme = theme;
+})();
+</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="../index.html">CSE 382<span class="course">: The Principles of Programming Languages</span></a>
+<div class="tools">
+<button type="button" class="menu" aria-expanded="false" aria-controls="contents" hidden>Contents</button>
+<button type="button" class="theme" hidden></button>
+<img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgdmlld0JveD0iMCAwIDIyNTQuMzA2NiAxNDU0LjYiCiAgIGhlaWdodD0iMTQ1NC42IgogICB3aWR0aD0iMjI1NC4zMDY2IgogICB4bWw6c3BhY2U9InByZXNlcnZlIgogICBpZD0ic3ZnMiIKICAgdmVyc2lvbj0iMS4xIj48bWV0YWRhdGEKICAgICBpZD0ibWV0YWRhdGE4Ij48cmRmOlJERj48Y2M6V29yawogICAgICAgICByZGY6YWJvdXQ9IiI+PGRjOmZvcm1hdD5pbWFnZS9zdmcreG1sPC9kYzpmb3JtYXQ+PGRjOnR5cGUKICAgICAgICAgICByZGY6cmVzb3VyY2U9Imh0dHA6Ly9wdXJsLm9yZy9kYy9kY21pdHlwZS9TdGlsbEltYWdlIiAvPjwvY2M6V29yaz48L3JkZjpSREY+PC9tZXRhZGF0YT48ZGVmcwogICAgIGlkPSJkZWZzNiI+PGNsaXBQYXRoCiAgICAgICBpZD0iY2xpcFBhdGgxOCIKICAgICAgIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aAogICAgICAgICBpZD0icGF0aDE2IgogICAgICAgICBkPSJNIDAsMTA5MC45NDcgSCAxNjkwLjcyOCBWIDAgSCAwIFoiIC8+PC9jbGlwUGF0aD48L2RlZnM+PGcKICAgICB0cmFuc2Zvcm09Im1hdHJpeCgxLjMzMzMzMzMsMCwwLC0xLjMzMzMzMzMsMCwxNDU0LjYpIgogICAgIGlkPSJnMTAiPjxnCiAgICAgICBpZD0iZzEyIj48ZwogICAgICAgICBjbGlwLXBhdGg9InVybCgjY2xpcFBhdGgxOCkiCiAgICAgICAgIGlkPSJnMTQiPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTM0LjExOTEsOTk5LjU0MDUpIgogICAgICAgICAgIGlkPSJnMjAiPjxwYXRoCiAgICAgICAgICAgICBpZD0icGF0aDIyIgogICAgICAgICAgICAgc3R5bGU9ImZpbGw6I2ZmZmZmZjtmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZSIKICAgICAgICAgICAgIGQ9Im0gMCwwIC0wLjA2NSwtMzU3LjczMyBjIDAsLTExLjU5MiAwLjY5MiwtMTUuNzE2IC03LjUyOSwtMjAuODMxIC04LjA1MSwtNC45ODcgLTE2LjI4NiwtNS44MSAtMjkuNTMsLTguMDcxIDAsMCAtMC4xNCwtMC4wMSAtMC4yNCwtMC4wMzEgLTEuMzIyLC0wLjMzNSAtMS4wODIsLTUuMzMzIDAuMjQsLTUuMzMzIGggMjg5LjM4MSBjIDEyMi4wNTksMCAxNzMuMzkyLDQ4LjQ0MiAxNzMuMzkyLDEyMy45ODcgMCw1NS44NjkgLTI2LjAxMSw5MC4wMTIgLTc3LjUxNSwxMDIuODQ4IC0wLjg2NywwLjIxOSAtMC45MTgsMS4zNzQgMCwxLjY1MSAzMi44MTcsMTAuMjMzIDYyLjk5LDMzLjk5IDYyLjk5LDkyLjEzOSAwLDc4Ljg2MyAtNTMuMjg1LDEwNS41NjkgLTE2OS41MDcsMTA1LjU2OSBsIC0yNzguNjQ0LDAuMDAzIGMgLTEuMzE5LDAgLTEuNTksLTQuOTg3IC0wLjI2MSwtNS4zMiAwLjEwMywtMC4wMiAwLjIzOSwtMC4wNDggMC4yMzksLTAuMDQ4IDEzLjI1NSwtMi4yNTQgMjEuNDkzLC0zLjA3NiAyOS41MzMsLTguMDY3IEMgMC42OTUsMTUuNjY1IDAsMTEuNTk5IDAsMCBtIDEzNS43ODIsLTMwMC4zMjIgdiA4NS45MzkgYyAwLDUuNzYyIC0wLjY5OSwxMC4wMyAtMC42OTksMTAuMDMgMCwwIDUuMDM2LC0wLjY5OSAxMC4wNTQsLTAuNjk5IGggNDcuMzY3IGMgMzcuNzcxLDAgODMuOTk2LDAgODMuOTk2LC01Mi4zMTYgMCwtMzguNjkzIC0zMy4wOTUsLTUyLjI3NiAtNzcuNjQyLC01Mi4yNzYgaCAtNTMuNzMxIGMgLTUuMDcsMCAtOS45MTMsLTAuNzUgLTkuOTEzLC0wLjc1IDAsMCAwLjU2OCw1LjE1NiAwLjU2OCwxMC4wNzIgbSAwLDE3MC40ODcgdiA3NC4yNzggYyAwLDUuNzQ1IC0wLjgyOSwxMC4xOTggLTAuODI5LDEwLjE5OCAwLDAgNS4xODYsLTAuODI5IDEwLjIyMiwtMC44MjkgaCA1NS45OTUgYyA0Mi42MjksMCA2Ny42MzcsLTYuNjE1IDY3LjYzNywtNDUuMzQ5IDAsLTI1LjE3OCAtMTUuNTI5LC00Ny42NDcgLTY1Ljg5OSwtNDcuNjQ3IGggLTU3LjczMyBjIC01LjAzOSwwIC0xMC4wNDQsLTAuNjQ0IC0xMC4wNDQsLTAuNjQ0IDAsMCAwLjY1MSw0Ljg1OCAwLjY1MSw5Ljk5MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTkyLjE3MzEsOTk5LjUzKSIKICAgICAgICAgICBpZD0iZzI0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgyNiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIDAsMTEuNjAzIC0wLjY1MSwxNS42NzYgNy41NSwyMC43NzMgOC4wNjMsNC45OTEgMTYuMjk5LDUuODE0IDI5LjU0OSw4LjA2OCAwLDAgMC4xMjMsMC4wMjcgMC4yNDcsMC4wNDggMS4zMywwLjMzMiAxLjA3NSw1LjMxNiAtMC4yNDcsNS4zMTYgbCAtMjEzLjQ2NSwwLjAxMSBjIC0xLjMyMiwwIC0xLjU4MiwtNC45ODkgLTAuMjQsLTUuMzE3IDAuMDk2LC0wLjAyNyAwLjIzMywtMC4wNTIgMC4yMzMsLTAuMDUyIDEzLjQ3LC0xLjY5MiAxOS43NjYsLTMuMDY5IDI3Ljc4OSwtOC4wNjQgOC4yMTQsLTUuMDkgNy41MTYsLTkuMjAxIDcuNTE2LC0yMC43OTMgdiAtMjE0Ljk4NiBjIDAsLTQ5LjAwOCAtMjguMDU2LC04Ni43IC04My44MTIsLTg2LjcgLTU1Ljc1NSwwIC04My44MzIsMzcuNjkyIC04My44MzIsODYuNyBsIDAuMDA3LDIxNC45NDUgYyAwLDExLjU5MiAtMC42NzgsMTUuNzI3IDcuNTI5LDIwLjgyMSA4LjA1MSw0Ljk4NCAxNC43NDQsNi4yMjggMjcuNzc1LDguMDcxIDAsMCAwLjE1OCwwLjAyNyAwLjI0NywwLjA0OCAxLjM0MywwLjMyOSAxLjA4Myw1LjMxNiAtMC4yNTMsNS4zMTYgbCAtMjAxLjQyOCwtMC4wMSBjIC0xLjUxNCwwIC0xLjE5OSwtNS4wMTUgMC4wMzUsLTUuMjg2IDAuMTQ0LC0wLjAzMSAwLjI2NywtMC4wNjIgMC4yNjcsLTAuMDYyIDcuMzc4LC0wLjQ1NSAxMi40MjEsLTAuODc3IDE2LjkzNiwtNC43MzQgNi43MjIsLTUuNzA0IDcuODE3LC0xMi41MTQgNy44MTcsLTI0LjExMyBsIC0wLjAxMywtMjExLjMyMSBjIDAsLTEwMS44OTUgNTUuNzQyLC0xODguMzg1IDIyNC45MTMsLTE4OC4zODUgMTY5LjE1OCwwIDIyNC44OCw4Ni40OSAyMjQuODgsMTg4LjM4NSB6IiAvPjwvZz48ZwogICAgICAgICAgIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0NS4zNjQ1LDYwNy41NDE2KSIKICAgICAgICAgICBpZD0iZzI4Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGgzMCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJNIDAsMCBDIDEuMzQzLDAgMS42MTcsNC45OTggMC4zMTUsNS4zMjMgMC4xNzEsNS4zNTQgMC4wMjcsNS4zNTQgMC4wMjcsNS4zNTQgYyAtMTMuMjA5LDIuMjYxIC0yMS40NDQsMy4wODMgLTI5LjUxNSw4LjA3MSAtOC4yLDUuMTI0IC03LjUyMyw5LjIzOSAtNy41MjMsMjAuODMxIHYgMTM1Ljc1OCBsIDE0Ny42MDQsMjE5LjE3MiBjIDguMDg1LDEyLjAyMSAxMy4yMzcsMTguMjk3IDE5Ljg5NiwyMy44ODQgMS4xMjQsMC45NTkgMy44MzcsMi43NTEgNS40ODksMy44MDIgNi4wOSwzLjA1MyA4LjQzMywzLjc1OCAxNS45NywzLjk4NSAwLDAgMC4xMSwwLjA0IDAuMjI2LDAuMDQ0IDEuMzU2LDAuMTc0IDEuNzQ3LDUuMjg1IDAuMjEyLDUuMjg1IGwgLTE5OS4wNzEsMC4wMTggYyAtMS42MTYsMCAtMS4zMDEsLTUuMjA0IDAuMDk2LC01LjM0NCAwLjA4MywtMC4wMDMgMC4yMzMsLTAuMDUyIDAuMjMzLC0wLjA1MiA5LjY1NCwwIDIxLjU1NSwtMC4wODkgMTkuNjM2LC0xMy45NTIgLTEuMTIzLC0xMy40MzkgLTU4LjQ2OSwtOTYuNDIyIC03OC45MiwtMTI3LjkzNCAtMi45MjUsLTQuNTA1IC01LjIsLTkuMTcgLTYuMiwtMTQuODM2IC0wLjcyNiw1LjU3MyAtNC4yMiwxMS4yNjMgLTYuNjAxLDE0Ljc4MSAtMjguNDg3LDQyLjQwOSAtNzcuMjExLDExMS4xNzkgLTc4LjYxOSwxMjguMDE2IC0xLjE3MSwxNC4zODUgOS45NjksMTMuOTc0IDE5LjYyNiwxMy45NzQgMCwwIDAuMTMzLDAuMDQ0IDAuMjYsMC4wNTQgMS4zNzQsMC4xMyAxLjg4NSw1LjI5MyAwLjI1Myw1LjI5MyBsIC0yMDkuMDQ1LC0wLjAxMSBjIC0xLjI1NCwwIC0xLjEwNywtNC44MTIgMC4xMiwtNS4yODIgMC4wOTksLTAuMDQxIDAuMjU3LC0wLjA1MSAwLjI1NywtMC4wNTEgOC45MjYsLTAuOTExIDEzLjc5NSwtMC4yODEgMjQuMjQ2LC01LjM4NSAxLjIzLC0wLjU5MyA0LjE1MiwtMi41MzIgNS4yNzYsLTMuNDg4IDYuNjQ2LC01LjU5NyAxMC43MTEsLTEwLjc2IDE4LjgxNywtMjIuNzg0IGwgMTQ3LjM4OCwtMjE4LjI1MyAwLjAxLC0xMzYuNjg0IGMgMCwtMTEuNTkyIDAuNjg1LC0xNS43MTcgLTcuNTMzLC0yMC44MzEgLTguMDM3LC00Ljk5OCAtMTYuMjc1LC01LjgyIC0yOS41MDgsLTguMDgxIDAsMCAtMC4xNTgsMCAtMC4yNTcsLTAuMDMxIEMgLTIyOC40ODYsNC45OTggLTIyOC4yMzMsMCAtMjI2Ljg5LDAgWiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MTIuNzMzMSw0MDAuODc2NSkiCiAgICAgICAgICAgaWQ9ImczMiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzQiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMjQuODE1LDAgLTM1LjE1NCwtMy4zMzcgLTM4LjA0OCwtNy4wNjQgLTIuNDc4LC0zLjI3NSAtNi4xOTEsLTIxLjUwNiAtNi4xOTEsLTgxLjg1OSB2IC02MS42MTQgYyAwLC01Mi45NjcgMy43MTMsLTczLjU5NiA5LjA4NSwtNzkuNDA1IDcuNDY0LC03Ljg0NSAxNi45NTQsLTEwLjczNyAzOC40NzcsLTEwLjczNyA4MS4wMzcsMCAxMTguMjYzLDM4LjQ1IDExOC4yNjMsMTE2LjE5OCBDIDEyMS41ODYsLTYxLjIxNiA3OC45NzEsMCAwLDAgTSAxMTYuNjIyLC0yMTMuNDA0IEMgODguMTA0LC0yNDEuOTI1IDU2LjY3LC0yNTQuMzEzIDMuNzQ0LC0yNTQuMzEzIGMgLTE4LjIyMSwwIC00Ny41NzIsMC44MjkgLTYyLjg3NywwLjgyOSAtMTUuMzIzLDAgLTM0LjMyMiwtMC44MjkgLTUyLjUxNiwtMC44MjkgLTEuMjUsMCAtMS42NjEsNC45MTkgMC40MTEsNS4zNzIgMTYuMTA4LDEuNjQ0IDIzLjE2OCw0LjExIDI4LjEwOCw3LjAxNiA1LjQxNiwyLjg5MSA4LjY3NCw5LjkzNCA4LjY3NCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjI1OCw4OC45MDkgLTguNjc0LDkxLjQxNyAtNC45NCwyLjg5MSAtMTIsNS4zMyAtMjguMTA4LDcuMDI5IC0yLjA3MiwwLjM5OCAtMS42NjEsNS4zNjUgLTAuNDExLDUuMzY1IDE4LjE5NCwwIDM3LjE5MywtMC44MyA1Mi41MTYsLTAuODMgMTUuMzA1LDAgNTMuMzQ3LDAuODMgNzEuOTU1LDAuODMgODMuMTIsMCAxNDMuMDY4LC01NS44MTcgMTQzLjA2OCwtMTMwLjY3NSAwLC0zNS45ODMgLTE0LjQ1NiwtNzEuMTI5IC0zOS4yNjgsLTk2LjM2MyIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NTAuMTcyMiwzNjMuNjI1OSkiCiAgICAgICAgICAgaWQ9ImczNiI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoMzgiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgLTM2LjM5NywtOTkuNjUyIGggNzMuMTk1IHogbSA1MS4yNjQsLTIxNy4wNjIgYyAtMS4yMTksMCAtMS42MzcsNC45MTkgMCw1LjM3MiAxMi43OTIsMS4yMzIgMjAuNjg0LDMuNzA2IDIwLjY4NCw5LjkwNiAwLDcuMDQ0IC01LjM3NSwyNS42MzEgLTI4Ljk2NCw4NS4yMTYgaCAtODUuNTU1IGMgLTE5LjQ2LC01My4zNzggLTI0LjAwMywtNzMuNjM3IC0yNC4wMDMsLTgyLjMyNCAwLC03LjQzNCA1Ljc4MiwtMTEuMTU1IDIzLjU4OSwtMTIuNzk4IDEuNjM0LC0wLjQ1MyAxLjIxNiwtNS4zNzIgMCwtNS4zNzIgaCAtODQuNzk1IGMgLTEuMjUsMCAtMi4wNjYsNC45MTkgMCw1LjM3MiAxMi40MjEsMS4yMzIgMTkuODQxLDMuNzA2IDI2LjAyOCw3LjgyMyA0LjE2MiwzLjMzIDExLjU4Miw5LjEyNyA0MS4zNTUsOTAuNTgxIGwgMjEuOTMsNjAuMzYgYyAxMi44MjMsMzQuNzM2IDI2LjQ4Myw3MC43MzMgMzYuODE5LDEwMi45ODEgMC44MTksMi44NzEgMTMuMjIzLDIuODcxIDE0LjA0MiwwIDEyLjQxNCwtMzUuOTg5IDIzLjE3NCwtNjUuMzM0IDM3LjY1MSwtMTAyLjk4MSBsIDIzLjU1MSwtNjAuMzYgYyAzMi4yNDIsLTgxLjQ1NCAzNy42NDEsLTg3LjY2MiA0My40MSwtOTEuMzg5IDcuMDQzLC00LjU3IDEzLjI2NCwtNS43ODMgMjQuODQyLC03LjAxNSAxLjYwMywtMC40NTMgMS4yNDEsLTUuMzcyIDAsLTUuMzcyIHoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEzOS4zMTA4LDE0Ni41NjM2KSIKICAgICAgICAgICBpZD0iZzQwIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0MiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjY4NiwwIC0xLjY4Niw0LjkxOSAwLjQxMSw1LjM3MiAxNi4xLDEuNjQ0IDIzLjE1Nyw0LjExIDI4LjEwNCw3LjAxNiA0Ljk2LDIuODkxIDguNjUzLDkuOTM0IDguNjUzLDkxLjM4OCB2IDI1LjY0NSBoIC0xNTYuMzA1IHYgLTI1LjY0NSBjIDAsLTgxLjQ1NCAzLjc2MSwtODguNDk3IDguNzA4LC05MS4zODggNC45NiwtMi45MDYgMTEuOTYyLC01LjM3MiAyOC4xMTcsLTcuMDE2IEMgLTgwLjIyOSw0LjkxOSAtODAuMjI5LDAgLTgxLjQ3NSwwIGggLTEwNS4wNTEgYyAtMS4yNTQsMCAtMS42NTEsNC45MTkgMC40MzIsNS4zNzIgMTYuMSwxLjY0NCAyMy4xNyw0LjExIDI4LjEwMyw3LjAxNiA1LjM1OCwyLjg5MSA4LjY4OCw5LjkzNCA4LjY4OCw5MS4zODggdiA2MC4zNiBjIDAsODEuNDY4IC0zLjMzLDg4LjkwOSAtOC42ODgsOTEuNDE3IC00LjkzMywyLjg5MSAtMTIuMDAzLDUuMzMgLTI4LjEwMyw3LjAyOSAtMi4wODMsMC4zOTcgLTEuNjg2LDUuMzY1IC0wLjQzMiw1LjM2NSBoIDEwNS4wNTEgYyAxLjI0NiwwIDEuMjQ2LC00Ljk2OCAtMC44MzcsLTUuMzY1IC0xNi4xNTUsLTEuNjk5IC0yMy4xNTcsLTQuMTM4IC0yOC4xMTcsLTcuMDI5IC00Ljk0NywtMi41MDggLTguNzA4LC05Ljk0OSAtOC43MDgsLTkxLjQxNyB2IC0xOS40MSBIIDM3LjE2OCB2IDE5LjQxIGMgMCw4MS40NjggLTMuNjkzLDg4LjkwOSAtOC42NTMsOTEuNDE3IC00Ljk0NywyLjg5MSAtMTIuMDA0LDUuMzMgLTI4LjEwNCw3LjAyOSAtMi4wOTcsMC4zOTcgLTIuMDk3LDUuMzY1IC0wLjQxMSw1LjM2NSBoIDEwNC42MTkgYyAxLjY0NCwwIDEuNjQ0LC00Ljk2OCAtMC40MDUsLTUuMzY1IC0xNi4xNzUsLTEuNjk5IC0yMy4xOTgsLTQuMTM4IC0yOC4xNzksLTcuMDI5IC00LjkzMywtMi41MDggLTguNjg3LC05Ljk0OSAtOC42ODcsLTkxLjQxNyB2IC02MC4zNiBjIDAsLTgxLjQ1NCAzLjc1NCwtODguNDk3IDguNjg3LC05MS4zODggQyA4MS4wMTYsOS40ODIgODguMDM5LDcuMDE2IDEwNC4yMTQsNS4zNzIgMTA2LjI2Myw0LjkxOSAxMDYuMjYzLDAgMTA0LjYxOSwwIFoiIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQ2My40NzEzLDQwMS42OTgxKSIKICAgICAgICAgICBpZD0iZzQ0Ij48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg0NiIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC03My45OTMsMCAtOTguMzk4LC01OS4xNDcgLTk4LjM5OCwtMTEyLjQ5MSAwLC02Ny40MTYgNDIuNTc0LC0xMjkuODMxIDEwOC43MTYsLTEyOS44MzEgNzMuNjUyLDAgOTguMDI4LDU5LjE0IDk4LjAyOCwxMTIuNDk4IEMgMTA4LjM0NiwtNjIuNDcgNjYuMTc2LDAgMCwwIG0gMi4wODMsLTI1Ny42NDkgYyAtNzguNTU3LDAgLTEzNC44MTksNTguMzE4IC0xMzQuODE5LDEzMy4xNzYgMCw3MS4xMjIgNTYuMjYyLDEzOS43NjUgMTQwLjY0MywxMzkuNzY1IDc4LjkzMywwIDEzNC43NzgsLTU4LjI5NyAxMzQuNzc4LC0xMzMuMTU0IDAsLTcxLjEzIC01NS44NDUsLTEzOS43ODcgLTE0MC42MDIsLTEzOS43ODciIC8+PC9nPjxnCiAgICAgICAgICAgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYuMjY1OSw1MTQuNjU1MSkiCiAgICAgICAgICAgaWQ9Imc0OCI+PHBhdGgKICAgICAgICAgICAgIGlkPSJwYXRoNTAiCiAgICAgICAgICAgICBzdHlsZT0iZmlsbDojZmZmZmZmO2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lIgogICAgICAgICAgICAgZD0ibSAwLDAgYyAtMS45MDgsMCAtMy40NjYsLTEuNTUyIC0zLjQ2NiwtMy40NDYgMCwtMS45MjkgMS41NTgsLTMuNDkgMy40NjYsLTMuNDkgaCAxNDg2LjkxMSBjIDEuOTI1LDAgMy40OCwxLjU2MSAzLjQ4LDMuNDkgMCwxLjg5NCAtMS41NTUsMy40NDYgLTMuNDgsMy40NDYgeiIgLz48L2c+PGcKICAgICAgICAgICB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NS45NTA5LDE0Ni42MTgzKSIKICAgICAgICAgICBpZD0iZzUyIj48cGF0aAogICAgICAgICAgICAgaWQ9InBhdGg1NCIKICAgICAgICAgICAgIHN0eWxlPSJmaWxsOiNmZmZmZmY7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmUiCiAgICAgICAgICAgICBkPSJtIDAsMCBjIC0xLjIzNywwIC0xLjIzNyw0Ljk0IDAuNDM1LDUuMzc4IDE2LjEwNCwxLjY1OSAyNi44NzcsNC4xMDQgMzEuODQxLDcuMDMgNC45NjQsMi44ODQgOC42NzcsOS45MDcgOC42NzcsOTEuMzU1IHYgNjAuMzYgYyAwLDgxLjQyNyAtMy43MTMsODguODc0IC04LjY3Nyw5MS4zNzUgLTQuOTY0LDIuODkxIC0xNS43MzcsNS4zNDQgLTMxLjg0MSw3LjAzIC0xLjY3MiwwLjQxMSAtMS42NzIsNS4zNzEgLTAuNDM1LDUuMzcxIGggMTExLjYzMSBjIDEuMjQsMCAxLjY1MiwtNC45NiAtMC40MTEsLTUuMzcxIC0xNi4xMDcsLTEuNjg2IC0yNi40NiwtNC4xMzkgLTMxLjQwMywtNy4wMyAtNS4zNzgsLTIuNTAxIC05LjExOSwtOS45NDggLTkuMTE5LC05MS4zNzUgdiAtNjAuMzYgYyAwLC04MS40NDggMy43NDEsLTg4LjQ3MSA5LjExOSwtOTEuMzU1IEMgODQuNzYsOS40ODIgOTUuMTEzLDcuMDM3IDExMS4yMiw1LjM3OCAxMTMuMjgzLDQuOTQgMTEyLjg3MSwwIDExMS42MzEsMCBaIiAvPjwvZz48L2c+PC9nPjwvZz48L3N2Zz4=" alt="BYU-Idaho">
+</div>
+</header>
+<div class="layout">
+<nav class="contents" id="contents" aria-label="Readings"><ol><li><details class="unit"><summary>Unit 1: Elements of Programs</summary><ol><li><a href="../unit-1/sicp-1.html">1 Building Abstractions with Procedures</a></li><li><a href="../unit-1/sicp-1.1.html">1.1 The Elements of Programming</a><ol><li><a href="../unit-1/sicp-1.1.2.html">1.1.2 Naming and the Environment</a></li><li><a href="../unit-1/sicp-1.1.3.html">1.1.3 Evaluating Combinations</a></li><li><a href="../unit-1/sicp-1.1.4.html">1.1.4 Compound Procedures</a></li><li><a href="../unit-1/sicp-1.1.5.html">1.1.5 The Substitution Model for Procedure Application</a></li><li><a href="../unit-1/sicp-1.1.6.html">1.1.6 Conditional Expressions and Predicates</a></li><li><a href="../unit-1/sicp-1.1.7.html">1.1.7 Example: Square Roots by Newton’s Method</a></li><li><a href="../unit-1/sicp-1.1.8.html">1.1.8 Procedures as Black-Box Abstractions</a></li><li><a href="../unit-1/sicp-1.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-1/sicp-1.2.html">1.2 Procedures and the Processes They Generate</a><ol><li><a href="../unit-1/sicp-1.2.2.html">1.2.2 Tree Recursion</a></li><li><a href="../unit-1/sicp-1.2.3.html">1.2.3 Orders of Growth</a></li><li><a href="../unit-1/sicp-1.2.4.html">1.2.4 Exponentiation</a></li><li><a href="../unit-1/sicp-1.2.5.html">1.2.5 Greatest Common Divisors</a></li><li><a href="../unit-1/sicp-1.2.6.html">1.2.6 Example: Testing for Primality</a></li><li><a href="../unit-1/sicp-1.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit" open><summary>Unit 2: Parts and Wholes</summary><ol><li><a href="../unit-2/sicp-1.3.html">1.3 Formulating Abstractions with Higher-Order Procedures</a><ol><li><a href="../unit-2/sicp-1.3.2.html">1.3.2 Constructing Procedures Using Lambda</a></li><li><a href="../unit-2/sicp-1.3.3.html">1.3.3 Procedures as General Methods</a></li><li><a href="../unit-2/sicp-1.3.4.html" aria-current="page">1.3.4 Procedures as Returned Values</a></li><li><a href="../unit-2/sicp-1.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.html">2 Building Abstractions with Data</a></li><li><a href="../unit-2/sicp-2.1.html">2.1 Introduction to Data Abstraction</a><ol><li><a href="../unit-2/sicp-2.1.2.html">2.1.2 Abstraction Barriers</a></li><li><a href="../unit-2/sicp-2.1.3.html">2.1.3 What Is Meant by Data?</a></li><li><a href="../unit-2/sicp-2.1.4.html">2.1.4 Extended Exercise: Interval Arithmetic</a></li><li><a href="../unit-2/sicp-2.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-2/sicp-2.2.html">2.2 Hierarchical Data and the Closure Property</a><ol><li><a href="../unit-2/sicp-2.2.2.html">2.2.2 Hierarchical Structures</a></li><li><a href="../unit-2/sicp-2.2.3.html">2.2.3 Sequences as Conventional Interfaces</a></li><li><a href="../unit-2/sicp-2.2.3-nested-mappings.html">2.2.3, continued: Nested Mappings</a></li><li><a href="../unit-2/sicp-2.2.4.html">2.2.4 Example: A Picture Language</a></li><li><a href="../unit-2/sicp-2.2.4-painters.html">2.2.4, continued: Painters</a></li><li><a href="../unit-2/sicp-2.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 3: State and Change</summary><ol><li><a href="../unit-3/sicp-3.html">3 Modularity, Objects, and State</a></li><li><a href="../unit-3/sicp-3.1.html">3.1 Assignment and Local State</a><ol><li><a href="../unit-3/sicp-3.1.2.html">3.1.2 The Benefits of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1.3.html">3.1.3 The Costs of Introducing Assignment</a></li><li><a href="../unit-3/sicp-3.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.2.html">3.2 The Environment Model of Evaluation</a><ol><li><a href="../unit-3/sicp-3.2.2.html">3.2.2 Applying Simple Procedures</a></li><li><a href="../unit-3/sicp-3.2.3.html">3.2.3 Frames as the Repository of Local State</a></li><li><a href="../unit-3/sicp-3.2.4.html">3.2.4 Internal Definitions</a></li><li><a href="../unit-3/sicp-3.2-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.3.html">3.3 Modeling with Mutable Data</a><ol><li><a href="../unit-3/sicp-3.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-3/sicp-3.4.html">3.4 Concurrency: Time Is of the Essence</a><ol><li><a href="../unit-3/sicp-3.4.2.html">3.4.2 Mechanisms for Controlling Concurrency</a></li><li><a href="../unit-3/sicp-3.4.2-implementing-serializers.html">3.4.2, continued: Implementing serializers</a></li><li><a href="../unit-3/sicp-3.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 4: Dispatch and Design</summary><ol><li><a href="../unit-4/cse382-properties.html">Specifying a Program with Properties</a><ol></ol></li><li><a href="../unit-4/sicp-2.4.html">2.4 Multiple Representations for Abstract Data</a><ol><li><a href="../unit-4/sicp-2.4.1.html">2.4.1 Representations for Complex Numbers</a></li><li><a href="../unit-4/sicp-2.4.2.html">2.4.2 Tagged data</a></li><li><a href="../unit-4/sicp-2.4.3.html">2.4.3 Data-Directed Programming and Additivity</a></li><li><a href="../unit-4/sicp-2.4.3-message-passing.html">2.4.3, continued: Message passing</a></li><li><a href="../unit-4/sicp-2.4-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-4/sicp-2.5.html">2.5 Systems with Generic Operations</a><ol><li><a href="../unit-4/sicp-2.5.2.html">2.5.2 Combining Data of Different Types</a></li><li><a href="../unit-4/sicp-2.5.2-hierarchies-of-types.html">2.5.2, continued: Hierarchies of types</a></li><li><a href="../unit-4/sicp-2.5-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 5: Languages as Programs</summary><ol><li><a href="../unit-5/sicp-4.html">4 Metalinguistic Abstraction</a></li><li><a href="../unit-5/sicp-4.1.html">4.1 The Metacircular Evaluator</a><ol><li><a href="../unit-5/sicp-4.1.2.html">4.1.2 Representing Expressions</a></li><li><a href="../unit-5/sicp-4.1.3.html">4.1.3 Evaluator Data Structures</a></li><li><a href="../unit-5/sicp-4.1.4.html">4.1.4 Running the Evaluator as a Program</a></li><li><a href="../unit-5/sicp-4.1.5.html">4.1.5 Data as Programs</a></li><li><a href="../unit-5/sicp-4.1-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-5/cse382-computability.html">What Can Be Computed, and What Cannot</a><ol></ol></li><li><a href="../unit-5/sicp-4.2.html">4.2 Variations on a Scheme — Lazy Evaluation</a><ol><li><a href="../unit-5/sicp-4.2.2.html">4.2.2 An Interpreter with Lazy Evaluation</a></li><li><a href="../unit-5/sicp-4.2-further-reading.html">Further reading</a></li></ol></li></ol></details></li><li><details class="unit"><summary>Unit 6: Beyond the Paradigm</summary><ol><li><a href="../unit-6/cse382-extending-a-language.html">Extending a Language</a><ol></ol></li><li><a href="../unit-6/sicp-2.3.html">2.3 Symbolic Data</a><ol><li><a href="../unit-6/sicp-2.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.3.html">4.3 Variations on a Scheme — Nondeterministic Computing</a><ol><li><a href="../unit-6/sicp-4.3.1.html">4.3.1 Amb and Search</a></li><li><a href="../unit-6/sicp-4.3-further-reading.html">Further reading</a></li></ol></li><li><a href="../unit-6/sicp-4.4.html">4.4 Logic Programming</a><ol><li><a href="../unit-6/sicp-4.4.1.html">4.4.1 Deductive Information Retrieval</a></li><li><a href="../unit-6/sicp-4.4.1-rules.html">4.4.1, continued: Rules</a></li><li><a href="../unit-6/sicp-4.4.2.html">4.4.2 How the Query System Works</a></li><li><a href="../unit-6/sicp-4.4-further-reading.html">Further reading</a></li></ol></li></ol></details></li></ol></nav>
+<div class="middle">
+<main>
+<h2 id="s1.3.4">1.3.4 Procedures as Returned Values</h2>
+<p>The above examples demonstrate how the ability to pass procedures as arguments significantly enhances the expressive power of our programming language. We can achieve even more expressive power by creating procedures whose returned values are themselves procedures.</p>
+<p>We can illustrate this idea by looking again at the fixed-point example described at the end of 1.3.3. We formulated a new version of the square-root procedure as a fixed-point search, starting with the observation that <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msqrt><mrow><mi>x</mi></mrow></msqrt></mrow></math></span> is a fixed-point of the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><mi>x</mi><mo>&#x0002F;</mo><mi>y</mi></mrow></math></span>. Then we used average damping to make the approximations converge. Average damping is a useful general technique in itself. Namely, given a function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span>, we consider the function whose value at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> is equal to the average of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>.</p>
+<p>We can express the idea of average damping by means of the following procedure:</p>
+<div class="example tabbed" id="example-average-damp"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="average-damp-scheme-tab" data-lang="scheme" aria-controls="average-damp-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="average-damp-elixir-tab" data-lang="elixir" aria-controls="average-damp-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="average-damp-python-tab" data-lang="python" aria-controls="average-damp-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="average-damp-csharp-tab" data-lang="csharp" aria-controls="average-damp-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="average-damp-scheme" data-lang="scheme" aria-labelledby="average-damp-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">average-damp</span><span class="w"> </span><span class="nv">f</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="nf">average</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nf">f</span><span class="w"> </span><span class="nv">x</span><span class="p">))))</span></code></pre></div><div class="panel" role="tabpanel" id="average-damp-elixir" data-lang="elixir" aria-labelledby="average-damp-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">defmodule</span><span class="w"> </span><span class="nc">Damping</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="kn">import</span><span class="w"> </span><span class="nc">Numbers</span>
+
+<span class="w">  </span><span class="kd">def</span><span class="w"> </span><span class="n">average_damp</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">average</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="o">.</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="w"> </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Numbers do
+  def average(x, y), do: (x + y) / 2
+  def square(x), do: x * x
+end
+
+defmodule Damping do
+  import Numbers
+
+  def average_damp(f) do
+    fn x -&gt; average(x, f.(x)) end
+  end
+end
+
+IO.inspect(Damping.average_damp(&amp;Numbers.square/1).(10))  # 55.0
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The result is a function held in a value, so it is called with a dot: <code>average_damp(&amp;square/1).(10)</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="average-damp-python" data-lang="python" aria-labelledby="average-damp-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">average_damp</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
+    <span class="k">return</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">average</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">))</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def average(x, y):
+    return (x + y) / 2
+
+def square(x):
+    return x * x
+
+def average_damp(f):
+    return lambda x: average(x, f(x))
+
+print(average_damp(square)(10))  # 55.0
+</textarea></div></div><div class="panel" role="tabpanel" id="average-damp-csharp" data-lang="csharp" aria-labelledby="average-damp-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">AverageDamp</span><span class="p">(</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Average</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">));</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Average(double x, double y) =&gt; (x + y) / 2;
+static double Square(double x) =&gt; x * x;
+
+static Func&lt;double, double&gt; AverageDamp(Func&lt;double, double&gt; f) =&gt;
+    x =&gt; Average(x, f(x));
+
+Console.WriteLine(AverageDamp(Square)(10));  // 55
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>The function that <code>average_damp</code> returns still uses <code>f</code> after <code>average_damp</code> has finished. A function kept together with the names it needs is called a <em>closure</em>.</p>
+</div></div>
+<p><code>Average-damp</code> is a procedure that takes as its argument a procedure <code>f</code> and returns as its value a procedure (produced by the <code>lambda</code>) that, when applied to a number <code>x</code>, produces the average of <code>x</code> and <code>(f x)</code>. For example, applying <code>average-damp</code> to the <code>square</code> procedure produces a procedure whose value at some number <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> is the average of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>x</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></math></span>. Applying this resulting procedure to 10 returns the average of 10 and 100, or 55:<sup class="footnote-ref"><a href="#fn11" id="fnref11">[11]</a></sup></p>
+<div class="example tabbed" id="example-average-damp-use"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="average-damp-use-scheme-tab" data-lang="scheme" aria-controls="average-damp-use-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="average-damp-use-elixir-tab" data-lang="elixir" aria-controls="average-damp-use-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="average-damp-use-python-tab" data-lang="python" aria-controls="average-damp-use-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="average-damp-use-csharp-tab" data-lang="csharp" aria-controls="average-damp-use-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="average-damp-use-scheme" data-lang="scheme" aria-labelledby="average-damp-use-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">((</span><span class="nf">average-damp</span><span class="w"> </span><span class="nv">square</span><span class="p">)</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">;=&gt; 55</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="average-damp-use-elixir" data-lang="elixir" aria-labelledby="average-damp-use-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="nc">Damping</span><span class="o">.</span><span class="n">average_damp</span><span class="p">(</span><span class="o">&amp;</span><span class="nc">Damping</span><span class="o">.</span><span class="n">square</span><span class="o">/</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 55.0</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Damping do
+  def average(x, y), do: (x + y) / 2
+
+  def square(x), do: x * x
+
+  def average_damp(f) do
+    fn x -&gt; average(x, f.(x)) end
+  end
+end
+
+IO.inspect(Damping.average_damp(&amp;Damping.square/1).(10))  # 55.0
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>/</code> always gives a number with a fraction, so the result is <code>55.0</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="average-damp-use-python" data-lang="python" aria-labelledby="average-damp-use-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">average_damp</span><span class="p">(</span><span class="n">square</span><span class="p">)(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">#=&gt; 55.0</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def average(x, y):
+    return (x + y) / 2
+
+def square(x):
+    return x * x
+
+def average_damp(f):
+    return lambda x: average(x, f(x))
+
+print(average_damp(square)(10))  # 55.0
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>/</code> always gives a number with a fraction, so the result is <code>55.0</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="average-damp-use-csharp" data-lang="csharp" aria-labelledby="average-damp-use-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">AverageDamp</span><span class="p">(</span><span class="n">Square</span><span class="p">)(</span><span class="mi">10</span><span class="p">)</span>
+<span class="c1">//=&gt; 55</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Average(double x, double y) =&gt; (x + y) / 2;
+
+static double Square(double x) =&gt; x * x;
+
+static Func&lt;double, double&gt; AverageDamp(Func&lt;double, double&gt; f) =&gt;
+    x =&gt; Average(x, f(x));
+
+Console.WriteLine(AverageDamp(Square)(10));  // 55
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The value is a <code>double</code>, and C# prints a <code>double</code> with no fraction as <code>55</code>.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p>Scheme gives 55, a whole number, because its <code>/</code> keeps (10 + 100) / 2 exact. The others print what their own division gives.</p>
+</div></div>
+<p>Using <code>average-damp</code>, we can reformulate the square-root procedure as follows:</p>
+<div class="example tabbed" id="example-sqrt-damp"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="sqrt-damp-scheme-tab" data-lang="scheme" aria-controls="sqrt-damp-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="sqrt-damp-elixir-tab" data-lang="elixir" aria-controls="sqrt-damp-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="sqrt-damp-python-tab" data-lang="python" aria-controls="sqrt-damp-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="sqrt-damp-csharp-tab" data-lang="csharp" aria-controls="sqrt-damp-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="sqrt-damp-scheme" data-lang="scheme" aria-labelledby="sqrt-damp-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nb">sqrt</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">fixed-point</span>
+<span class="w">   </span><span class="p">(</span><span class="nf">average-damp</span>
+<span class="w">    </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">y</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">)))</span>
+<span class="w">   </span><span class="mf">1.0</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="sqrt-damp-elixir" data-lang="elixir" aria-labelledby="sqrt-damp-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">fixed_point</span><span class="p">(</span><span class="n">average_damp</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="k">end</span><span class="p">),</span><span class="w"> </span><span class="mf">1.0</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Roots do
+  def average(x, y), do: (x + y) / 2
+
+  @tolerance 0.00001
+
+  def fixed_point(f, first_guess) do
+    try_guess(f, first_guess)
+  end
+
+  defp try_guess(f, guess) do
+    next = f.(guess)
+
+    if close_enough?(guess, next) do
+      next
+    else
+      try_guess(f, next)
+    end
+  end
+
+  defp close_enough?(v1, v2) do
+    abs(v1 - v2) &lt; @tolerance
+  end
+
+  def average_damp(f) do
+    fn x -&gt; average(x, f.(x)) end
+  end
+
+  def sqrt(x) do
+    fixed_point(average_damp(fn y -&gt; x / y end), 1.0)
+  end
+end
+
+IO.inspect(Roots.sqrt(2))  # 1.4142135623746899
+</textarea></div></div><div class="panel" role="tabpanel" id="sqrt-damp-python" data-lang="python" aria-labelledby="sqrt-damp-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">sqrt</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">fixed_point</span><span class="p">(</span><span class="n">average_damp</span><span class="p">(</span><span class="k">lambda</span> <span class="n">y</span><span class="p">:</span> <span class="n">x</span> <span class="o">/</span> <span class="n">y</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def average(x, y):
+    return (x + y) / 2
+
+tolerance = 0.00001
+
+def fixed_point(f, first_guess):
+    def close_enough(v1, v2):
+        return abs(v1 - v2) &lt; tolerance
+    def try_guess(guess):
+        next = f(guess)
+        if close_enough(guess, next):
+            return next
+        else:
+            return try_guess(next)
+    return try_guess(first_guess)
+
+def average_damp(f):
+    return lambda x: average(x, f(x))
+
+def sqrt(x):
+    return fixed_point(average_damp(lambda y: x / y), 1.0)
+
+print(sqrt(2))  # 1.4142135623746899
+</textarea></div></div><div class="panel" role="tabpanel" id="sqrt-damp-csharp" data-lang="csharp" aria-labelledby="sqrt-damp-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">Sqrt</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">FixedPoint</span><span class="p">(</span><span class="n">AverageDamp</span><span class="p">(</span><span class="n">y</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">y</span><span class="p">),</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Average(double x, double y) =&gt; (x + y) / 2;
+
+const double Tolerance = 0.00001;
+
+static double FixedPoint(Func&lt;double, double&gt; f, double firstGuess)
+{
+    bool CloseEnough(double v1, double v2) =&gt; Math.Abs(v1 - v2) &lt; Tolerance;
+    double Try(double guess)
+    {
+        double next = f(guess);
+        if (CloseEnough(guess, next)) return next;
+        else return Try(next);
+    }
+    return Try(firstGuess);
+}
+
+static Func&lt;double, double&gt; AverageDamp(Func&lt;double, double&gt; f) =&gt;
+    x =&gt; Average(x, f(x));
+
+static double Sqrt(double x) =&gt;
+    FixedPoint(AverageDamp(y =&gt; x / y), 1.0);
+
+Console.WriteLine(Sqrt(2));  // 1.4142135623746899
+</textarea></div></div></div>
+<p>Notice how this formulation makes explicit the three ideas in the method: fixed-point search, average damping, and the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><mi>x</mi><mo>&#x0002F;</mo><mi>y</mi></mrow></math></span>. It is instructive to compare this formulation of the square-root method with the original version given in 1.1.7. Bear in mind that these procedures express the same process, and notice how much clearer the idea becomes when we express the process in terms of these abstractions. In general, there are many ways to formulate a process as a procedure. Experienced programmers know how to choose procedural formulations that are particularly perspicuous, and where useful elements of the process are exposed as separate entities that can be reused in other applications. As a simple example of reuse, notice that the cube root of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> is a fixed point of the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><mi>x</mi><mo>&#x0002F;</mo><msup><mrow><mi>y</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></math></span>, so we can immediately generalize our square-root procedure to one that extracts cube roots:<sup class="footnote-ref"><a href="#fn12" id="fnref12">[12]</a></sup></p>
+<div class="example tabbed" id="example-cube-root"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="cube-root-scheme-tab" data-lang="scheme" aria-controls="cube-root-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="cube-root-elixir-tab" data-lang="elixir" aria-controls="cube-root-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="cube-root-python-tab" data-lang="python" aria-controls="cube-root-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="cube-root-csharp-tab" data-lang="csharp" aria-controls="cube-root-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="cube-root-scheme" data-lang="scheme" aria-labelledby="cube-root-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">cube-root</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">fixed-point</span>
+<span class="w">   </span><span class="p">(</span><span class="nf">average-damp</span>
+<span class="w">    </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">y</span><span class="p">)</span>
+<span class="w">      </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nf">square</span><span class="w"> </span><span class="nv">y</span><span class="p">))))</span>
+<span class="w">   </span><span class="mf">1.0</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="cube-root-elixir" data-lang="elixir" aria-labelledby="cube-root-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">cube_root</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">fixed_point</span><span class="p">(</span><span class="n">average_damp</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">square</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="k">end</span><span class="p">),</span><span class="w"> </span><span class="mf">1.0</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Roots do
+  def average(x, y), do: (x + y) / 2
+
+  def square(x), do: x * x
+
+  @tolerance 0.00001
+
+  def fixed_point(f, first_guess) do
+    try_guess(f, first_guess)
+  end
+
+  defp try_guess(f, guess) do
+    next = f.(guess)
+
+    if close_enough?(guess, next) do
+      next
+    else
+      try_guess(f, next)
+    end
+  end
+
+  defp close_enough?(v1, v2) do
+    abs(v1 - v2) &lt; @tolerance
+  end
+
+  def average_damp(f) do
+    fn x -&gt; average(x, f.(x)) end
+  end
+
+  def cube_root(x) do
+    fixed_point(average_damp(fn y -&gt; x / square(y) end), 1.0)
+  end
+end
+
+IO.inspect(Roots.cube_root(27))  # 2.9999972321057697
+</textarea></div></div><div class="panel" role="tabpanel" id="cube-root-python" data-lang="python" aria-labelledby="cube-root-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">cube_root</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">fixed_point</span><span class="p">(</span><span class="n">average_damp</span><span class="p">(</span><span class="k">lambda</span> <span class="n">y</span><span class="p">:</span> <span class="n">x</span> <span class="o">/</span> <span class="n">square</span><span class="p">(</span><span class="n">y</span><span class="p">)),</span> <span class="mf">1.0</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def average(x, y):
+    return (x + y) / 2
+
+def square(x):
+    return x * x
+
+tolerance = 0.00001
+
+def fixed_point(f, first_guess):
+    def close_enough(v1, v2):
+        return abs(v1 - v2) &lt; tolerance
+    def try_guess(guess):
+        next = f(guess)
+        if close_enough(guess, next):
+            return next
+        else:
+            return try_guess(next)
+    return try_guess(first_guess)
+
+def average_damp(f):
+    return lambda x: average(x, f(x))
+
+def cube_root(x):
+    return fixed_point(average_damp(lambda y: x / square(y)), 1.0)
+
+print(cube_root(27))  # 2.9999972321057697
+</textarea></div></div><div class="panel" role="tabpanel" id="cube-root-csharp" data-lang="csharp" aria-labelledby="cube-root-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">CubeRoot</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">FixedPoint</span><span class="p">(</span><span class="n">AverageDamp</span><span class="p">(</span><span class="n">y</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">Square</span><span class="p">(</span><span class="n">y</span><span class="p">)),</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Average(double x, double y) =&gt; (x + y) / 2;
+
+static double Square(double x) =&gt; x * x;
+
+const double Tolerance = 0.00001;
+
+static double FixedPoint(Func&lt;double, double&gt; f, double firstGuess)
+{
+    bool CloseEnough(double v1, double v2) =&gt; Math.Abs(v1 - v2) &lt; Tolerance;
+    double Try(double guess)
+    {
+        double next = f(guess);
+        if (CloseEnough(guess, next)) return next;
+        else return Try(next);
+    }
+    return Try(firstGuess);
+}
+
+static Func&lt;double, double&gt; AverageDamp(Func&lt;double, double&gt; f) =&gt;
+    x =&gt; Average(x, f(x));
+
+static double CubeRoot(double x) =&gt;
+    FixedPoint(AverageDamp(y =&gt; x / Square(y)), 1.0);
+
+Console.WriteLine(CubeRoot(27));  // 2.9999972321057697
+</textarea></div></div></div>
+<h3 id="newton-s-method">Newton’s method</h3>
+<p>When we first introduced the square-root procedure, in 1.1.7, we mentioned that this was a special case of <em>Newton’s method</em>. If <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mi>↦</mi><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> is a differentiable function, then a solution of the equation <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> is a fixed point of the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mi>↦</mi><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> where</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>x</mi><mo>&#x02212;</mo><mfrac><mrow><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>D</mi><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></mfrac></mrow></math>
+</div>
+<p>and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>D</mi><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> is the derivative of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi></mrow></math></span> evaluated at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span>. Newton’s method is the use of the fixed-point method we saw above to approximate a solution of the equation by finding a fixed point of the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span>.<sup class="footnote-ref"><a href="#fn13" id="fnref13">[13]</a></sup></p>
+<p>For many functions <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi></mrow></math></span> and for sufficiently good initial guesses for <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span>, Newton’s method converges very rapidly to a solution of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>.<sup class="footnote-ref"><a href="#fn14" id="fnref14">[14]</a></sup></p>
+<p>In order to implement Newton’s method as a procedure, we must first express the idea of derivative. Note that “derivative,” like average damping, is something that transforms a function into another function. For instance, the derivative of the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mi>↦</mi><msup><mrow><mi>x</mi></mrow><mrow><mn>3</mn></mrow></msup></mrow></math></span> is the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mi>↦</mi><mn>3</mn><msup><mrow><mi>x</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></math></span>. In general, if <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi></mrow></math></span> is a function and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mi>x</mi></mrow></math></span> is a small number, then the derivative <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>D</mi><mi>g</mi></mrow></math></span> of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi></mrow></math></span> is the function whose value at any number <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> is given (in the limit of small <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mi>x</mi></mrow></math></span>) by</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>D</mi><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mfrac><mrow><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>d</mi><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>&#x0002E;</mo></mrow></math>
+</div>
+<p>Thus, we can express the idea of derivative (taking <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mi>x</mi></mrow></math></span> to be, say, 0.00001) as the procedure</p>
+<div class="example tabbed" id="example-deriv"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="deriv-scheme-tab" data-lang="scheme" aria-controls="deriv-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="deriv-elixir-tab" data-lang="elixir" aria-controls="deriv-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="deriv-python-tab" data-lang="python" aria-controls="deriv-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="deriv-csharp-tab" data-lang="csharp" aria-controls="deriv-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="deriv-scheme" data-lang="scheme" aria-labelledby="deriv-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">deriv</span><span class="w"> </span><span class="nv">g</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="p">(</span><span class="nf">g</span><span class="w"> </span><span class="p">(</span><span class="nb">+</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">dx</span><span class="p">))</span><span class="w"> </span><span class="p">(</span><span class="nf">g</span><span class="w"> </span><span class="nv">x</span><span class="p">))</span>
+<span class="w">       </span><span class="nv">dx</span><span class="p">)))</span></code></pre></div><div class="panel" role="tabpanel" id="deriv-elixir" data-lang="elixir" aria-labelledby="deriv-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">deriv</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="na">@dx</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">g</span><span class="o">.</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="na">@dx</span><span class="w"> </span><span class="k">end</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Calculus do
+  @dx 0.00001
+
+  def cube(x), do: x * x * x
+
+  def deriv(g) do
+    fn x -&gt; (g.(x + @dx) - g.(x)) / @dx end
+  end
+end
+
+IO.inspect(Calculus.deriv(&amp;Calculus.cube/1).(5))  # 75.00014999664018
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>@dx</code> is a module attribute: see the note on the next block.</p>
+</div></div><div class="panel" role="tabpanel" id="deriv-python" data-lang="python" aria-labelledby="deriv-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">deriv</span><span class="p">(</span><span class="n">g</span><span class="p">):</span>
+    <span class="k">return</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="p">(</span><span class="n">g</span><span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="n">dx</span><span class="p">)</span> <span class="o">-</span> <span class="n">g</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="o">/</span> <span class="n">dx</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>dx = 0.00001
+
+def cube(x):
+    return x * x * x
+
+def deriv(g):
+    return lambda x: (g(x + dx) - g(x)) / dx
+
+print(deriv(cube)(5))  # 75.00014999664018
+</textarea></div></div><div class="panel" role="tabpanel" id="deriv-csharp" data-lang="csharp" aria-labelledby="deriv-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Deriv</span><span class="p">(</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">g</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Dx</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">g</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">Dx</span><span class="p">;</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>const double Dx = 0.00001;
+
+static double Cube(double x) =&gt; x * x * x;
+
+static Func&lt;double, double&gt; Deriv(Func&lt;double, double&gt; g) =&gt;
+    x =&gt; (g(x + Dx) - g(x)) / Dx;
+
+Console.WriteLine(Deriv(Cube)(5));  // 75.00014999664018
+</textarea></div></div></div>
+<p>along with the definition</p>
+<div class="example tabbed" id="example-dx"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="dx-scheme-tab" data-lang="scheme" aria-controls="dx-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="dx-elixir-tab" data-lang="elixir" aria-controls="dx-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="dx-python-tab" data-lang="python" aria-controls="dx-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="dx-csharp-tab" data-lang="csharp" aria-controls="dx-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="dx-scheme" data-lang="scheme" aria-labelledby="dx-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="nv">dx</span><span class="w"> </span><span class="mf">0.00001</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="dx-elixir" data-lang="elixir" aria-labelledby="dx-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="na">@dx</span><span class="w"> </span><span class="mf">0.00001</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Calculus do
+  @dx 0.00001
+
+  def cube(x), do: x * x * x
+
+  def deriv(g) do
+    fn x -&gt; (g.(x + @dx) - g.(x)) / @dx end
+  end
+end
+
+IO.inspect(Calculus.deriv(&amp;Calculus.cube/1).(5))  # 75.00014999664018
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A name defined at the top of a file cannot be seen inside a <code>def</code>. A fixed value for a whole module is a module attribute: it is written <code>@dx 0.00001</code> inside the module and used as <code>@dx</code>.</p>
+</div></div><div class="panel" role="tabpanel" id="dx-python" data-lang="python" aria-labelledby="dx-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">dx</span> <span class="o">=</span> <span class="mf">0.00001</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>dx = 0.00001
+
+def cube(x):
+    return x * x * x
+
+def deriv(g):
+    return lambda x: (g(x + dx) - g(x)) / dx
+
+print(deriv(cube)(5))  # 75.00014999664018
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>A name defined at the top of a file can be read inside any function in the file.</p>
+</div></div><div class="panel" role="tabpanel" id="dx-csharp" data-lang="csharp" aria-labelledby="dx-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">Dx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.00001</span><span class="p">;</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>const double Dx = 0.00001;
+
+static double Cube(double x) =&gt; x * x * x;
+
+static Func&lt;double, double&gt; Deriv(Func&lt;double, double&gt; g) =&gt;
+    x =&gt; (g(x + Dx) - g(x)) / Dx;
+
+Console.WriteLine(Deriv(Cube)(5));  // 75.00014999664018
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>const</code> makes a name for a fixed value. Functions written below it can use it.</p>
+</div></div><div class="note"><strong>CSE 382 note</strong><p><code>dx</code> is defined once, outside <code>deriv</code>, and <code>deriv</code> uses it. Each language has its own rule for a name like this.</p>
+</div></div>
+<p>Like <code>average-damp</code>, <code>deriv</code> is a procedure that takes a procedure as argument and returns a procedure as value. For example, to approximate the derivative of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mi>↦</mi><msup><mrow><mi>x</mi></mrow><mrow><mn>3</mn></mrow></msup></mrow></math></span> at 5 (whose exact value is 75) we can evaluate</p>
+<div class="example tabbed" id="example-deriv-cube"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="deriv-cube-scheme-tab" data-lang="scheme" aria-controls="deriv-cube-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="deriv-cube-elixir-tab" data-lang="elixir" aria-controls="deriv-cube-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="deriv-cube-python-tab" data-lang="python" aria-controls="deriv-cube-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="deriv-cube-csharp-tab" data-lang="csharp" aria-controls="deriv-cube-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="deriv-cube-scheme" data-lang="scheme" aria-labelledby="deriv-cube-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">cube</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">*</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">x</span><span class="p">))</span>
+
+<span class="p">((</span><span class="nf">deriv</span><span class="w"> </span><span class="nv">cube</span><span class="p">)</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
+<span class="c1">;=&gt; 75.00014999664018</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="deriv-cube-elixir" data-lang="elixir" aria-labelledby="deriv-cube-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">cube</span><span class="p">(</span><span class="n">x</span><span class="p">),</span><span class="w"> </span><span class="ss">do</span><span class="p">:</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span>
+
+<span class="nc">Calculus</span><span class="o">.</span><span class="n">deriv</span><span class="p">(</span><span class="o">&amp;</span><span class="nc">Calculus</span><span class="o">.</span><span class="n">cube</span><span class="o">/</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+<span class="c1">#=&gt; 75.00014999664018</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Calculus do
+  @dx 0.00001
+
+  def deriv(g) do
+    fn x -&gt; (g.(x + @dx) - g.(x)) / @dx end
+  end
+
+  def cube(x), do: x * x * x
+end
+
+IO.inspect(Calculus.deriv(&amp;Calculus.cube/1).(5))  # 75.00014999664018
+</textarea></div></div><div class="panel" role="tabpanel" id="deriv-cube-python" data-lang="python" aria-labelledby="deriv-cube-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">cube</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">x</span> <span class="o">*</span> <span class="n">x</span> <span class="o">*</span> <span class="n">x</span>
+
+<span class="n">deriv</span><span class="p">(</span><span class="n">cube</span><span class="p">)(</span><span class="mi">5</span><span class="p">)</span>
+<span class="c1">#=&gt; 75.00014999664018</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>dx = 0.00001
+
+def deriv(g):
+    return lambda x: (g(x + dx) - g(x)) / dx
+
+def cube(x):
+    return x * x * x
+
+print(deriv(cube)(5))  # 75.00014999664018
+</textarea></div></div><div class="panel" role="tabpanel" id="deriv-cube-csharp" data-lang="csharp" aria-labelledby="deriv-cube-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">Cube</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+
+<span class="n">Deriv</span><span class="p">(</span><span class="n">Cube</span><span class="p">)(</span><span class="mi">5</span><span class="p">)</span>
+<span class="c1">//=&gt; 75.00014999664018</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>const double Dx = 0.00001;
+
+static Func&lt;double, double&gt; Deriv(Func&lt;double, double&gt; g) =&gt;
+    x =&gt; (g(x + Dx) - g(x)) / Dx;
+
+static double Cube(double x) =&gt; x * x * x;
+
+Console.WriteLine(Deriv(Cube)(5));  // 75.00014999664018
+</textarea></div></div><div class="note"><strong>CSE 382 note</strong><p>All four languages print the same digits, and none prints 75. The small error comes from how the machine stores these numbers, and it is the same in each.</p>
+</div></div>
+<p>With the aid of <code>deriv</code>, we can express Newton’s method as a fixed-point process:</p>
+<div class="example tabbed" id="example-newtons-method"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="newtons-method-scheme-tab" data-lang="scheme" aria-controls="newtons-method-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="newtons-method-elixir-tab" data-lang="elixir" aria-controls="newtons-method-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="newtons-method-python-tab" data-lang="python" aria-controls="newtons-method-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="newtons-method-csharp-tab" data-lang="csharp" aria-controls="newtons-method-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="newtons-method-scheme" data-lang="scheme" aria-labelledby="newtons-method-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">newton-transform</span><span class="w"> </span><span class="nv">g</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">x</span><span class="p">)</span>
+<span class="w">    </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="p">(</span><span class="nf">g</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span>
+<span class="w">            </span><span class="p">((</span><span class="nf">deriv</span><span class="w"> </span><span class="nv">g</span><span class="p">)</span><span class="w"> </span><span class="nv">x</span><span class="p">)))))</span>
+
+<span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">newtons-method</span><span class="w"> </span><span class="nv">g</span><span class="w"> </span><span class="nv">guess</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">fixed-point</span><span class="w"> </span><span class="p">(</span><span class="nf">newton-transform</span><span class="w"> </span><span class="nv">g</span><span class="p">)</span>
+<span class="w">               </span><span class="nv">guess</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="newtons-method-elixir" data-lang="elixir" aria-labelledby="newtons-method-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">newton_transform</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="k">fn</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">g</span><span class="o">.</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">deriv</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="kd">def</span><span class="w"> </span><span class="n">newtons_method</span><span class="p">(</span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="n">guess</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">fixed_point</span><span class="p">(</span><span class="n">newton_transform</span><span class="p">(</span><span class="n">g</span><span class="p">),</span><span class="w"> </span><span class="n">guess</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Roots do
+  @dx 0.00001
+
+  def square(x), do: x * x
+
+  def deriv(g) do
+    fn x -&gt; (g.(x + @dx) - g.(x)) / @dx end
+  end
+
+  @tolerance 0.00001
+
+  def fixed_point(f, first_guess) do
+    try_guess(f, first_guess)
+  end
+
+  defp try_guess(f, guess) do
+    next = f.(guess)
+
+    if close_enough?(guess, next) do
+      next
+    else
+      try_guess(f, next)
+    end
+  end
+
+  defp close_enough?(v1, v2) do
+    abs(v1 - v2) &lt; @tolerance
+  end
+
+  def newton_transform(g) do
+    fn x -&gt; x - g.(x) / deriv(g).(x) end
+  end
+
+  def newtons_method(g, guess) do
+    fixed_point(newton_transform(g), guess)
+  end
+
+  def sqrt(x) do
+    newtons_method(fn y -&gt; square(y) - x end, 1.0)
+  end
+end
+
+IO.inspect(Roots.sqrt(2))  # 1.4142135623822438
+</textarea></div></div><div class="panel" role="tabpanel" id="newtons-method-python" data-lang="python" aria-labelledby="newtons-method-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">newton_transform</span><span class="p">(</span><span class="n">g</span><span class="p">):</span>
+    <span class="k">return</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span> <span class="o">-</span> <span class="n">g</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">/</span> <span class="n">deriv</span><span class="p">(</span><span class="n">g</span><span class="p">)(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">newtons_method</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">guess</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">fixed_point</span><span class="p">(</span><span class="n">newton_transform</span><span class="p">(</span><span class="n">g</span><span class="p">),</span> <span class="n">guess</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>dx = 0.00001
+
+def square(x):
+    return x * x
+
+def deriv(g):
+    return lambda x: (g(x + dx) - g(x)) / dx
+
+tolerance = 0.00001
+
+def fixed_point(f, first_guess):
+    def close_enough(v1, v2):
+        return abs(v1 - v2) &lt; tolerance
+    def try_guess(guess):
+        next = f(guess)
+        if close_enough(guess, next):
+            return next
+        else:
+            return try_guess(next)
+    return try_guess(first_guess)
+
+def newton_transform(g):
+    return lambda x: x - g(x) / deriv(g)(x)
+
+def newtons_method(g, guess):
+    return fixed_point(newton_transform(g), guess)
+
+def sqrt(x):
+    return newtons_method(lambda y: square(y) - x, 1.0)
+
+print(sqrt(2))  # 1.4142135623822438
+</textarea></div></div><div class="panel" role="tabpanel" id="newtons-method-csharp" data-lang="csharp" aria-labelledby="newtons-method-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">NewtonTransform</span><span class="p">(</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">g</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">Deriv</span><span class="p">(</span><span class="n">g</span><span class="p">)(</span><span class="n">x</span><span class="p">);</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">NewtonsMethod</span><span class="p">(</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">guess</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">FixedPoint</span><span class="p">(</span><span class="n">NewtonTransform</span><span class="p">(</span><span class="n">g</span><span class="p">),</span><span class="w"> </span><span class="n">guess</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>const double Dx = 0.00001;
+
+static double Square(double x) =&gt; x * x;
+
+static Func&lt;double, double&gt; Deriv(Func&lt;double, double&gt; g) =&gt;
+    x =&gt; (g(x + Dx) - g(x)) / Dx;
+
+const double Tolerance = 0.00001;
+
+static double FixedPoint(Func&lt;double, double&gt; f, double firstGuess)
+{
+    bool CloseEnough(double v1, double v2) =&gt; Math.Abs(v1 - v2) &lt; Tolerance;
+    double Try(double guess)
+    {
+        double next = f(guess);
+        if (CloseEnough(guess, next)) return next;
+        else return Try(next);
+    }
+    return Try(firstGuess);
+}
+
+static Func&lt;double, double&gt; NewtonTransform(Func&lt;double, double&gt; g) =&gt;
+    x =&gt; x - g(x) / Deriv(g)(x);
+
+static double NewtonsMethod(Func&lt;double, double&gt; g, double guess) =&gt;
+    FixedPoint(NewtonTransform(g), guess);
+
+static double Sqrt(double x) =&gt;
+    NewtonsMethod(y =&gt; Square(y) - x, 1.0);
+
+Console.WriteLine(Sqrt(2));  // 1.4142135623822438
+</textarea></div></div></div>
+<p>The <code>newton-transform</code> procedure expresses the formula at the beginning of this section, and <code>newtons-method</code> is readily defined in terms of this. It takes as arguments a procedure that computes the function for which we want to find a zero, together with an initial guess. For instance, to find the square root of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span>, we can use Newton’s method to find a zero of the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><msup><mrow><mi>y</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x02212;</mo><mi>x</mi></mrow></math></span> starting with an initial guess of 1.<sup class="footnote-ref"><a href="#fn15" id="fnref15">[15]</a></sup></p>
+<p>This provides yet another form of the square-root procedure:</p>
+<div class="example tabbed" id="example-sqrt-newton"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="sqrt-newton-scheme-tab" data-lang="scheme" aria-controls="sqrt-newton-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="sqrt-newton-elixir-tab" data-lang="elixir" aria-controls="sqrt-newton-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="sqrt-newton-python-tab" data-lang="python" aria-controls="sqrt-newton-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="sqrt-newton-csharp-tab" data-lang="csharp" aria-controls="sqrt-newton-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="sqrt-newton-scheme" data-lang="scheme" aria-labelledby="sqrt-newton-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nb">sqrt</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">newtons-method</span>
+<span class="w">   </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">y</span><span class="p">)</span>
+<span class="w">     </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="p">(</span><span class="nf">square</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span><span class="w"> </span><span class="nv">x</span><span class="p">))</span>
+<span class="w">   </span><span class="mf">1.0</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="sqrt-newton-elixir" data-lang="elixir" aria-labelledby="sqrt-newton-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">newtons_method</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">square</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="k">end</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Roots do
+  @dx 0.00001
+
+  def square(x), do: x * x
+
+  def deriv(g) do
+    fn x -&gt; (g.(x + @dx) - g.(x)) / @dx end
+  end
+
+  @tolerance 0.00001
+
+  def fixed_point(f, first_guess) do
+    try_guess(f, first_guess)
+  end
+
+  defp try_guess(f, guess) do
+    next = f.(guess)
+
+    if close_enough?(guess, next) do
+      next
+    else
+      try_guess(f, next)
+    end
+  end
+
+  defp close_enough?(v1, v2) do
+    abs(v1 - v2) &lt; @tolerance
+  end
+
+  def newton_transform(g) do
+    fn x -&gt; x - g.(x) / deriv(g).(x) end
+  end
+
+  def newtons_method(g, guess) do
+    fixed_point(newton_transform(g), guess)
+  end
+
+  def sqrt(x) do
+    newtons_method(fn y -&gt; square(y) - x end, 1.0)
+  end
+end
+
+IO.inspect(Roots.sqrt(2))  # 1.4142135623822438
+</textarea></div></div><div class="panel" role="tabpanel" id="sqrt-newton-python" data-lang="python" aria-labelledby="sqrt-newton-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">sqrt</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">newtons_method</span><span class="p">(</span><span class="k">lambda</span> <span class="n">y</span><span class="p">:</span> <span class="n">square</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="o">-</span> <span class="n">x</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>dx = 0.00001
+
+def square(x):
+    return x * x
+
+def deriv(g):
+    return lambda x: (g(x + dx) - g(x)) / dx
+
+tolerance = 0.00001
+
+def fixed_point(f, first_guess):
+    def close_enough(v1, v2):
+        return abs(v1 - v2) &lt; tolerance
+    def try_guess(guess):
+        next = f(guess)
+        if close_enough(guess, next):
+            return next
+        else:
+            return try_guess(next)
+    return try_guess(first_guess)
+
+def newton_transform(g):
+    return lambda x: x - g(x) / deriv(g)(x)
+
+def newtons_method(g, guess):
+    return fixed_point(newton_transform(g), guess)
+
+def sqrt(x):
+    return newtons_method(lambda y: square(y) - x, 1.0)
+
+print(sqrt(2))  # 1.4142135623822438
+</textarea></div></div><div class="panel" role="tabpanel" id="sqrt-newton-csharp" data-lang="csharp" aria-labelledby="sqrt-newton-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">Sqrt</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">NewtonsMethod</span><span class="p">(</span><span class="n">y</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Square</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>const double Dx = 0.00001;
+
+static double Square(double x) =&gt; x * x;
+
+static Func&lt;double, double&gt; Deriv(Func&lt;double, double&gt; g) =&gt;
+    x =&gt; (g(x + Dx) - g(x)) / Dx;
+
+const double Tolerance = 0.00001;
+
+static double FixedPoint(Func&lt;double, double&gt; f, double firstGuess)
+{
+    bool CloseEnough(double v1, double v2) =&gt; Math.Abs(v1 - v2) &lt; Tolerance;
+    double Try(double guess)
+    {
+        double next = f(guess);
+        if (CloseEnough(guess, next)) return next;
+        else return Try(next);
+    }
+    return Try(firstGuess);
+}
+
+static Func&lt;double, double&gt; NewtonTransform(Func&lt;double, double&gt; g) =&gt;
+    x =&gt; x - g(x) / Deriv(g)(x);
+
+static double NewtonsMethod(Func&lt;double, double&gt; g, double guess) =&gt;
+    FixedPoint(NewtonTransform(g), guess);
+
+static double Sqrt(double x) =&gt;
+    NewtonsMethod(y =&gt; Square(y) - x, 1.0);
+
+Console.WriteLine(Sqrt(2));  // 1.4142135623822438
+</textarea></div></div></div>
+<h3 id="abstractions-and-first-class-procedures">Abstractions and first-class procedures</h3>
+<p>We’ve seen two ways to express the square-root computation as an instance of a more general method, once as a fixed-point search and once using Newton’s method. Since Newton’s method was itself expressed as a fixed-point process, we actually saw two ways to compute square roots as fixed points. Each method begins with a function and finds a fixed point of some transformation of the function. We can express this general idea itself as a procedure:</p>
+<div class="example tabbed" id="example-fixed-point-of-transform"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="fixed-point-of-transform-scheme-tab" data-lang="scheme" aria-controls="fixed-point-of-transform-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="fixed-point-of-transform-elixir-tab" data-lang="elixir" aria-controls="fixed-point-of-transform-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="fixed-point-of-transform-python-tab" data-lang="python" aria-controls="fixed-point-of-transform-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="fixed-point-of-transform-csharp-tab" data-lang="csharp" aria-controls="fixed-point-of-transform-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="fixed-point-of-transform-scheme" data-lang="scheme" aria-labelledby="fixed-point-of-transform-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nf">fixed-point-of-transform</span>
+<span class="w">         </span><span class="nv">g</span><span class="w"> </span><span class="nv">transform</span><span class="w"> </span><span class="nv">guess</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">fixed-point</span><span class="w"> </span><span class="p">(</span><span class="nf">transform</span><span class="w"> </span><span class="nv">g</span><span class="p">)</span><span class="w"> </span><span class="nv">guess</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="fixed-point-of-transform-elixir" data-lang="elixir" aria-labelledby="fixed-point-of-transform-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">fixed_point_of_transform</span><span class="p">(</span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="n">transform</span><span class="p">,</span><span class="w"> </span><span class="n">guess</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">fixed_point</span><span class="p">(</span><span class="n">transform</span><span class="o">.</span><span class="p">(</span><span class="n">g</span><span class="p">),</span><span class="w"> </span><span class="n">guess</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Roots do
+  def average(x, y), do: (x + y) / 2
+
+  @tolerance 0.00001
+
+  def fixed_point(f, first_guess) do
+    try_guess(f, first_guess)
+  end
+
+  defp try_guess(f, guess) do
+    next = f.(guess)
+
+    if close_enough?(guess, next) do
+      next
+    else
+      try_guess(f, next)
+    end
+  end
+
+  defp close_enough?(v1, v2) do
+    abs(v1 - v2) &lt; @tolerance
+  end
+
+  def average_damp(f) do
+    fn x -&gt; average(x, f.(x)) end
+  end
+
+  def fixed_point_of_transform(g, transform, guess) do
+    fixed_point(transform.(g), guess)
+  end
+
+  def sqrt(x) do
+    fixed_point_of_transform(fn y -&gt; x / y end, &amp;average_damp/1, 1.0)
+  end
+end
+
+IO.inspect(Roots.sqrt(2))  # 1.4142135623746899
+</textarea></div></div><div class="panel" role="tabpanel" id="fixed-point-of-transform-python" data-lang="python" aria-labelledby="fixed-point-of-transform-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">fixed_point_of_transform</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">transform</span><span class="p">,</span> <span class="n">guess</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">fixed_point</span><span class="p">(</span><span class="n">transform</span><span class="p">(</span><span class="n">g</span><span class="p">),</span> <span class="n">guess</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def average(x, y):
+    return (x + y) / 2
+
+tolerance = 0.00001
+
+def fixed_point(f, first_guess):
+    def close_enough(v1, v2):
+        return abs(v1 - v2) &lt; tolerance
+    def try_guess(guess):
+        next = f(guess)
+        if close_enough(guess, next):
+            return next
+        else:
+            return try_guess(next)
+    return try_guess(first_guess)
+
+def average_damp(f):
+    return lambda x: average(x, f(x))
+
+def fixed_point_of_transform(g, transform, guess):
+    return fixed_point(transform(g), guess)
+
+def sqrt(x):
+    return fixed_point_of_transform(lambda y: x / y, average_damp, 1.0)
+
+print(sqrt(2))  # 1.4142135623746899
+</textarea></div></div><div class="panel" role="tabpanel" id="fixed-point-of-transform-csharp" data-lang="csharp" aria-labelledby="fixed-point-of-transform-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">FixedPointOfTransform</span><span class="p">(</span>
+<span class="w">    </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Func</span><span class="o">&lt;</span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">transform</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">guess</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">FixedPoint</span><span class="p">(</span><span class="n">transform</span><span class="p">(</span><span class="n">g</span><span class="p">),</span><span class="w"> </span><span class="n">guess</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Average(double x, double y) =&gt; (x + y) / 2;
+
+const double Tolerance = 0.00001;
+
+static double FixedPoint(Func&lt;double, double&gt; f, double firstGuess)
+{
+    bool CloseEnough(double v1, double v2) =&gt; Math.Abs(v1 - v2) &lt; Tolerance;
+    double Try(double guess)
+    {
+        double next = f(guess);
+        if (CloseEnough(guess, next)) return next;
+        else return Try(next);
+    }
+    return Try(firstGuess);
+}
+
+static Func&lt;double, double&gt; AverageDamp(Func&lt;double, double&gt; f) =&gt;
+    x =&gt; Average(x, f(x));
+
+static double FixedPointOfTransform(
+    Func&lt;double, double&gt; g,
+    Func&lt;Func&lt;double, double&gt;, Func&lt;double, double&gt;&gt; transform,
+    double guess) =&gt;
+    FixedPoint(transform(g), guess);
+
+static double Sqrt(double x) =&gt;
+    FixedPointOfTransform(y =&gt; x / y, AverageDamp, 1.0);
+
+Console.WriteLine(Sqrt(2));  // 1.4142135623746899
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p>The type of <code>transform</code> has to be written out: a function that takes a function from <code>double</code> to <code>double</code> and gives back another. Scheme, Elixir and Python say nothing about it.</p>
+</div></div></div>
+<p>This very general procedure takes as its arguments a procedure <code>g</code> that computes some function, a procedure that transforms <code>g</code>, and an initial guess. The returned result is a fixed point of the transformed function.</p>
+<p>Using this abstraction, we can recast the first square-root computation from this section (where we look for a fixed point of the average-damped version of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><mi>x</mi><mo>&#x0002F;</mo><mi>y</mi></mrow></math></span>) as an instance of this general method:</p>
+<div class="example tabbed" id="example-sqrt-transform-damp"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="sqrt-transform-damp-scheme-tab" data-lang="scheme" aria-controls="sqrt-transform-damp-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="sqrt-transform-damp-elixir-tab" data-lang="elixir" aria-controls="sqrt-transform-damp-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="sqrt-transform-damp-python-tab" data-lang="python" aria-controls="sqrt-transform-damp-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="sqrt-transform-damp-csharp-tab" data-lang="csharp" aria-controls="sqrt-transform-damp-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="sqrt-transform-damp-scheme" data-lang="scheme" aria-labelledby="sqrt-transform-damp-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nb">sqrt</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">fixed-point-of-transform</span>
+<span class="w">   </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">y</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">/</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="nv">y</span><span class="p">))</span>
+<span class="w">   </span><span class="nv">average-damp</span>
+<span class="w">   </span><span class="mf">1.0</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="sqrt-transform-damp-elixir" data-lang="elixir" aria-labelledby="sqrt-transform-damp-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">fixed_point_of_transform</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="k">end</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">average_damp</span><span class="o">/</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Roots do
+  def average(x, y), do: (x + y) / 2
+
+  @tolerance 0.00001
+
+  def fixed_point(f, first_guess) do
+    try_guess(f, first_guess)
+  end
+
+  defp try_guess(f, guess) do
+    next = f.(guess)
+
+    if close_enough?(guess, next) do
+      next
+    else
+      try_guess(f, next)
+    end
+  end
+
+  defp close_enough?(v1, v2) do
+    abs(v1 - v2) &lt; @tolerance
+  end
+
+  def average_damp(f) do
+    fn x -&gt; average(x, f.(x)) end
+  end
+
+  def fixed_point_of_transform(g, transform, guess) do
+    fixed_point(transform.(g), guess)
+  end
+
+  def sqrt(x) do
+    fixed_point_of_transform(fn y -&gt; x / y end, &amp;average_damp/1, 1.0)
+  end
+end
+
+IO.inspect(Roots.sqrt(2))  # 1.4142135623746899
+</textarea></div><div class="note"><strong>CSE 382 note</strong><p><code>&amp;average_damp/1</code> passes the named function as a value.</p>
+</div></div><div class="panel" role="tabpanel" id="sqrt-transform-damp-python" data-lang="python" aria-labelledby="sqrt-transform-damp-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">sqrt</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">fixed_point_of_transform</span><span class="p">(</span><span class="k">lambda</span> <span class="n">y</span><span class="p">:</span> <span class="n">x</span> <span class="o">/</span> <span class="n">y</span><span class="p">,</span> <span class="n">average_damp</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>def average(x, y):
+    return (x + y) / 2
+
+tolerance = 0.00001
+
+def fixed_point(f, first_guess):
+    def close_enough(v1, v2):
+        return abs(v1 - v2) &lt; tolerance
+    def try_guess(guess):
+        next = f(guess)
+        if close_enough(guess, next):
+            return next
+        else:
+            return try_guess(next)
+    return try_guess(first_guess)
+
+def average_damp(f):
+    return lambda x: average(x, f(x))
+
+def fixed_point_of_transform(g, transform, guess):
+    return fixed_point(transform(g), guess)
+
+def sqrt(x):
+    return fixed_point_of_transform(lambda y: x / y, average_damp, 1.0)
+
+print(sqrt(2))  # 1.4142135623746899
+</textarea></div></div><div class="panel" role="tabpanel" id="sqrt-transform-damp-csharp" data-lang="csharp" aria-labelledby="sqrt-transform-damp-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">Sqrt</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">FixedPointOfTransform</span><span class="p">(</span><span class="n">y</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">AverageDamp</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>static double Average(double x, double y) =&gt; (x + y) / 2;
+
+const double Tolerance = 0.00001;
+
+static double FixedPoint(Func&lt;double, double&gt; f, double firstGuess)
+{
+    bool CloseEnough(double v1, double v2) =&gt; Math.Abs(v1 - v2) &lt; Tolerance;
+    double Try(double guess)
+    {
+        double next = f(guess);
+        if (CloseEnough(guess, next)) return next;
+        else return Try(next);
+    }
+    return Try(firstGuess);
+}
+
+static Func&lt;double, double&gt; AverageDamp(Func&lt;double, double&gt; f) =&gt;
+    x =&gt; Average(x, f(x));
+
+static double FixedPointOfTransform(
+    Func&lt;double, double&gt; g,
+    Func&lt;Func&lt;double, double&gt;, Func&lt;double, double&gt;&gt; transform,
+    double guess) =&gt;
+    FixedPoint(transform(g), guess);
+
+static double Sqrt(double x) =&gt;
+    FixedPointOfTransform(y =&gt; x / y, AverageDamp, 1.0);
+
+Console.WriteLine(Sqrt(2));  // 1.4142135623746899
+</textarea></div></div></div>
+<p>Similarly, we can express the second square-root computation from this section (an instance of Newton’s method that finds a fixed point of the Newton transform of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><msup><mrow><mi>y</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x02212;</mo><mi>x</mi></mrow></math></span>) as</p>
+<div class="example tabbed" id="example-sqrt-transform-newton"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="sqrt-transform-newton-scheme-tab" data-lang="scheme" aria-controls="sqrt-transform-newton-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="sqrt-transform-newton-elixir-tab" data-lang="elixir" aria-controls="sqrt-transform-newton-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="sqrt-transform-newton-python-tab" data-lang="python" aria-controls="sqrt-transform-newton-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="sqrt-transform-newton-csharp-tab" data-lang="csharp" aria-controls="sqrt-transform-newton-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="sqrt-transform-newton-scheme" data-lang="scheme" aria-labelledby="sqrt-transform-newton-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="k">define</span><span class="w"> </span><span class="p">(</span><span class="nb">sqrt</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span>
+<span class="w">  </span><span class="p">(</span><span class="nf">fixed-point-of-transform</span>
+<span class="w">   </span><span class="p">(</span><span class="k">lambda</span><span class="w"> </span><span class="p">(</span><span class="nf">y</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nb">-</span><span class="w"> </span><span class="p">(</span><span class="nf">square</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span><span class="w"> </span><span class="nv">x</span><span class="p">))</span>
+<span class="w">   </span><span class="nv">newton-transform</span>
+<span class="w">   </span><span class="mf">1.0</span><span class="p">))</span></code></pre></div><div class="panel" role="tabpanel" id="sqrt-transform-newton-elixir" data-lang="elixir" aria-labelledby="sqrt-transform-newton-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="kd">def</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="n">fixed_point_of_transform</span><span class="p">(</span><span class="k">fn</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">square</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="k">end</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">newton_transform</span><span class="o">/</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">)</span>
+<span class="k">end</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>defmodule Roots do
+  @dx 0.00001
+
+  def square(x), do: x * x
+
+  def deriv(g) do
+    fn x -&gt; (g.(x + @dx) - g.(x)) / @dx end
+  end
+
+  @tolerance 0.00001
+
+  def fixed_point(f, first_guess) do
+    try_guess(f, first_guess)
+  end
+
+  defp try_guess(f, guess) do
+    next = f.(guess)
+
+    if close_enough?(guess, next) do
+      next
+    else
+      try_guess(f, next)
+    end
+  end
+
+  defp close_enough?(v1, v2) do
+    abs(v1 - v2) &lt; @tolerance
+  end
+
+  def newton_transform(g) do
+    fn x -&gt; x - g.(x) / deriv(g).(x) end
+  end
+
+  def fixed_point_of_transform(g, transform, guess) do
+    fixed_point(transform.(g), guess)
+  end
+
+  def sqrt(x) do
+    fixed_point_of_transform(fn y -&gt; square(y) - x end, &amp;newton_transform/1, 1.0)
+  end
+end
+
+IO.inspect(Roots.sqrt(2))  # 1.4142135623822438
+</textarea></div></div><div class="panel" role="tabpanel" id="sqrt-transform-newton-python" data-lang="python" aria-labelledby="sqrt-transform-newton-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="k">def</span><span class="w"> </span><span class="nf">sqrt</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">fixed_point_of_transform</span><span class="p">(</span><span class="k">lambda</span> <span class="n">y</span><span class="p">:</span> <span class="n">square</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="o">-</span> <span class="n">x</span><span class="p">,</span> <span class="n">newton_transform</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>dx = 0.00001
+
+def square(x):
+    return x * x
+
+def deriv(g):
+    return lambda x: (g(x + dx) - g(x)) / dx
+
+tolerance = 0.00001
+
+def fixed_point(f, first_guess):
+    def close_enough(v1, v2):
+        return abs(v1 - v2) &lt; tolerance
+    def try_guess(guess):
+        next = f(guess)
+        if close_enough(guess, next):
+            return next
+        else:
+            return try_guess(next)
+    return try_guess(first_guess)
+
+def newton_transform(g):
+    return lambda x: x - g(x) / deriv(g)(x)
+
+def fixed_point_of_transform(g, transform, guess):
+    return fixed_point(transform(g), guess)
+
+def sqrt(x):
+    return fixed_point_of_transform(lambda y: square(y) - x, newton_transform, 1.0)
+
+print(sqrt(2))  # 1.4142135623822438
+</textarea></div></div><div class="panel" role="tabpanel" id="sqrt-transform-newton-csharp" data-lang="csharp" aria-labelledby="sqrt-transform-newton-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">Sqrt</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">FixedPointOfTransform</span><span class="p">(</span><span class="n">y</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Square</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">NewtonTransform</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span></code></pre><div class="copy"><button type="button">Copy full program</button><textarea hidden readonly>const double Dx = 0.00001;
+
+static double Square(double x) =&gt; x * x;
+
+static Func&lt;double, double&gt; Deriv(Func&lt;double, double&gt; g) =&gt;
+    x =&gt; (g(x + Dx) - g(x)) / Dx;
+
+const double Tolerance = 0.00001;
+
+static double FixedPoint(Func&lt;double, double&gt; f, double firstGuess)
+{
+    bool CloseEnough(double v1, double v2) =&gt; Math.Abs(v1 - v2) &lt; Tolerance;
+    double Try(double guess)
+    {
+        double next = f(guess);
+        if (CloseEnough(guess, next)) return next;
+        else return Try(next);
+    }
+    return Try(firstGuess);
+}
+
+static Func&lt;double, double&gt; NewtonTransform(Func&lt;double, double&gt; g) =&gt;
+    x =&gt; x - g(x) / Deriv(g)(x);
+
+static double FixedPointOfTransform(
+    Func&lt;double, double&gt; g,
+    Func&lt;Func&lt;double, double&gt;, Func&lt;double, double&gt;&gt; transform,
+    double guess) =&gt;
+    FixedPoint(transform(g), guess);
+
+static double Sqrt(double x) =&gt;
+    FixedPointOfTransform(y =&gt; Square(y) - x, NewtonTransform, 1.0);
+
+Console.WriteLine(Sqrt(2));  // 1.4142135623822438
+</textarea></div></div></div>
+<p>We began section 1.3 with the observation that compound procedures are a crucial abstraction mechanism, because they permit us to express general methods of computing as explicit elements in our programming language. Now we’ve seen how higher-order procedures permit us to manipulate these general methods to create further abstractions.</p>
+<p>As programmers, we should be alert to opportunities to identify the underlying abstractions in our programs and to build upon them and generalize them to create more powerful abstractions. This is not to say that one should always write programs in the most abstract way possible; expert programmers know how to choose the level of abstraction appropriate to their task. But it is important to be able to think in terms of these abstractions, so that we can be ready to apply them in new contexts. The significance of higher-order procedures is that they enable us to represent these abstractions explicitly as elements in our programming language, so that they can be handled just like other computational elements.</p>
+<p>In general, programming languages impose restrictions on the ways in which computational elements can be manipulated. Elements with the fewest restrictions are said to have <em>first-class</em> status. Some of the “rights and privileges” of first-class elements are:<sup class="footnote-ref"><a href="#fn16" id="fnref16">[16]</a></sup></p>
+<ul>
+<li>They may be named by variables.</li>
+<li>They may be passed as arguments to procedures.</li>
+<li>They may be returned as the results of procedures.</li>
+<li>They may be included in data structures.<sup class="footnote-ref"><a href="#fn17" id="fnref17">[17]</a></sup></li>
+</ul>
+<p>Lisp, unlike other common programming languages, awards procedures full first-class status. This poses challenges for efficient implementation, but the resulting gain in expressive power is enormous.<sup class="footnote-ref"><a href="#fn18" id="fnref18">[18]</a></sup></p>
+<blockquote id="exercise-1.40">
+<p><strong>Exercise 1.40:</strong> Define a procedure <code>cubic</code> that can be used together with the <code>newtons-method</code> procedure in expressions of the form</p>
+<div class="example tabbed" id="example-exercise-1-40"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-1-40-scheme-tab" data-lang="scheme" aria-controls="exercise-1-40-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-1-40-elixir-tab" data-lang="elixir" aria-controls="exercise-1-40-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-1-40-python-tab" data-lang="python" aria-controls="exercise-1-40-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-1-40-csharp-tab" data-lang="csharp" aria-controls="exercise-1-40-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-1-40-scheme" data-lang="scheme" aria-labelledby="exercise-1-40-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(</span><span class="nf">newtons-method</span><span class="w"> </span><span class="p">(</span><span class="nf">cubic</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="nv">c</span><span class="p">)</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-40-elixir" data-lang="elixir" aria-labelledby="exercise-1-40-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">newtons_method</span><span class="p">(</span><span class="n">cubic</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-40-python" data-lang="python" aria-labelledby="exercise-1-40-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">newtons_method</span><span class="p">(</span><span class="n">cubic</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-40-csharp" data-lang="csharp" aria-labelledby="exercise-1-40-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">NewtonsMethod</span><span class="p">(</span><span class="n">Cubic</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span></code></pre></div></div>
+<p>to approximate zeros of the cubic <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>x</mi></mrow><mrow><mn>3</mn></mrow></msup><mo>&#x0002B;</mo><mi>a</mi><msup><mrow><mi>x</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>&#x0002B;</mo><mi>b</mi><mi>x</mi><mo>&#x0002B;</mo><mi>c</mi></mrow></math></span>.</p>
+</blockquote>
+<blockquote id="exercise-1.41">
+<p><strong>Exercise 1.41:</strong> Define a procedure <code>double</code> that takes a procedure of one argument as argument and returns a procedure that applies the original procedure twice. For example, if <code>inc</code> is a procedure that adds 1 to its argument, then <code>(double inc)</code> should be a procedure that adds 2. What value is returned by</p>
+<div class="example tabbed" id="example-exercise-1-41"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-1-41-scheme-tab" data-lang="scheme" aria-controls="exercise-1-41-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-1-41-elixir-tab" data-lang="elixir" aria-controls="exercise-1-41-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-1-41-python-tab" data-lang="python" aria-controls="exercise-1-41-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-1-41-csharp-tab" data-lang="csharp" aria-controls="exercise-1-41-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-1-41-scheme" data-lang="scheme" aria-labelledby="exercise-1-41-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">(((</span><span class="nf">double</span><span class="w"> </span><span class="p">(</span><span class="nf">double</span><span class="w"> </span><span class="nv">double</span><span class="p">))</span><span class="w"> </span><span class="nv">inc</span><span class="p">)</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-41-elixir" data-lang="elixir" aria-labelledby="exercise-1-41-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">double</span><span class="p">(</span><span class="n">double</span><span class="p">(</span><span class="o">&amp;</span><span class="n">double</span><span class="o">/</span><span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="p">(</span><span class="o">&amp;</span><span class="n">inc</span><span class="o">/</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span></code></pre><div class="note"><strong>CSE 382 note</strong><p>Each result here is a function held in a value, so each is called with a dot.</p>
+</div></div><div class="panel" role="tabpanel" id="exercise-1-41-python" data-lang="python" aria-labelledby="exercise-1-41-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">double</span><span class="p">(</span><span class="n">double</span><span class="p">(</span><span class="n">double</span><span class="p">))(</span><span class="n">inc</span><span class="p">)(</span><span class="mi">5</span><span class="p">)</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-41-csharp" data-lang="csharp" aria-labelledby="exercise-1-41-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">Double</span><span class="p">(</span><span class="n">Double</span><span class="p">(</span><span class="n">Double</span><span class="p">))(</span><span class="n">Inc</span><span class="p">)(</span><span class="mi">5</span><span class="p">)</span></code></pre><div class="note"><strong>CSE 382 note</strong><p>In C# every one of these functions needs a type, and <code>Double</code> is used here at more than one type. Working out how to write it is part of the exercise in this language.</p>
+</div></div></div>
+</blockquote>
+<blockquote id="exercise-1.42">
+<p><strong>Exercise 1.42:</strong> Let <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi></mrow></math></span> be two one-argument functions. The <em>composition</em> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> after <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi></mrow></math></span> is defined to be the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mi>↦</mi><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>g</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00029;</mo></mrow></math></span>. Define a procedure <code>compose</code> that implements composition. For example, if <code>inc</code> is a procedure that adds 1 to its argument,</p>
+<div class="example tabbed" id="example-exercise-1-42"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-1-42-scheme-tab" data-lang="scheme" aria-controls="exercise-1-42-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-1-42-elixir-tab" data-lang="elixir" aria-controls="exercise-1-42-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-1-42-python-tab" data-lang="python" aria-controls="exercise-1-42-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-1-42-csharp-tab" data-lang="csharp" aria-controls="exercise-1-42-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-1-42-scheme" data-lang="scheme" aria-labelledby="exercise-1-42-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">((</span><span class="nb">compose</span><span class="w"> </span><span class="nv">square</span><span class="w"> </span><span class="nv">inc</span><span class="p">)</span><span class="w"> </span><span class="mi">6</span><span class="p">)</span>
+<span class="c1">;=&gt; 49</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="exercise-1-42-elixir" data-lang="elixir" aria-labelledby="exercise-1-42-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">compose</span><span class="p">(</span><span class="o">&amp;</span><span class="n">square</span><span class="o">/</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">inc</span><span class="o">/</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
+<span class="c1">#=&gt; 49</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-42-python" data-lang="python" aria-labelledby="exercise-1-42-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">compose</span><span class="p">(</span><span class="n">square</span><span class="p">,</span> <span class="n">inc</span><span class="p">)(</span><span class="mi">6</span><span class="p">)</span>
+<span class="c1">#=&gt; 49</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-42-csharp" data-lang="csharp" aria-labelledby="exercise-1-42-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">Compose</span><span class="p">(</span><span class="n">Square</span><span class="p">,</span><span class="w"> </span><span class="n">Inc</span><span class="p">)(</span><span class="mi">6</span><span class="p">)</span>
+<span class="c1">//=&gt; 49</span></code></pre></div></div>
+</blockquote>
+<blockquote id="exercise-1.43">
+<p><strong>Exercise 1.43:</strong> If <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> is a numerical function and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> is a positive integer, then we can form the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>n</mi></mrow><mrow><mtext>th</mtext></mrow></msup></mrow></math></span> repeated application of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span>, which is defined to be the function whose value at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>&#x02026;</mi><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00029;</mo><mi>&#x02026;</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00029;</mo></mrow></math></span>. For example, if <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> is the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mi>↦</mi><mi>x</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math></span>, then the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>n</mi></mrow><mrow><mtext>th</mtext></mrow></msup></mrow></math></span> repeated application of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> is the function <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mi>↦</mi><mi>x</mi><mo>&#x0002B;</mo><mi>n</mi></mrow></math></span>. If <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> is the operation of squaring a number, then the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>n</mi></mrow><mrow><mtext>th</mtext></mrow></msup></mrow></math></span> repeated application of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> is the function that raises its argument to the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mn>2</mn></mrow><mrow><mi>n</mi></mrow></msup><mtext>-th</mtext></mrow></math></span> power. Write a procedure that takes as inputs a procedure that computes <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> and a positive integer <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> and returns the procedure that computes the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>n</mi></mrow><mrow><mtext>th</mtext></mrow></msup></mrow></math></span> repeated application of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span>. Your procedure should be able to be used as follows:</p>
+<div class="example tabbed" id="example-exercise-1-43"><div class="tabs" role="tablist" aria-label="Language"><button type="button" role="tab" id="exercise-1-43-scheme-tab" data-lang="scheme" aria-controls="exercise-1-43-scheme" aria-selected="true" tabindex="0">Scheme</button><button type="button" role="tab" id="exercise-1-43-elixir-tab" data-lang="elixir" aria-controls="exercise-1-43-elixir" aria-selected="false" tabindex="-1">Elixir</button><button type="button" role="tab" id="exercise-1-43-python-tab" data-lang="python" aria-controls="exercise-1-43-python" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="exercise-1-43-csharp-tab" data-lang="csharp" aria-controls="exercise-1-43-csharp" aria-selected="false" tabindex="-1">C#</button></div><div class="panel" role="tabpanel" id="exercise-1-43-scheme" data-lang="scheme" aria-labelledby="exercise-1-43-scheme-tab"><p class="label">Scheme</p><pre tabindex="0"><code><span class="p">((</span><span class="nf">repeated</span><span class="w"> </span><span class="nv">square</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
+<span class="c1">;=&gt; 625</span></code></pre><p class="source">Results are from the book.</p></div><div class="panel" role="tabpanel" id="exercise-1-43-elixir" data-lang="elixir" aria-labelledby="exercise-1-43-elixir-tab"><p class="label">Elixir</p><pre tabindex="0"><code><span class="n">repeated</span><span class="p">(</span><span class="o">&amp;</span><span class="n">square</span><span class="o">/</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+<span class="c1">#=&gt; 625</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-43-python" data-lang="python" aria-labelledby="exercise-1-43-python-tab"><p class="label">Python</p><pre tabindex="0"><code><span class="n">repeated</span><span class="p">(</span><span class="n">square</span><span class="p">,</span> <span class="mi">2</span><span class="p">)(</span><span class="mi">5</span><span class="p">)</span>
+<span class="c1">#=&gt; 625</span></code></pre></div><div class="panel" role="tabpanel" id="exercise-1-43-csharp" data-lang="csharp" aria-labelledby="exercise-1-43-csharp-tab"><p class="label">C#</p><pre tabindex="0"><code><span class="n">Repeated</span><span class="p">(</span><span class="n">Square</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)(</span><span class="mi">5</span><span class="p">)</span>
+<span class="c1">//=&gt; 625</span></code></pre></div></div>
+<p>Hint: You may find it convenient to use <code>compose</code> from Exercise 1.42.</p>
+</blockquote>
+<blockquote id="exercise-1.44">
+<p><strong>Exercise 1.44:</strong> The idea of <em>smoothing</em> a function is an important concept in signal processing. If <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> is a function and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mi>x</mi></mrow></math></span> is some small number, then the smoothed version of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> is the function whose value at a point <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> is the average of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mi>d</mi><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>, and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002B;</mo><mi>d</mi><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>. Write a procedure <code>smooth</code> that takes as input a procedure that computes <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> and returns a procedure that computes the smoothed <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span>. It is sometimes valuable to repeatedly smooth a function (that is, smooth the smoothed function, and so on) to obtain the <em><em>n</em>-fold smoothed function</em>. Show how to generate the <em>n</em>-fold smoothed function of any given function using <code>smooth</code> and <code>repeated</code> from Exercise 1.43.</p>
+</blockquote>
+<blockquote id="exercise-1.45">
+<p><strong>Exercise 1.45:</strong> We saw in 1.3.3 that attempting to compute square roots by naively finding a fixed point of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><mi>x</mi><mo>&#x0002F;</mo><mi>y</mi></mrow></math></span> does not converge, and that this can be fixed by average damping. The same method works for finding cube roots as fixed points of the average-damped <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><mi>x</mi><mo>&#x0002F;</mo><msup><mrow><mi>y</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></math></span>. Unfortunately, the process does not work for fourth roots—a single average damp is not enough to make a fixed-point search for <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><mi>x</mi><mo>&#x0002F;</mo><msup><mrow><mi>y</mi></mrow><mrow><mn>3</mn></mrow></msup></mrow></math></span> converge. On the other hand, if we average damp twice (i.e., use the average damp of the average damp of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><mi>x</mi><mo>&#x0002F;</mo><msup><mrow><mi>y</mi></mrow><mrow><mn>3</mn></mrow></msup></mrow></math></span>) the fixed-point search does converge. Do some experiments to determine how many average damps are required to compute <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>n</mi></mrow><mrow><mtext>th</mtext></mrow></msup></mrow></math></span> roots as a fixed-point search based upon repeated average damping of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mi>↦</mi><mi>x</mi><mo>&#x0002F;</mo><msup><mrow><mi>y</mi></mrow><mrow><mspace width="0.167em" /><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msup></mrow></math></span>. Use this to implement a simple procedure for computing <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>n</mi></mrow><mrow><mtext>th</mtext></mrow></msup></mrow></math></span> roots using <code>fixed-point</code>, <code>average-damp</code>, and the <code>repeated</code> procedure of Exercise 1.43. Assume that any arithmetic operations you need are available as primitives.</p>
+</blockquote>
+<blockquote id="exercise-1.46">
+<p><strong>Exercise 1.46:</strong> Several of the numerical methods described in this chapter are instances of an extremely general computational strategy known as <em>iterative improvement</em>. Iterative improvement says that, to compute something, we start with an initial guess for the answer, test if the guess is good enough, and otherwise improve the guess and continue the process using the improved guess as the new guess. Write a procedure <code>iterative-improve</code> that takes two procedures as arguments: a method for telling whether a guess is good enough and a method for improving a guess. <code>Iterative-improve</code> should return as its value a procedure that takes a guess as argument and keeps improving the guess until it is good enough. Rewrite the <code>sqrt</code> procedure of 1.1.7 and the <code>fixed-point</code> procedure of 1.3.3 in terms of <code>iterative-improve</code>.</p>
+</blockquote>
+<hr class="footnotes-sep" />
+<section class="footnotes">
+<ol class="footnotes-list">
+<li value="11" id="fn11" class="footnote-item"><p>Observe that this is a combination whose operator is itself a combination. Exercise 1.4 already demonstrated the ability to form such combinations, but that was only a toy example. Here we begin to see the real need for such combinations—when applying a procedure that is obtained as the value returned by a higher-order procedure. <a href="#fnref11" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="12" id="fn12" class="footnote-item"><p>See Exercise 1.45 for a further generalization. <a href="#fnref12" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="13" id="fn13" class="footnote-item"><p>Elementary calculus books usually describe Newton’s method in terms of the sequence of approximations <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi>x</mi></mrow><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>n</mi></mrow></msub><mo>&#x02212;</mo><mi>g</mi><mo stretchy="false">&#x00028;</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>n</mi></mrow></msub><mo stretchy="false">&#x00029;</mo><mspace width="0.167em" /><mo>&#x0002F;</mo><mi>D</mi><mi>g</mi><mo stretchy="false">&#x00028;</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>n</mi></mrow></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>. Having language for talking about processes and using the idea of fixed points simplifies the description of the method. <a href="#fnref13" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="14" id="fn14" class="footnote-item"><p>Newton’s method does not always converge to an answer, but it can be shown that in favorable cases each iteration doubles the number-of-digits accuracy of the approximation to the solution. In such cases, Newton’s method will converge much more rapidly than the half-interval method. <a href="#fnref14" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="15" id="fn15" class="footnote-item"><p>For finding square roots, Newton’s method converges rapidly to the correct solution from any starting point. <a href="#fnref15" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="16" id="fn16" class="footnote-item"><p>The notion of first-class status of programming-language elements is due to the British computer scientist Christopher Strachey (1916-1975). <a href="#fnref16" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="17" id="fn17" class="footnote-item"><p>We’ll see examples of this after we introduce data structures in Chapter 2. <a href="#fnref17" class="footnote-backref">↩︎</a></p>
+</li>
+<li value="18" id="fn18" class="footnote-item"><p>The major implementation cost of first-class procedures is that allowing procedures to be returned as values requires reserving storage for a procedure’s free variables even while the procedure is not executing. In the Scheme implementation we will study in 4.1, these variables are stored in the procedure’s environment. <a href="#fnref18" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+</section>
+
+</main>
+<nav class="pager" aria-label="Pages"><a rel="prev" href="sicp-1.3.3.html"><span>Previous</span> 1.3.3 Procedures as General Methods</a><a rel="next" href="sicp-1.3-further-reading.html"><span>Next</span> Further reading</a></nav>
+<footer>
+<h2>Source, changes and license</h2>
+<p>Source: Harold Abelson and Gerald Jay Sussman with Julie Sussman,
+&quot;Structure and Interpretation of Computer Programs&quot;, 2nd ed. (MIT Press, 1996).
+Text from the HTML5 edition by Andres Raba (github.com/sarabander/sicp, commit bda03f7),
+licensed CC BY-SA 4.0. Converted to Markdown by tools/sicp2md.py.
+Changes from the source: navigation removed; interpreter responses, set in
+italics in the book, are marked &quot;;=&gt;&quot;; math rewritten as TeX ($...$).
+Edits made for CSE 382: a &quot;Further reading&quot; section was added at the end; it is
+not from the book. List further edits here. This file is CC BY-SA 4.0.</p>
+<p>This page is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</footer>
+</div>
+<nav class="onpage" aria-label="On this page"><p class="title">On this page</p><ol><li><a href="#s1.3.4">1.3.4 Procedures as Returned Values</a></li><li class="sub"><a href="#newton-s-method">Newton’s method</a></li><li class="sub"><a href="#abstractions-and-first-class-procedures">Abstractions and first-class procedures</a></li><li class="sub"><a href="#exercise-1.40">Exercise 1.40</a></li><li class="sub"><a href="#exercise-1.41">Exercise 1.41</a></li><li class="sub"><a href="#exercise-1.42">Exercise 1.42</a></li><li class="sub"><a href="#exercise-1.43">Exercise 1.43</a></li><li class="sub"><a href="#exercise-1.44">Exercise 1.44</a></li><li class="sub"><a href="#exercise-1.45">Exercise 1.45</a></li><li class="sub"><a href="#exercise-1.46">Exercise 1.46</a></li></ol><p class="whole"><a href="sicp-1.3-whole.html" target="_blank" rel="noopener">Section 1.3 on one page<svg class="newtab" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg><span class="sr"> (opens in a new tab)</span></a></p></nav>
+</div>
+<script>
+(function () {
+  var KEY = 'cse382-language';
+  var root = document.documentElement;
+  var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+  function select(lang) {
+    root.dataset.lang = lang;
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.lang === lang;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  // Examples above this one can change height, so keep this tab where it was.
+  function choose(tab) {
+    var before = tab.getBoundingClientRect().top;
+    select(tab.dataset.lang);
+    tab.focus({ preventScroll: true });
+    window.scrollBy({ top: tab.getBoundingClientRect().top - before, behavior: 'instant' });
+    // Some browsers block storage, for example in frames or local files.
+    try { localStorage.setItem(KEY, tab.dataset.lang); } catch (e) {}
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { choose(tab); });
+    tab.addEventListener('keydown', function (event) {
+      var group = Array.from(tab.parentElement.children);
+      var i = group.indexOf(tab);
+      var next = {
+        ArrowRight: (i + 1) % group.length,
+        ArrowLeft: (i + group.length - 1) % group.length,
+        Home: 0,
+        End: group.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      choose(group[next]);
+    });
+  });
+
+  document.querySelectorAll('.copy button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var source = button.nextElementSibling;
+      function done() {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy full program'; }, 1500);
+      }
+      function fallback() {
+        source.hidden = false;
+        source.select();
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        // If copying is blocked, leave the program selected so it can be copied by hand.
+        if (copied) { source.hidden = true; done(); }
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(source.value).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (tabs.some(function (tab) { return tab.dataset.lang === saved; })) select(saved);
+
+  // The button in the heading changes between light and dark, and the choice is kept.
+  var theme = document.querySelector('.theme');
+  if (theme) {
+    function label() {
+      var dark = root.dataset.theme === 'dark';
+      theme.textContent = dark ? 'Light' : 'Dark';
+      theme.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
+    }
+    theme.hidden = false;
+    label();
+    theme.addEventListener('click', function () {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      label();
+      try { localStorage.setItem('cse382-theme', root.dataset.theme); } catch (e) {}
+    });
+  }
+
+  // The Contents button shows the list of readings on a small screen.
+  var menu = document.querySelector('.menu');
+  var contents = document.getElementById('contents');
+  if (menu && contents) {
+    menu.hidden = false;
+    menu.addEventListener('click', function () {
+      var open = contents.classList.toggle('open');
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    // Bring this page's entry into view without moving the page.
+    var current = contents.querySelector('[aria-current]');
+    if (current) contents.scrollTop = current.offsetTop - contents.clientHeight / 2;
+  }
+
+  // Mark the heading being read in the list of headings on this page.
+  var links = Array.from(document.querySelectorAll('.onpage ol a'));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    });
+    var waiting = false;
+    function mark() {
+      waiting = false;
+      var here = 0;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 120) here = i; });
+      var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (end) here = links.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('here', i === here); });
+    }
+    window.addEventListener('scroll', function () {
+      if (!waiting) { waiting = true; requestAnimationFrame(mark); }
+    }, { passive: true });
+    mark();
+  }
+})();
+
+</script>
+</body>
+</html>
